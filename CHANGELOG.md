@@ -17,8 +17,12 @@
   - Bỏ trạng thái `OVERDUE` lưu cứng ở `loans.status` (suy diễn bằng `status = 'ACTIVE' AND due_date < today`).
   - Bỏ `'LOST'` khỏi `book_copies.condition` (mất sách biểu diễn qua `book_copies.status = 'LOST'`).
   - Bổ sung script `npm run seed:reset` (xóa file `.db` cũ trước khi tạo lại) và `npm run demo`.
+- **Thiết kế Giao diện (`ui-ux-pro-max`) & Dữ liệu mẫu mở rộng:**
+  - Tích hợp skill `ui-ux-pro-max` vào `.agents/skills/ui-ux-pro-max/` và sinh hệ thống thiết kế **Swiss Modernism 2.0** tại `design-system/qlthuvien/` (`MASTER.md`, `tokens.css`, `tokens.json`, `preview.html`).
+  - Thiết kế lại toàn bộ 7 trang React (`LoginPage`, `DashboardPage`, `BooksPage`, `LoansPage`, `ReservationsPage`, `FinesPage`, `UsersPage`), thêm component `Modal` chuẩn accessibility, biểu đồ SVG Donut & thanh thể loại, avatar theo vai trò và responsive mobile drawer.
+  - Mở rộng bộ dữ liệu seed lên **20 người dùng** (2 Admin, 3 Thủ thư, 15 Bạn đọc trong đó `sv15` ở trạng thái `LOCKED`), **12 đầu sách / 36 bản sao**, **14 phiếu mượn**, **4 đặt trước**, **4 phí phạt**, **10 nhật ký thao tác**.
 - **Kiểm thử & Tài liệu:**
-  - Mở rộng từ 40 lên **59/59 tests PASS** (9 test files), đạt **85.13% Statements** và **80.30% Branch** toàn server (`services/` tăng từ 49.05% lên **78.48% Branch**, `reservationService.ts` đạt **88.23% Branch**).
+  - Mở rộng từ 40 lên **60/60 tests PASS** (9 test files), đạt **86.45% Statements** và **81.20% Branch** toàn server (`services/` tăng từ 49.05% lên **79.24% Branch**, `reservationService.ts` đạt **88.23% Branch**).
   - Thống nhất mã Use Case chuẩn `UC-00`..`UC-12` trên toàn bộ tài liệu, PlantUML `.puml`, sơ đồ Swimlane thật và `presentation.html`.
 
 ## [v1.0.0] — Bản phát hành Đầu tiên

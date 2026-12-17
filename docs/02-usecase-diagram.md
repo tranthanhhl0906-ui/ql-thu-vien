@@ -76,9 +76,9 @@ flowchart LR
 
     Admin --> UC10
 
-    UC05 -. "&lt;&lt;include&gt;&gt;" .-> UC11
-    UC06 -. "&lt;&lt;include&gt;&gt;" .-> UC12
-    UC07 -. "&lt;&lt;extend&gt;&gt;\n(Phát sinh phí phạt)" .-> UC06
+    UC05 -. "<<include>>" .-> UC11
+    UC06 -. "<<include>>" .-> UC12
+    UC07 -. "<<extend>>\n(Phát sinh phí phạt)" .-> UC06
 ```
 
 ### Mã nguồn PlantUML chuẩn UML

@@ -16,13 +16,17 @@ Sau khi màn hình hiện `[QLThuVien] Máy chủ đang chạy tại http://loca
 - Mở trình duyệt truy cập **`http://localhost:3000`** để vào ứng dụng Web.
 - Mở file **`docs/presentation.html`** trực tiếp trên trình duyệt để trình chiếu 15 slide thuyết trình bảo vệ (hỗ trợ chạy 100% offline).
 
-### Danh sách Tài khoản Demo sẵn có (1-click trên màn hình đăng nhập)
+### Bộ dữ liệu mẫu (Seed) & Tài khoản Demo (1-click trên màn hình đăng nhập)
+CSDL được nạp sẵn **20 người dùng** (2 Admin, 3 Thủ thư, 15 Bạn đọc — có tài khoản `sv15` ở trạng thái `LOCKED`), **12 đầu sách / 36 bản sao**, **14 phiếu mượn**, **4 đặt trước**, **4 phí phạt** và **10 nhật ký thao tác**; giao diện áp dụng thiết kế **Swiss Modernism 2.0** (`design-system/qlthuvien/`).
+
 | Vai trò | Họ tên (Mã thẻ) | Email | Mật khẩu |
 |---|---|---|---|
 | **Thủ thư** | Trần Thị Lan Anh (`TT001`) | `thuthu@thanglong.edu.vn` | `ThuThu@123` |
 | **Quản trị viên** | Nguyễn Minh Quân (`AD001`) | `admin@thanglong.edu.vn` | `Admin@123` |
 | **Bạn đọc 1** | Lê Văn Hùng (`A45101`) | `sv01@thanglong.edu.vn` | `SinhVien@123` |
 | **Bạn đọc 2** | Phạm Thu Thảo (`A45102`) | `sv02@thanglong.edu.vn` | `SinhVien@123` |
+| **Bạn đọc có phạt** | Ngô Bảo Ngọc (`A45108`) | `sv08@thanglong.edu.vn` | `SinhVien@123` |
+| **Tài khoản khóa** | Vũ Hoàng Nam (`A45115`, `LOCKED`) | `sv15@thanglong.edu.vn` | `SinhVien@123` |
 
 ---
 
@@ -40,7 +44,7 @@ Sau khi màn hình hiện `[QLThuVien] Máy chủ đang chạy tại http://loca
 2. Vào **Tổng quan (`UC-09`)**: trình bày 5 thẻ KPI, biểu đồ thể loại, danh sách **Cảnh báo phiếu quá hạn** (`PM-2026-0002`).
 3. Vào **Mượn / Trả & Gia hạn**:
    - Bấm **Trả sách (`UC-06`)** tại phiếu quá hạn `PM-2026-0002` → mở **Modal xem trước phí phạt (`UC-12`)** hiển thị rõ hạn gốc, hạn hiệu lực sau tịnh tiến ngày nghỉ, số ngày trễ và số tiền phạt tự động → bấm **Hoàn tất trả sách**.
-   - Bấm **Lập phiếu mượn (`UC-05`)**, chọn bạn đọc `A45102 — Phạm Thu Thảo` và một bản sao còn trên kệ → xác nhận tạo phiếu mới có mã tuần tự `PM-YYYY-NNNN` (ví dụ `PM-2026-0006`, hạn +14 ngày).
+   - Bấm **Lập phiếu mượn (`UC-05`)**, chọn bạn đọc `A45102 — Phạm Thu Thảo` và một bản sao còn trên kệ → xác nhận tạo phiếu mới có mã tuần tự `PM-YYYY-NNNN` (ví dụ `PM-2026-0015`, hạn +14 ngày).
 4. Vào **Phí phạt quá hạn (`UC-07`)**: bấm **Thu phí** cho khoản phạt vừa sinh của Lê Văn Hùng → trạng thái chuyển sang `Đã thu`.
 5. Vào **Bạn đọc & Nhân sự**: chỉ ra chế độ **chỉ xem** của Thủ thư — không có nút "Thêm tài khoản" hay nút "Khóa" (bảo mật chặt theo phân quyền).
 

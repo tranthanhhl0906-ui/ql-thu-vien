@@ -11,7 +11,7 @@ Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vit
    - `loanService.test.ts` (8 TC), `reservationService.test.ts` (7 TC), `fineUserService.test.ts` (2 TC): cô lập hoàn toàn các service bằng `vi.fn()` cho các repository interface và mock `IUnitOfWork`, bao phủ đầy đủ nhánh thành công lẫn nhánh lỗi (400/403/404/409, mất sách, hủy `READY`, hết hạn hàng đợi).
 3. **Kiểm thử tích hợp Transaction & REST API End-to-End:**
    - `unitOfWork.test.ts` (2 TC): chứng minh `SqliteUnitOfWork` rollback toàn phần khi có ngoại lệ và commit chuẩn khi lồng nhau.
-   - `api.test.ts` (9 TC): dùng `supertest` gọi Express app với SQLite `:memory:` kiểm chứng RBAC chặt (Thủ thư tạo tài khoản → 403, Bạn đọc xem Dashboard → 403), CRUD sách, đặt trước, gia hạn, trả sách tính phạt, thu phí, **hết hạn đặt trước tự động chuyển sang người kế tiếp** và **sinh mã phiếu tuần tự**.
+   - `api.test.ts` (10 TC): dùng `supertest` gọi Express app với SQLite `:memory:` kiểm chứng RBAC chặt (Thủ thư tạo tài khoản → 403, Bạn đọc xem Dashboard → 403), CRUD sách, đặt trước, gia hạn, trả sách tính phạt, thu phí, **hết hạn đặt trước tự động chuyển sang người kế tiếp**, **sinh mã phiếu tuần tự** và **bộ 20 người dùng đủ 3 vai trò / chặn đăng nhập `sv15` LOCKED (403)**.
 
 ---
 
@@ -57,7 +57,7 @@ Quy trình TDD cho `FineCalculator` được lưu vết trực tiếp trên lị
 
 Kết quả đo trực tiếp từ lệnh `npm run test:coverage`:
 - **Tổng số bộ test:** **9/9 test files PASS**
-- **Tổng số test cases:** **59/59 tests PASS** (0 skipped, 0 failed)
+- **Tổng số test cases:** **60/60 tests PASS** (0 skipped, 0 failed)
   - `tests/unit/fineCalculator.test.ts`: **14 tests PASS**
   - `tests/unit/loanPolicy.test.ts`: **14 tests PASS**
   - `tests/unit/loanService.test.ts`: **8 tests PASS** (Mock Repositories)
@@ -66,17 +66,17 @@ Kết quả đo trực tiếp từ lệnh `npm run test:coverage`:
   - `tests/unit/codeFormat.test.ts`: **2 tests PASS**
   - `tests/unit/architecture.test.ts`: **1 test PASS** (Kiểm tra tách tầng Parnas)
   - `tests/integration/unitOfWork.test.ts`: **2 tests PASS** (Transaction rollback & commit)
-  - `tests/integration/api.test.ts`: **9 tests PASS** (REST API + SQLite `:memory:`)
+  - `tests/integration/api.test.ts`: **10 tests PASS** (REST API + SQLite `:memory:`)
 
 | Phạm vi mã nguồn (`src/server`) | % Statements | % Branch | % Functions | % Lines |
 |---|---:|---:|---:|---:|
-| **Toàn bộ Server (`All files`)** | **85.13%** | **80.30%** | **99.12%** | **85.13%** |
+| **Toàn bộ Server (`All files`)** | **86.45%** | **81.20%** | **99.12%** | **86.45%** |
 | `server/domain/` (`fineCalculator`, `loanPolicy`, `dateUtils`, `codeFormat`, `errors`) | **99.11%** | **98.46%** | **100%** | **99.11%** |
 | ↳ Riêng `fineCalculator.ts` (TDD) | **100%** | **100%** | **100%** | **100%** |
-| `server/services/` | **94.59%** | **78.48%** | **100%** | **94.59%** |
+| `server/services/` | **94.59%** | **79.24%** | **100%** | **94.59%** |
 | ↳ Riêng `reservationService.ts` | **98.49%** | **88.23%** | **100%** | **98.49%** |
 | ↳ Riêng `reservationQueue.ts`, `fineService.ts` | **100%** | **100%** | **100%** | **100%** |
-| `server/repositories/sqlite/` | **96.78%** | **82.35%** | **100%** | **96.78%** |
+| `server/repositories/sqlite/` | **97.77%** | **84.61%** | **100%** | **97.77%** |
 | `server/routes/` | **89.40%** | **64.70%** | **100%** | **89.40%** |
 
 ## 5.5. Tích hợp Liên tục (CI — GitHub Actions)

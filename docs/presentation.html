@@ -171,7 +171,7 @@
           </h1>
           <p style="font-size:18px;color:#cbd5e1;max-width:800px;line-height:1.5;">
             Báo cáo Bảo vệ Bài tập lớn học phần Công nghệ phần mềm — Quy trình Agile/TDD,
-            Kiến trúc 4 tầng (Parnas), CSDL 3NF nghiêm ngặt, Kiểm thử tự động (59/59 PASS) &amp; Sản phẩm Web thực tế.
+            Kiến trúc 4 tầng (Parnas), CSDL 3NF nghiêm ngặt, Kiểm thử tự động (60/60 PASS) &amp; Sản phẩm Web thực tế.
           </p>
         </div>
 
@@ -182,11 +182,11 @@
           </div>
           <div style="background:rgba(255,255,255,0.08);padding:14px 16px;border-radius:10px;">
             <strong style="color:#fcd34d;display:block;font-size:13px;">Nội dung 4–5</strong>
-            <span style="font-size:13px;color:#e2e8f0;">CSDL 3NF (8 bảng) · 59 Test Cases (85.13% Stmts, 80.30% Branch)</span>
+            <span style="font-size:13px;color:#e2e8f0;">CSDL 3NF (8 bảng) · 60 Test Cases (86.45% Stmts, 81.20% Branch)</span>
           </div>
           <div style="background:rgba(255,255,255,0.08);padding:14px 16px;border-radius:10px;">
             <strong style="color:#fcd34d;display:block;font-size:13px;">Nội dung 6</strong>
-            <span style="font-size:13px;color:#e2e8f0;">Demo Web hoàn chỉnh (Node.js + SQLite + React)</span>
+            <span style="font-size:13px;color:#e2e8f0;">Demo Web Swiss Modernism 2.0 (20 users · 12 đầu sách · 36 bản sao)</span>
           </div>
         </div>
 
@@ -825,9 +825,9 @@
           <div class="slide-num">12 / 15</div>
         </div>
         <div class="kpi-row">
-          <div class="kpi"><strong>59 / 59</strong><span>Test Cases PASS (9 files)</span></div>
-          <div class="kpi"><strong>85.13%</strong><span>Statements toàn Server</span></div>
-          <div class="kpi"><strong>80.30%</strong><span>Branch Coverage toàn Server</span></div>
+          <div class="kpi"><strong>60 / 60</strong><span>Test Cases PASS (9 files)</span></div>
+          <div class="kpi"><strong>86.45%</strong><span>Statements toàn Server</span></div>
+          <div class="kpi"><strong>81.20%</strong><span>Branch Coverage toàn Server</span></div>
           <div class="kpi"><strong>94.59%</strong><span>Statements tầng Services</span></div>
         </div>
         <div class="grid-2">
@@ -838,11 +838,11 @@
               <div class="cov-bar"><div class="cov-fill" style="width:99.11%"></div></div>
             </div>
             <div style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/repositories/sqlite/</strong><span>96.78% Stmts · 82.35% Branch</span></div>
-              <div class="cov-bar"><div class="cov-fill" style="width:96.78%"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/repositories/sqlite/</strong><span>97.77% Stmts · 84.61% Branch</span></div>
+              <div class="cov-bar"><div class="cov-fill" style="width:97.77%"></div></div>
             </div>
             <div style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/services/ (reservation: 98.49%)</strong><span>94.59% Stmts · 78.48% Branch</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/services/ (reservation: 98.49%)</strong><span>94.59% Stmts · 79.24% Branch</span></div>
               <div class="cov-bar"><div class="cov-fill" style="width:94.59%"></div></div>
             </div>
             <div>
@@ -855,7 +855,7 @@
             <ul>
               <li><strong>Unit thuần &amp; Kiến trúc (31 TC):</strong> <code>fineCalculator</code> (14), <code>loanPolicy</code> (14), <code>codeFormat</code> (2), <code>architecture.test.ts</code> (1).</li>
               <li><strong>Mock Service Tests (17 TC):</strong> <code>loanService</code> (8), <code>reservationService</code> (7), <code>fineUserService</code> (2) — bao phủ nhánh lỗi 400/403/404/409, mất sách, hủy/hết hạn hàng đợi.</li>
-              <li><strong>Integration Tests (11 TC):</strong> <code>unitOfWork.test.ts</code> (2) &amp; <code>api.test.ts</code> (9) — kiểm tra RBAC chặt, lazy expiration, mã tuần tự <code>PM-YYYY-NNNN</code>.</li>
+              <li><strong>Integration Tests (12 TC):</strong> <code>unitOfWork.test.ts</code> (2) &amp; <code>api.test.ts</code> (10) — kiểm tra RBAC chặt, lazy expiration, mã tuần tự <code>PM-YYYY-NNNN</code>, 20 người dùng &amp; khóa tài khoản.</li>
               <li><strong>CI (<code>.github/workflows/ci.yml</code>):</strong> Chạy <code>typecheck</code> → <code>test:coverage</code> → <code>build</code>.</li>
             </ul>
           </div>
@@ -869,7 +869,7 @@
           <div class="slide-num">13 / 15</div>
         </div>
         <div class="box" style="margin-bottom:12px;padding:10px 14px;background:#fef3c7;border-color:#f59e0b;font-size:13px;">
-          <strong>Lưu ý trước khi bảo vệ:</strong> Chạy <code>npm run demo</code> (tương đương <code>npm run seed:reset</code> + khởi động server) để nạp lại dữ liệu mẫu mới nhất theo đúng ngày bảo vệ, đảm bảo phiếu <code>PM-2026-0001</code> còn hạn gia hạn.
+          <strong>Lưu ý trước khi bảo vệ:</strong> Chạy <code>npm run demo</code> (nạp lại 20 người dùng, 12 đầu sách / 36 bản sao, 14 phiếu mượn theo đúng ngày bảo vệ), đảm bảo phiếu <code>PM-2026-0001</code> còn hạn gia hạn. Giao diện thiết kế chuẩn <strong>Swiss Modernism 2.0</strong> (<code>ui-ux-pro-max</code>).
         </div>
         <div class="grid-3" style="flex:1;">
           <div class="box">
@@ -950,7 +950,7 @@
         <div class="box" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#fff;">
           <strong style="color:#fcd34d;">Tóm tắt điểm nhấn BTL QLThuVien v1.1.0:</strong>
           <div style="margin-top:8px;font-size:14px;color:#e2e8f0;">
-            Kiến trúc 4 tầng Parnas (0% SQLite ở Domain/Services) · CSDL SQLite 3NF (8 bảng) · Giao dịch UnitOfWork · Hết hạn đặt trước &amp; chuyển hàng đợi · 59/59 Test PASS (85.13% Stmts, 80.30% Branch, 99.11% Domain) · GitHub Actions CI · Giao diện React 3 vai trò.
+            Kiến trúc 4 tầng Parnas (0% SQLite ở Domain/Services) · CSDL SQLite 3NF (8 bảng · 20 users · 12 đầu sách / 36 bản sao · 14 phiếu mượn) · Giao dịch UnitOfWork · Hết hạn đặt trước &amp; chuyển hàng đợi · 60/60 Test PASS (86.45% Stmts, 81.20% Branch, 99.11% Domain) · GitHub Actions CI · Giao diện Swiss Modernism 2.0 (3 vai trò).
           </div>
         </div>
         <div style="font-size:13px;color:#94a3b8;">

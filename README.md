@@ -19,8 +19,9 @@
 
 ## 2. Công nghệ sử dụng
 - **Backend:** Node.js v24 + Express + TypeScript + `node:sqlite` + Zod + JWT + bcryptjs
-- **Frontend:** React 18 + Vite 6 + Lucide Icons (phong cách Academic Editorial)
-- **Kiểm thử & CI:** Vitest + `@vitest/coverage-v8` + Supertest + GitHub Actions (**59/59 tests PASS**, 85.13% Statements, 80.30% Branch)
+- **Frontend:** React 18 + Vite 6 + Lucide Icons (thiết kế **Swiss Modernism 2.0** qua skill [`ui-ux-pro-max`](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/.agents/skills/ui-ux-pro-max/SKILL.md) và bộ token tại [design-system/qlthuvien/](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/design-system/qlthuvien/MASTER.md))
+- **Dữ liệu mẫu (Seed):** **20 người dùng** (2 Admin, 3 Thủ thư, 15 Bạn đọc — có tài khoản `sv15` ở trạng thái `LOCKED`), **12 đầu sách / 36 bản sao**, **14 phiếu mượn**, **4 đặt trước**, **4 phí phạt**, **10 nhật ký hệ thống**.
+- **Kiểm thử & CI:** Vitest + `@vitest/coverage-v8` + Supertest + GitHub Actions (**60/60 tests PASS**, 86.45% Statements, 81.20% Branch)
 
 ---
 
@@ -36,7 +37,7 @@ npm run seed
 # Xóa & nạp lại toàn bộ CSDL mẫu mới nhất theo ngày hiện tại
 npm run seed:reset
 
-# Kiểm tra kiểu TypeScript & chạy toàn bộ 59 test + đo độ bao phủ
+# Kiểm tra kiểu TypeScript & chạy toàn bộ 60 test + đo độ bao phủ
 npm run typecheck
 npm run test:coverage
 
@@ -49,8 +50,11 @@ npm run demo
 
 Truy cập ứng dụng tại **`http://localhost:3000`** (nếu đã chạy `npm run build` và muốn giữ nguyên dữ liệu hiện có, chạy `npm start`).
 
-### Tài khoản Demo (có sẵn nút đăng nhập nhanh 1-click)
-- **Thủ thư:** `thuthu@thanglong.edu.vn` / `ThuThu@123`
-- **Quản trị viên:** `admin@thanglong.edu.vn` / `Admin@123`
-- **Bạn đọc 1:** `sv01@thanglong.edu.vn` / `SinhVien@123`
-- **Bạn đọc 2:** `sv02@thanglong.edu.vn` / `SinhVien@123`
+### Tài khoản Demo (có sẵn nút đăng nhập nhanh 1-click, tổng 20 tài khoản seed)
+- **Thủ thư (`TT001`..`TT003`):** `thuthu@thanglong.edu.vn` / `ThuThu@123` (ngoài ra có `thuthu02`, `thuthu03@thanglong.edu.vn`)
+- **Quản trị viên (`AD001`..`AD002`):** `admin@thanglong.edu.vn` / `Admin@123` (ngoài ra có `admin02@thanglong.edu.vn`)
+- **Bạn đọc (`A45101`..`A45115`, mật khẩu `SinhVien@123`):**
+  - `sv01@thanglong.edu.vn` (đang mượn `PM-2026-0001` & quá hạn `PM-2026-0002`)
+  - `sv02@thanglong.edu.vn` (chỉ có lịch sử trả, đủ điều kiện mượn mới)
+  - `sv08@thanglong.edu.vn` (đang có phí phạt chưa thanh toán `UNPAID`)
+  - `sv15@thanglong.edu.vn` (tài khoản `LOCKED` — dùng kiểm chứng chặn đăng nhập 403)
