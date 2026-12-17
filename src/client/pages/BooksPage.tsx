@@ -48,7 +48,7 @@ export function BooksPage({ user }: { user: User }) {
     try {
       const detail = await apiRequest<{ book: Book; copies: BookCopy[] }>(`/api/books/${bookId}`);
       setDetailModal(detail);
-      setNewBarcode(`TLU-BK-${String(Math.floor(100 + Math.random() * 899))}`);
+      setNewBarcode('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được chi tiết sách');
     }
@@ -102,13 +102,13 @@ export function BooksPage({ user }: { user: User }) {
     if (!detailModal) return;
     setError('');
     try {
-      await apiRequest(`/api/books/${detailModal.book.id}/copies`, {
+      const res = await apiRequest<{ copy: BookCopy }>(`/api/books/${detailModal.book.id}/copies`, {
         method: 'POST',
-        body: JSON.stringify({ barcode: newBarcode, condition: 'NEW' }),
+        body: JSON.stringify({ barcode: newBarcode.trim() || undefined, condition: 'NEW' }),
       });
       await openDetail(detailModal.book.id);
       await loadBooks();
-      setMessage(`Đã bổ sung bản sao ${newBarcode}.`);
+      setMessage(`Đã bổ sung bản sao ${res.copy.barcode}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi thêm bản sao');
     }
@@ -272,8 +272,7 @@ export function BooksPage({ user }: { user: User }) {
                     style={{ flex: 1 }}
                     value={newBarcode}
                     onChange={(e) => setNewBarcode(e.target.value)}
-                    placeholder="Mã vạch bản sao mới"
-                    required
+                    placeholder="Để trống để hệ thống tự sinh TLU-BK-xxx"
                   />
                   <button className="btn btn-primary btn-sm" type="submit">
                     <Plus size={14} /> Thêm bản sao

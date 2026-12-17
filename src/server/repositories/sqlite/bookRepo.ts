@@ -180,6 +180,21 @@ export class SqliteBookRepository implements IBookRepository {
     return this.findCopyById(Number(res.lastInsertRowid))!;
   }
 
+  getMaxBarcodeSequence(): number {
+    const rows = this.db
+      .prepare("SELECT barcode FROM book_copies WHERE barcode LIKE 'TLU-BK-%'")
+      .all() as Array<{ barcode: string }>;
+    let max = 0;
+    for (const row of rows) {
+      const m = /^TLU-BK-(\d+)$/.exec(row.barcode);
+      if (m) {
+        const n = Number(m[1]);
+        if (n > max) max = n;
+      }
+    }
+    return max;
+  }
+
   updateCopyStatus(copyId: number, status: CopyStatus, condition?: CopyCondition): void {
     if (condition) {
       this.db

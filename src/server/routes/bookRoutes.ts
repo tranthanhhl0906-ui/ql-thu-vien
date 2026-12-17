@@ -19,7 +19,7 @@ const createBookSchema = z.object({
 const updateBookSchema = createBookSchema.partial().omit({ isbn: true, initial_copies: true });
 
 const createCopySchema = z.object({
-  barcode: z.string().min(3),
+  barcode: z.string().trim().optional(),
   condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED', 'LOST']).optional(),
 });
 

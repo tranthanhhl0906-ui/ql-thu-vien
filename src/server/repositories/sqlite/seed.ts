@@ -1,15 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { DatabaseSync } from 'node:sqlite';
+import { getTodayIso } from '../../domain/dateUtils.js';
 import { calculateLateFine } from '../../domain/fineCalculator.js';
 import { addDaysIso } from '../../domain/loanPolicy.js';
-
-export function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 function findDueDateExactlyDaysLate(today: string, targetDaysLate: number): string {
   for (let offset = targetDaysLate; offset <= targetDaysLate + 7; offset++) {

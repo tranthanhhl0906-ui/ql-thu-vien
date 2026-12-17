@@ -1,3 +1,4 @@
+import { getTodayIso } from '../domain/dateUtils.js';
 import {
   IAuditLogRepository,
   IBookRepository,
@@ -5,7 +6,6 @@ import {
   ILoanRepository,
   IReservationRepository,
 } from '../repositories/interfaces.js';
-import { getTodayIso } from '../repositories/sqlite/seed.js';
 
 export class ReportService {
   constructor(

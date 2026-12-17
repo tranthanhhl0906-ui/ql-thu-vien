@@ -127,6 +127,21 @@ export class SqliteLoanRepository implements ILoanRepository {
     return this.findById(id);
   }
 
+  getMaxLoanSequence(year: string): number {
+    const rows = this.db
+      .prepare('SELECT loan_code FROM loans WHERE loan_code LIKE ?')
+      .all(`PM-${year}-%`) as Array<{ loan_code: string }>;
+    let max = 0;
+    for (const row of rows) {
+      const m = /^PM-\d{4}-(\d+)$/.exec(row.loan_code);
+      if (m) {
+        const n = Number(m[1]);
+        if (n > max) max = n;
+      }
+    }
+    return max;
+  }
+
   countTopBorrowedBooks(limit = 5): Array<{ book_id: number; title: string; author: string; borrow_count: number }> {
     return this.db
       .prepare(

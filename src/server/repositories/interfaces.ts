@@ -112,6 +112,10 @@ export interface AuditLogRecord {
   actor_name?: string;
 }
 
+export interface IUnitOfWork {
+  runInTransaction<T>(fn: () => T): T;
+}
+
 export interface IUserRepository {
   findByEmail(email: string): UserRecord | undefined;
   findById(id: number): UserRecord | undefined;
@@ -157,6 +161,7 @@ export interface IBookRepository {
     barcode: string;
     condition: CopyCondition;
   }): BookCopyRecord;
+  getMaxBarcodeSequence(): number;
   updateCopyStatus(copyId: number, status: CopyStatus, condition?: CopyCondition): void;
 }
 
@@ -177,6 +182,7 @@ export interface ILoanRepository {
   }): LoanRecord;
   updateRenewal(id: number, newDueDate: string, newRenewCount: number): LoanRecord | undefined;
   markReturned(id: number, returnedAt: string): LoanRecord | undefined;
+  getMaxLoanSequence(year: string): number;
   countTopBorrowedBooks(limit?: number): Array<{ book_id: number; title: string; author: string; borrow_count: number }>;
 }
 

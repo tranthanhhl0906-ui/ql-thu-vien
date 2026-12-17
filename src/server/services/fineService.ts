@@ -1,3 +1,4 @@
+import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
 import {
   FineRecord,
@@ -6,7 +7,6 @@ import {
   IFineRepository,
   UserRole,
 } from '../repositories/interfaces.js';
-import { getTodayIso } from '../repositories/sqlite/seed.js';
 
 export class FineService {
   constructor(

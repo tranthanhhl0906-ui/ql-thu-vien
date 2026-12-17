@@ -6,6 +6,7 @@ import {
   IFineRepository,
   ILoanRepository,
   IReservationRepository,
+  IUnitOfWork,
   IUserRepository,
 } from '../../src/server/repositories/interfaces.js';
 import { LoanService } from '../../src/server/services/loanService.js';
@@ -48,6 +49,7 @@ function createMockRepos() {
     }),
     findCopyByBarcode: vi.fn(),
     createCopy: vi.fn(),
+    getMaxBarcodeSequence: vi.fn().mockReturnValue(24),
     updateCopyStatus: vi.fn(),
   };
 
@@ -91,6 +93,7 @@ function createMockRepos() {
       status: 'RETURNED',
       note: '',
     })),
+    getMaxLoanSequence: vi.fn().mockReturnValue(5),
     countTopBorrowedBooks: vi.fn().mockReturnValue([]),
   };
 
@@ -125,7 +128,11 @@ function createMockRepos() {
     listRecent: vi.fn().mockReturnValue([]),
   };
 
-  return { userRepo, bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo };
+  const uow: IUnitOfWork = {
+    runInTransaction: <T>(fn: () => T): T => fn(),
+  };
+
+  return { userRepo, bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo, uow };
 }
 
 describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL thật)', () => {
@@ -137,7 +144,8 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       repos.loanRepo,
       repos.reservationRepo,
       repos.fineRepo,
-      repos.auditRepo
+      repos.auditRepo,
+      repos.uow
     );
 
     const loan = service.issueLoan(2, 3, 10, '2026-06-01');
@@ -155,7 +163,8 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       repos.loanRepo,
       repos.reservationRepo,
       repos.fineRepo,
-      repos.auditRepo
+      repos.auditRepo,
+      repos.uow
     );
 
     expect(() => service.issueLoan(2, 3, 10, '2026-06-01')).toThrow(AppError);
@@ -170,7 +179,8 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       repos.loanRepo,
       repos.reservationRepo,
       repos.fineRepo,
-      repos.auditRepo
+      repos.auditRepo,
+      repos.uow
     );
 
     expect(() => service.issueLoan(2, 3, 10, '2026-06-01')).toThrow('phí phạt');
@@ -200,7 +210,8 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       repos.loanRepo,
       repos.reservationRepo,
       repos.fineRepo,
-      repos.auditRepo
+      repos.auditRepo,
+      repos.uow
     );
 
     expect(() => service.renewLoan(1, 3, 'READER', '2026-06-10')).toThrow('đặt trước');
@@ -229,7 +240,8 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       repos.loanRepo,
       repos.reservationRepo,
       repos.fineRepo,
-      repos.auditRepo
+      repos.auditRepo,
+      repos.uow
     );
 
     expect(() => service.renewLoan(1, 3, 'READER', '2026-06-10')).toThrow('không có quyền');
@@ -266,7 +278,8 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       repos.loanRepo,
       repos.reservationRepo,
       repos.fineRepo,
-      repos.auditRepo
+      repos.auditRepo,
+      repos.uow
     );
 
     // Trả 2026-06-18 -> trễ 3 ngày -> 15,000đ

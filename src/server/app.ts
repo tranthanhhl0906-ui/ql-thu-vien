@@ -10,6 +10,7 @@ import { SqliteBookRepository } from './repositories/sqlite/bookRepo.js';
 import { SqliteFineRepository } from './repositories/sqlite/fineRepo.js';
 import { SqliteLoanRepository } from './repositories/sqlite/loanRepo.js';
 import { SqliteReservationRepository } from './repositories/sqlite/reservationRepo.js';
+import { SqliteUnitOfWork } from './repositories/sqlite/unitOfWork.js';
 import { SqliteUserRepository } from './repositories/sqlite/userRepo.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createBookRouter } from './routes/bookRoutes.js';
@@ -40,19 +41,21 @@ export function createApp(
   const reservationRepo = new SqliteReservationRepository(db);
   const fineRepo = new SqliteFineRepository(db);
   const auditRepo = new SqliteAuditLogRepository(db);
+  const uow = new SqliteUnitOfWork(db);
 
   // Tầng Service (Nghiệp vụ thuần túy)
   const authService = new AuthService(userRepo, jwtSecret);
-  const bookService = new BookService(bookRepo, auditRepo);
+  const bookService = new BookService(bookRepo, auditRepo, uow);
   const loanService = new LoanService(
     userRepo,
     bookRepo,
     loanRepo,
     reservationRepo,
     fineRepo,
-    auditRepo
+    auditRepo,
+    uow
   );
-  const reservationService = new ReservationService(bookRepo, loanRepo, reservationRepo, auditRepo);
+  const reservationService = new ReservationService(bookRepo, loanRepo, reservationRepo, auditRepo, uow);
   const fineService = new FineService(fineRepo, auditRepo);
   const userService = new UserService(userRepo, auditRepo);
   const reportService = new ReportService(bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo);

@@ -1,3 +1,4 @@
+import { formatBarcode } from '../domain/codeFormat.js';
 import { AppError } from '../domain/errors.js';
 import {
   BookCopyRecord,
@@ -6,12 +7,14 @@ import {
   CopyCondition,
   IAuditLogRepository,
   IBookRepository,
+  IUnitOfWork,
 } from '../repositories/interfaces.js';
 
 export class BookService {
   constructor(
     private readonly bookRepo: IBookRepository,
-    private readonly auditRepo: IAuditLogRepository
+    private readonly auditRepo: IAuditLogRepository,
+    private readonly uow: IUnitOfWork
   ) {}
 
   listCategories(): CategoryRecord[] {
@@ -46,37 +49,40 @@ export class BookService {
       initial_copies?: number;
     }
   ): { book: BookRecord; copies: BookCopyRecord[] } {
-    if (this.bookRepo.findBookByIsbn(input.isbn.trim())) {
-      throw new AppError(`ISBN "${input.isbn}" đã tồn tại trong thư viện.`, 409);
-    }
+    return this.uow.runInTransaction(() => {
+      if (this.bookRepo.findBookByIsbn(input.isbn.trim())) {
+        throw new AppError(`ISBN "${input.isbn}" đã tồn tại trong thư viện.`, 409);
+      }
 
-    const book = this.bookRepo.createBook({
-      isbn: input.isbn.trim(),
-      title: input.title.trim(),
-      author: input.author.trim(),
-      publisher: input.publisher?.trim() ?? '',
-      publish_year: input.publish_year,
-      category_id: input.category_id,
-      shelf_location: input.shelf_location?.trim() ?? 'Kệ mới',
-      description: input.description?.trim() ?? '',
-      cover_color: input.cover_color ?? '#132238',
+      const book = this.bookRepo.createBook({
+        isbn: input.isbn.trim(),
+        title: input.title.trim(),
+        author: input.author.trim(),
+        publisher: input.publisher?.trim() ?? '',
+        publish_year: input.publish_year,
+        category_id: input.category_id,
+        shelf_location: input.shelf_location?.trim() ?? 'Kệ mới',
+        description: input.description?.trim() ?? '',
+        cover_color: input.cover_color ?? '#132238',
+      });
+
+      const initialCount = Math.max(0, Math.min(20, input.initial_copies ?? 1));
+      let nextSeq = this.bookRepo.getMaxBarcodeSequence() + 1;
+      for (let i = 1; i <= initialCount; i++) {
+        const barcode = formatBarcode(nextSeq++);
+        this.bookRepo.createCopy({ book_id: book.id, barcode, condition: 'NEW' });
+      }
+
+      this.auditRepo.create({
+        actor_id: actorId,
+        action: 'CREATE_BOOK',
+        entity_type: 'book',
+        entity_id: book.id,
+        detail: `Thêm đầu sách "${book.title}" (${initialCount} bản sao)`,
+      });
+
+      return this.getBookDetail(book.id);
     });
-
-    const initialCount = Math.max(0, Math.min(20, input.initial_copies ?? 1));
-    for (let i = 1; i <= initialCount; i++) {
-      const barcode = `TLU-${book.id}-${Date.now().toString().slice(-4)}-${i}`;
-      this.bookRepo.createCopy({ book_id: book.id, barcode, condition: 'NEW' });
-    }
-
-    this.auditRepo.create({
-      actor_id: actorId,
-      action: 'CREATE_BOOK',
-      entity_type: 'book',
-      entity_id: book.id,
-      detail: `Thêm đầu sách "${book.title}" (${initialCount} bản sao)`,
-    });
-
-    return this.getBookDetail(book.id);
   }
 
   updateBook(
@@ -110,28 +116,34 @@ export class BookService {
   addCopy(
     actorId: number,
     bookId: number,
-    barcode: string,
+    barcode?: string,
     condition: CopyCondition = 'NEW'
   ): BookCopyRecord {
-    const book = this.bookRepo.findBookById(bookId);
-    if (!book) {
-      throw new AppError('Không tìm thấy đầu sách.', 404);
-    }
-    if (this.bookRepo.findCopyByBarcode(barcode.trim())) {
-      throw new AppError(`Mã vạch "${barcode}" đã tồn tại.`, 409);
-    }
-    const copy = this.bookRepo.createCopy({
-      book_id: bookId,
-      barcode: barcode.trim(),
-      condition,
+    return this.uow.runInTransaction(() => {
+      const book = this.bookRepo.findBookById(bookId);
+      if (!book) {
+        throw new AppError('Không tìm thấy đầu sách.', 404);
+      }
+      const finalBarcode =
+        barcode && barcode.trim().length > 0
+          ? barcode.trim()
+          : formatBarcode(this.bookRepo.getMaxBarcodeSequence() + 1);
+      if (this.bookRepo.findCopyByBarcode(finalBarcode)) {
+        throw new AppError(`Mã vạch "${finalBarcode}" đã tồn tại.`, 409);
+      }
+      const copy = this.bookRepo.createCopy({
+        book_id: bookId,
+        barcode: finalBarcode,
+        condition,
+      });
+      this.auditRepo.create({
+        actor_id: actorId,
+        action: 'ADD_COPY',
+        entity_type: 'book_copy',
+        entity_id: copy.id,
+        detail: `Thêm bản sao ${copy.barcode} cho sách "${book.title}"`,
+      });
+      return copy;
     });
-    this.auditRepo.create({
-      actor_id: actorId,
-      action: 'ADD_COPY',
-      entity_type: 'book_copy',
-      entity_id: copy.id,
-      detail: `Thêm bản sao ${copy.barcode} cho sách "${book.title}"`,
-    });
-    return copy;
   }
 }
