@@ -58,7 +58,7 @@ Kết quả đo trực tiếp từ lệnh `npm run test:coverage`:
 
 | Phạm vi mã nguồn (`src/server`) | % Statements | % Branch | % Functions | % Lines |
 |---|---:|---:|---:|---:|
-| **Toàn bộ Server (`All files`)** | **82.44%** | **69.44%** | **99.02%** | **82.44%** |
+| **Toàn bộ Server (`All files`)** | **82.63%** | **69.65%** | **99.02%** | **82.63%** |
 | `server/domain/` (`fineCalculator`, `loanPolicy`, `errors`) | **97.15%** | **95.08%** | **100%** | **97.15%** |
 | ↳ Riêng `fineCalculator.ts` (TDD) | **100%** | **100%** | **100%** | **100%** |
 | `server/repositories/sqlite/` | **96.26%** | **80.45%** | **100%** | **96.26%** |
