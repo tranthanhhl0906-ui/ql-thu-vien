@@ -1,0 +1,45 @@
+@startuml
+left to right direction
+actor "Bạn đọc" as Reader
+actor "Thủ thư" as Librarian
+actor "Quản trị viên" as Admin
+
+Admin --|> Librarian
+
+rectangle "Hệ thống QLThuVien" {
+  usecase "UC-00: Đăng nhập" as UC00
+  usecase "UC-01: Tra cứu sách & Xem bản sao" as UC01
+  usecase "UC-02: Đặt trước sách" as UC02
+  usecase "UC-03: Gia hạn phiếu mượn trực tuyến" as UC03
+  usecase "UC-04: Xem phiếu mượn & Phí phạt cá nhân" as UC04
+  usecase "UC-05: Lập phiếu mượn sách" as UC05
+  usecase "UC-06: Trả sách" as UC06
+  usecase "UC-07: Thu / Miễn phí phạt" as UC07
+  usecase "UC-08: Quản lý đầu sách & Bản sao" as UC08
+  usecase "UC-09: Xem Dashboard thống kê" as UC09
+  usecase "UC-10: Quản lý tài khoản & Khóa/Mở khóa" as UC10
+  usecase "UC-11: Kiểm tra điều kiện mượn" as UC11
+  usecase "UC-12: Tính phí phạt quá hạn" as UC12
+}
+
+Reader --> UC00
+Reader --> UC01
+Reader --> UC02
+Reader --> UC03
+Reader --> UC04
+
+Librarian --> UC00
+Librarian --> UC01
+Librarian --> UC03
+Librarian --> UC05
+Librarian --> UC06
+Librarian --> UC07
+Librarian --> UC08
+Librarian --> UC09
+
+Admin --> UC10
+
+UC05 ..> UC11 : <<include>>
+UC06 ..> UC12 : <<include>>
+UC07 ..> UC06 : <<extend>>\n(Phát sinh phí phạt)
+@enduml

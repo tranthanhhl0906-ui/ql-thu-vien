@@ -1,92 +1,269 @@
 # Phần 3: Sơ đồ Hoạt động — Activity Diagram (Swimlane)
 
-## 3.1. Quy trình 1: Mượn sách tại quầy (`issueLoan`)
+> **Hướng dẫn xuất ảnh từ PlantUML:** Mở các file `.puml` trong `docs/diagrams/` bằng VS Code (cài extension *PlantUML*) hoặc dán nội dung lên `https://www.plantuml.com/plantuml` để xuất file ảnh `.png`/`.svg` chèn vào báo cáo Word nếu cần.
 
+---
+
+## 3.1. Quy trình 1: Mượn sách tại quầy (UC-05 & UC-11)
+
+### Sơ đồ Mermaid Swimlane
 ```mermaid
-flowchart TD
-    Start([Bắt đầu]) --> A1["Thủ thư: Chọn bạn đọc & mã vạch bản sao"]
-    A1 --> S1["Hệ thống: Kiểm tra trạng thái tài khoản & số sách đang mượn"]
-    S1 --> D1{"Tài khoản ACTIVE,<br/>đang mượn < 5,<br/>không quá hạn/nợ phạt?"}
-    D1 -- Không --> E1["Hiển thị thông báo từ chối (HTTP 400)"] --> EndFail([Kết thúc])
-    D1 -- Có --> S2["Kiểm tra trạng thái bản sao"]
-    S2 --> D2{"Bản sao AVAILABLE<br/>hoặc RESERVED cho đúng bạn đọc?"}
-    D2 -- Không --> E2["Thông báo bản sao không sẵn sàng"] --> EndFail
-    D2 -- Có --> S3["Tạo phiếu mượn (hạn +14 ngày)<br/>Cập nhật copy = BORROWED"]
-    S3 --> D3{"Có phiếu đặt trước READY<br/>của bạn đọc này?"}
-    D3 -- Có --> S4["Cập nhật reservation = FULFILLED"] --> S5["Ghi audit_logs & trả về mã phiếu"]
-    D3 -- Không --> S5
-    S5 --> A2["Thủ thư: Giao sách & thông báo hạn trả"] --> EndOk([Kết thúc])
+flowchart LR
+    subgraph ThuThu ["👩‍💼 Thủ thư"]
+        direction TB
+        Start(["Bắt đầu"]) --> A1["Chọn bạn đọc &<br/>mã vạch bản sao"]
+        A2["Giao sách &<br/>thông báo hạn trả"] --> EndOk(["Kết thúc"])
+    end
+
+    subgraph HeThong ["⚙️ Hệ thống QLThuVien"]
+        direction TB
+        S0["Mở transaction<br/>(Unit of Work)"] --> S1["UC-11: Kiểm tra điều kiện mượn<br/>(ACTIVE, < 5 cuốn, không quá hạn/nợ phạt)"]
+        S1 --> D1{"Đủ điều kiện<br/>bạn đọc?"}
+        D1 -- Không --> E1["Từ chối (HTTP 400)"] --> EndFail(["Kết thúc lỗi"])
+        D1 -- Có --> D2{"Bản sao AVAILABLE hoặc<br/>RESERVED cho đúng bạn đọc?"}
+        D2 -- Không --> E2["Báo bản sao không sẵn sàng"] --> EndFail
+        D2 -- Có --> S2["Sinh mã tuần tự PM-YYYY-NNNN"]
+        S3["Commit transaction"]
+    end
+
+    subgraph CSDL ["🗄️ CSDL SQLite 3NF"]
+        direction TB
+        DB1["INSERT loans<br/>(status=ACTIVE, hạn +14 ngày)"] --> DB2["UPDATE book_copies<br/>SET status = BORROWED"]
+        DB2 --> D3{"Khớp đặt trước<br/>READY?"}
+        D3 -- Có --> DB3["Đánh dấu FULFILLED<br/>(chuyển bản cũ nếu khác)"] --> DB4["INSERT audit_logs"]
+        D3 -- Không --> DB4
+    end
+
+    A1 --> S0
+    S2 --> DB1
+    DB4 --> S3
+    S3 --> A2
+```
+
+### Mã nguồn PlantUML Swimlane
+Tệp nguồn: [docs/diagrams/activity-muon-sach.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-muon-sach.puml)
+
+```plantuml
+@startuml
+|Thủ thư|
+start
+:Chọn bạn đọc & mã vạch bản sao;
+|Hệ thống QLThuVien|
+:Mở transaction (Unit of Work);
+:Kiểm tra điều kiện mượn (UC-11);
+if (ACTIVE, mượn < 5, không quá hạn/nợ phạt?) then (Không)
+  :Từ chối lập phiếu (HTTP 400);
+  stop
+else (Có)
+  if (Bản sao AVAILABLE hoặc RESERVED đúng bạn đọc?) then (Không)
+    :Báo bản sao không sẵn sàng;
+    stop
+  else (Có)
+    :Sinh mã tuần tự PM-YYYY-NNNN;
+    |CSDL|
+    :INSERT loans (status = ACTIVE, hạn +14 ngày);
+    :UPDATE book_copies SET status = BORROWED;
+    if (Khớp đặt trước READY?) then (Có)
+      :UPDATE reservations SET status = FULFILLED;
+      if (Đã giữ bản sao khác?) then (Có)
+        :Giải phóng hoặc chuyển bản sao đó cho người kế tiếp;
+      endif
+    endif
+    :INSERT audit_logs;
+    |Hệ thống QLThuVien|
+    :Commit transaction;
+  endif
+endif
+|Thủ thư|
+:Giao sách & thông báo hạn trả;
+stop
+@enduml
 ```
 
 ---
 
-## 3.2. Quy trình 2: Trả sách, Tính phí phạt & Giữ chỗ đặt trước (`returnLoan`)
+## 3.2. Quy trình 2: Trả sách, Tính phí phạt & Giữ chỗ Đặt trước (UC-06 & UC-12)
 
+### Sơ đồ Mermaid Swimlane
 ```mermaid
-flowchart TD
-    Start([Bắt đầu]) --> A1["Thủ thư: Chọn 'Trả sách' trên phiếu ACTIVE"]
-    A1 --> S1["Hệ thống: Tịnh tiến due_date nếu rơi vào Chủ nhật / Ngày lễ VN"]
-    S1 --> S2["Tính daysLate = returnDate - effectiveDueDate"]
-    S2 --> D1{"daysLate > 0?"}
-    D1 -- Có --> S3["Tính phạt lũy tiến 5k/10k/15k (trần 200.000đ)"] --> A2["Hiển thị Modal xem trước phí phạt & chọn tình trạng sách"]
-    D1 -- Không --> S4["Phí trễ hạn = 0đ"] --> A2
-    A2 --> A3["Thủ thư: Xác nhận hoàn tất trả sách"]
-    A3 --> S5["Cập nhật loans.status = RETURNED"]
-    S5 --> D2{"Tổng phạt (trễ + mất sách) > 0?"}
-    D2 -- Có --> S6["Tạo bản ghi fines (UNPAID)"] --> D3
-    D2 -- Không --> D3{"Sách bị mất (LOST)?"}
-    D3 -- Có --> S7["Đặt copy.status = LOST"] --> S10["Ghi audit_logs"]
-    D3 -- Không --> D4{"Có reservation PENDING cho đầu sách?"}
-    D4 -- Có --> S8["Chuyển copy = RESERVED<br/>Chuyển reservation cũ nhất = READY (+3 ngày)"] --> S10
-    D4 -- Không --> S9["Chuyển copy = AVAILABLE"] --> S10
-    S10 --> EndOk([Kết thúc])
+flowchart LR
+    subgraph ThuThu ["👩‍💼 Thủ thư"]
+        direction TB
+        Start(["Bắt đầu"]) --> A1["Chọn 'Trả sách'<br/>tại phiếu ACTIVE"]
+        A2["Xem Modal phí phạt,<br/>chọn tình trạng vật lý<br/>hoặc Mất sách & Xác nhận"]
+        A3["Hoàn tất nhận sách"] --> EndOk(["Kết thúc"])
+    end
+
+    subgraph HeThong ["⚙️ Hệ thống QLThuVien"]
+        direction TB
+        S1["UC-12: Tịnh tiến due_date<br/>qua Chủ nhật & ngày lễ VN"] --> S2["Tính daysLate & phạt lũy tiến<br/>5k/10k/15k (trần 200.000đ)"]
+        S3["Mở 1 transaction<br/>(Unit of Work)"]
+        S4["Commit transaction"]
+    end
+
+    subgraph CSDL ["🗄️ CSDL SQLite 3NF"]
+        direction TB
+        DB1["UPDATE loans<br/>SET status=RETURNED, returned_at"] --> D1{"Tổng phạt<br/>(trễ + mất 150k) > 0?"}
+        D1 -- Có --> DB2["INSERT fines<br/>(loan_id, days_late, amount, UNPAID)"] --> D2
+        D1 -- Không --> D2{"Báo mất sách<br/>(lost = true)?"}
+        D2 -- Có --> DB3["UPDATE book_copies<br/>SET status = LOST"] --> DB6["INSERT audit_logs"]
+        D2 -- Không --> D3{"Có reservation<br/>PENDING cũ nhất?"}
+        D3 -- Có --> DB4["copy = RESERVED<br/>reservation = READY<br/>(held_copy_id, +3 ngày)"] --> DB6
+        D3 -- Không --> DB5["copy = AVAILABLE<br/>& cập nhật condition"] --> DB6
+    end
+
+    A1 --> S1
+    S2 --> A2
+    A2 --> S3
+    S3 --> DB1
+    DB6 --> S4
+    S4 --> A3
+```
+
+### Mã nguồn PlantUML Swimlane
+Tệp nguồn: [docs/diagrams/activity-tra-sach.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-tra-sach.puml)
+
+```plantuml
+@startuml
+|Thủ thư|
+start
+:Chọn "Trả sách" tại phiếu ACTIVE;
+|Hệ thống QLThuVien|
+:Tịnh tiến due_date qua Chủ nhật & ngày lễ VN;
+:Tính daysLate & phí phạt lũy tiến 5k/10k/15k (UC-12);
+:Trả về bảng xem trước phí phạt;
+|Thủ thư|
+:Kiểm tra tình trạng sách (NEW/GOOD/FAIR/DAMAGED hoặc Mất sách);
+:Xác nhận hoàn tất trả sách;
+|Hệ thống QLThuVien|
+:Mở 1 transaction (Unit of Work);
+|CSDL|
+:UPDATE loans SET status = RETURNED, returned_at;
+if (Tổng phạt (trễ + mất sách 150k) > 0?) then (Có)
+  :INSERT fines (loan_id, days_late, amount, UNPAID);
+endif
+if (Báo mất sách?) then (Có)
+  :UPDATE book_copies SET status = LOST;
+else (Không)
+  if (Có phiếu đặt trước PENDING cũ nhất?) then (Có)
+    :UPDATE book_copies SET status = RESERVED, condition;
+    :UPDATE reservations SET status = READY, held_copy_id, expires_at = +3 ngày;
+  else (Không)
+    :UPDATE book_copies SET status = AVAILABLE, condition;
+  endif
+endif
+:INSERT audit_logs;
+|Hệ thống QLThuVien|
+:Commit transaction & trả kết quả;
+stop
+@enduml
 ```
 
 ---
 
-## 3.3. Quy trình 3: Gia hạn phiếu mượn trực tuyến (`renewLoan`)
+## 3.3. Quy trình 3: Gia hạn phiếu mượn trực tuyến (UC-03)
 
+### Sơ đồ Mermaid Swimlane
 ```mermaid
-flowchart TD
-    Start([Bắt đầu]) --> R1["Bạn đọc: Chọn 'Gia hạn' tại phiếu đang mượn"]
-    R1 --> S1{"Đúng chủ phiếu hoặc Thủ thư?"}
-    S1 -- Không --> E1["Từ chối quyền (HTTP 403)"] --> EndFail([Kết thúc])
-    S1 -- Có --> S2{"Phiếu ACTIVE và<br/>chưa quá hạn (today <= due_date)?"}
-    S2 -- Không --> E2["Báo lỗi: Phiếu đã quá hạn / đã trả"] --> EndFail
-    S2 -- Có --> S3{"renew_count < 2?"}
-    S3 -- Không --> E3["Báo lỗi: Đã đạt tối đa 2 lần gia hạn"] --> EndFail
-    S3 -- Có --> S4{"Đầu sách có người đặt trước<br/>PENDING / READY?"}
-    S4 -- Có --> E4["Báo lỗi: Cần nhường sách cho người đặt trước"] --> EndFail
-    S4 -- Không --> S5["Cộng due_date +7 ngày<br/>Tăng renew_count += 1<br/>Ghi audit_logs"]
-    S5 --> R2["Hiển thị hạn trả mới thành công"] --> EndOk([Kết thúc])
+flowchart LR
+    subgraph TacNhan ["👤 Bạn đọc / Thủ thư"]
+        direction TB
+        Start(["Bắt đầu"]) --> R1["Chọn 'Gia hạn'<br/>tại phiếu đang mượn"]
+        R2["Nhận thông báo<br/>hạn trả mới (+7 ngày)"] --> EndOk(["Kết thúc"])
+    end
+
+    subgraph HeThong ["⚙️ Hệ thống QLThuVien"]
+        direction TB
+        D0{"Đúng chủ phiếu<br/>hoặc Thủ thư/Admin?"} -- Không --> E0["HTTP 403 Forbidden"] --> EndFail(["Kết thúc lỗi"])
+        D0 -- Có --> S0["Mở transaction<br/>(Unit of Work)"]
+        S0 --> D1{"ACTIVE và<br/>today <= due_date?"}
+        D1 -- Không --> E1["Báo lỗi quá hạn / đã trả"] --> EndFail
+        D1 -- Có --> D2{"renew_count < 2?"}
+        D2 -- Không --> E2["Báo lỗi tối đa 2 lần"] --> EndFail
+        D2 -- Có --> D3{"Không có người<br/>đặt trước?"}
+        D3 -- Không --> E3["Báo lỗi nhường đặt trước"] --> EndFail
+        S1["Commit transaction"]
+    end
+
+    subgraph CSDL ["🗄️ CSDL SQLite 3NF"]
+        direction TB
+        DB1["UPDATE loans<br/>SET due_date = +7 ngày,<br/>renew_count += 1"] --> DB2["INSERT audit_logs"]
+    end
+
+    R1 --> D0
+    D3 -- Có --> DB1
+    DB2 --> S1
+    S1 --> R2
 ```
 
----
+### Mã nguồn PlantUML Swimlane
+Tệp nguồn: [docs/diagrams/activity-gia-han.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-gia-han.puml)
 
-## 3.4. Mã nguồn PlantUML Swimlane (Tùy chọn xuất hình báo cáo)
 ```plantuml
 @startuml
 |Bạn đọc / Thủ thư|
 start
-:Chọn "Trả sách" trên phiếu ACTIVE;
+:Chọn "Gia hạn" tại phiếu đang mượn;
 |Hệ thống QLThuVien|
-:Tịnh tiến hạn trả qua Chủ nhật & Lễ;
-:Tính số ngày trễ & phạt lũy tiến;
-:Trả về bảng xem trước phí phạt;
-|Bạn đọc / Thủ thư|
-:Kiểm tra tình trạng sách & Xác nhận;
+if (Đúng chủ phiếu hoặc Thủ thư/Admin?) then (Không)
+  :Từ chối quyền (HTTP 403);
+  stop
+else (Có)
+  :Mở transaction (Unit of Work);
+  if (Phiếu ACTIVE và today <= due_date?) then (Không)
+    :Báo lỗi: Phiếu đã quá hạn hoặc đã trả;
+    stop
+  elseif (renew_count < 2?) then (Không)
+    :Báo lỗi: Đã đạt tối đa 2 lần gia hạn;
+    stop
+  elseif (Đầu sách không có đặt trước PENDING/READY?) then (Không)
+    :Báo lỗi: Nhường sách cho người đặt trước;
+    stop
+  else (Có)
+    |CSDL|
+    :UPDATE loans SET due_date = +7 ngày, renew_count += 1;
+    :INSERT audit_logs;
+    |Hệ thống QLThuVien|
+    :Commit transaction;
+    |Bạn đọc / Thủ thư|
+    :Hiển thị hạn trả mới;
+  endif
+endif
+stop
+@enduml
+```
+
+---
+
+## 3.4. Quy trình 4: Tự động hết hạn giữ chỗ đặt trước (Lazy Expiration)
+Tệp nguồn: [docs/diagrams/activity-het-han-dat-truoc.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-het-han-dat-truoc.puml)
+
+```plantuml
+@startuml
+|Hệ thống (Middleware / Khởi động)|
+start
+:Nhận request /api hoặc khởi động máy chủ;
 |Hệ thống QLThuVien|
-:Đóng phiếu mượn (RETURNED);
-if (Có phí phạt > 0?) then (Có)
-  :Tạo khoản phạt UNPAID trong fines;
+:Mở transaction (Unit of Work);
+|CSDL|
+:Tìm các phiếu PENDING/READY có expires_at < today;
+if (Có phiếu quá hạn?) then (Không)
+  :Không có thay đổi;
+  stop
+else (Có)
+  :Bước 1: Đánh dấu EXPIRED cho toàn bộ PENDING quá hạn;
+  while (Còn phiếu READY quá hạn?) is (Có)
+    :UPDATE reservations SET status = EXPIRED;
+    if (Còn phiếu PENDING hợp lệ cho đầu sách?) then (Có)
+      :Giữ bản sao RESERVED và markReady (+3 ngày) cho người kế tiếp;
+    else (Không)
+      :Giải phóng bản sao về AVAILABLE;
+    endif
+  endwhile (Hết)
+  :Ghi audit_logs (EXPIRE_RESERVATION);
+  |Hệ thống QLThuVien|
+  :Commit transaction;
 endif
-if (Có người đặt trước PENDING?) then (Có)
-  :Đặt bản sao = RESERVED;
-  :Chuyển đặt trước sang READY (+3 ngày);
-else (Không)
-  :Đặt bản sao = AVAILABLE;
-endif
-:Ghi audit_logs;
 stop
 @enduml
 ```

@@ -1,25 +1,26 @@
-# QLThuVien — Hệ thống Quản lý Thư viện Web
+# QLThuVien — Hệ thống Quản lý Thư viện Web (`v1.1.0`)
 
 > **Bài tập lớn học phần Công nghệ phần mềm (CSE1531 / SE302)**  
-> Kiến trúc 4 tầng (Che giấu thông tin Parnas) · CSDL SQLite chuẩn hóa 3NF (8 bảng) · Phát triển theo TDD · CI tự động với GitHub Actions.
+> Kiến trúc 4 tầng (Che giấu thông tin Parnas, tách biệt hoàn toàn Domain/Services khỏi SQLite) · CSDL SQLite chuẩn hóa 3NF nghiêm ngặt (8 bảng) · Giao dịch nguyên tử (`UnitOfWork`) · Phát triển theo TDD · CI tự động với GitHub Actions.
 
 ---
 
-## 1. Tài liệu Bảo vệ (6 phần đầy đủ)
-- **Phần 1 — Phân tích đề tài, SRS, MoSCoW, RTM & AI Log:** [docs/01-phan-tich-de-tai.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/01-phan-tich-de-tai.md)
-- **Phần 2 — Use Case Diagram & Đặc tả (Bảng 5.1):** [docs/02-usecase-diagram.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/02-usecase-diagram.md)
-- **Phần 3 — Activity Diagram (Swimlane):** [docs/03-activity-diagram.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/03-activity-diagram.md)
-- **Phần 4 — Kiến trúc 4 tầng & Cơ sở dữ liệu 3NF:** [docs/04-co-so-du-lieu.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/04-co-so-du-lieu.md)
-- **Phần 5 — Kiểm thử (Hộp đen, TDD, Mock & Coverage):** [docs/05-kiem-thu.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/05-kiem-thu.md)
-- **Phần 6 — Kịch bản Demo 5 phút & Câu hỏi Vấn đáp:** [docs/06-kich-ban-demo.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/06-kich-ban-demo.md)
-- **Slide Thuyết trình HTML tương tác (15 slide offline):** [docs/presentation.html](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/presentation.html)
+## 1. Tài liệu Bảo vệ (6 phần đầy đủ + PlantUML nguồn)
+- **Tổng quan dự án & Lịch sử thay đổi:** [README.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/README.md) · [CHANGELOG.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/CHANGELOG.md)
+- **Slide thuyết trình 15 trang (chạy offline trên trình duyệt):** [docs/presentation.html](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/presentation.html)
+- **1. Phân tích đề tài (SRS, MoSCoW, RTM, Agile+TDD, AI Log):** [docs/01-phan-tich-de-tai.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/01-phan-tich-de-tai.md)
+- **2. Use Case Diagram (UC-00..UC-12) & 4 bảng đặc tả mẫu Bảng 5.1:** [docs/02-usecase-diagram.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/02-usecase-diagram.md)
+- **3. Activity Diagram (Swimlane 4 quy trình):** [docs/03-activity-diagram.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/03-activity-diagram.md) và thư mục nguồn [docs/diagrams/](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams)
+- **4. Kiến trúc 4 tầng & Cơ sở dữ liệu 3NF (8 bảng):** [docs/04-co-so-du-lieu.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/04-co-so-du-lieu.md)
+- **5. Kiểm thử (Hộp đen, TDD, Mock & Coverage):** [docs/05-kiem-thu.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/05-kiem-thu.md)
+- **6. Kịch bản Demo 5 phút & 12 câu hỏi vấn đáp:** [docs/06-kich-ban-demo.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/06-kich-ban-demo.md)
 
 ---
 
 ## 2. Công nghệ sử dụng
 - **Backend:** Node.js v24 + Express + TypeScript + `node:sqlite` + Zod + JWT + bcryptjs
 - **Frontend:** React 18 + Vite 6 + Lucide Icons (phong cách Academic Editorial)
-- **Kiểm thử & CI:** Vitest + `@vitest/coverage-v8` + Supertest + GitHub Actions
+- **Kiểm thử & CI:** Vitest + `@vitest/coverage-v8` + Supertest + GitHub Actions (**59/59 tests PASS**, 85.13% Statements, 80.30% Branch)
 
 ---
 
@@ -29,17 +30,24 @@
 # Cài đặt gói phụ thuộc
 npm install
 
-# Khởi tạo / nạp lại dữ liệu mẫu SQLite
+# Khởi tạo dữ liệu mẫu SQLite (chỉ nạp khi CSDL đang trống)
 npm run seed
 
-# Kiểm tra kiểu TypeScript & chạy toàn bộ 40 test + đo độ bao phủ
+# Xóa & nạp lại toàn bộ CSDL mẫu mới nhất theo ngày hiện tại
+npm run seed:reset
+
+# Kiểm tra kiểu TypeScript & chạy toàn bộ 59 test + đo độ bao phủ
 npm run typecheck
 npm run test:coverage
 
-# Build giao diện & chạy ứng dụng hoàn chỉnh tại http://localhost:3000
+# Build giao diện React
 npm run build
-npm start
+
+# Nạp lại dữ liệu mẫu mới nhất và khởi chạy ngay máy chủ Demo (khuyên dùng trước buổi bảo vệ)
+npm run demo
 ```
+
+Truy cập ứng dụng tại **`http://localhost:3000`** (nếu đã chạy `npm run build` và muốn giữ nguyên dữ liệu hiện có, chạy `npm start`).
 
 ### Tài khoản Demo (có sẵn nút đăng nhập nhanh 1-click)
 - **Thủ thư:** `thuthu@thanglong.edu.vn` / `ThuThu@123`

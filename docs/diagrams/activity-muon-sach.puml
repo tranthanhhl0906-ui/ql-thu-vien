@@ -1,0 +1,34 @@
+@startuml
+|Thủ thư|
+start
+:Chọn bạn đọc & mã vạch bản sao;
+|Hệ thống QLThuVien|
+:Mở transaction (Unit of Work);
+:Kiểm tra điều kiện mượn (UC-11);
+if (ACTIVE, mượn < 5, không quá hạn/nợ phạt?) then (Không)
+  :Từ chối lập phiếu (HTTP 400);
+  stop
+else (Có)
+  if (Bản sao AVAILABLE hoặc RESERVED đúng bạn đọc?) then (Không)
+    :Báo bản sao không sẵn sàng;
+    stop
+  else (Có)
+    :Sinh mã tuần tự PM-YYYY-NNNN;
+    |CSDL|
+    :INSERT loans (status = ACTIVE, hạn +14 ngày);
+    :UPDATE book_copies SET status = BORROWED;
+    if (Khớp đặt trước READY?) then (Có)
+      :UPDATE reservations SET status = FULFILLED;
+      if (Đã giữ bản sao khác?) then (Có)
+        :Giải phóng hoặc chuyển bản sao đó cho người kế tiếp;
+      endif
+    endif
+    :INSERT audit_logs;
+    |Hệ thống QLThuVien|
+    :Commit transaction;
+  endif
+endif
+|Thủ thư|
+:Giao sách & thông báo hạn trả;
+stop
+@enduml

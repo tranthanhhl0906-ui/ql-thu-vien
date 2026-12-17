@@ -2,9 +2,16 @@
 
 ## 5.1. Chiến lược Kiểm thử
 Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vitest + v8 Coverage + Supertest**:
-1. **Kiểm thử đơn vị miền nghiệp vụ (Domain Unit Test):** Kiểm thử hàm thuần `calculateLateFine` và `loanPolicy` không cần CSDL.
-2. **Kiểm thử đơn vị tầng Service với Mock Repository (`tests/unit/loanService.test.ts`):** Cô lập `LoanService` bằng mock (`vi.fn()`) cho 6 interface repository, kiểm thử các kịch bản nghiệp vụ phức tạp mà không phụ thuộc SQLite thật.
-3. **Kiểm thử tích hợp REST API End-to-End (`tests/integration/api.test.ts`):** Sử dụng `supertest` gọi trực tiếp Express app kết nối SQLite `:memory:` đã nạp seed dữ liệu, kiểm chứng RBAC, CRUD sách, đặt trước, gia hạn, trả sách tính phạt, thu phí và thống kê Dashboard.
+1. **Kiểm thử đơn vị miền nghiệp vụ & kiến trúc (Unit Tests):**
+   - `fineCalculator.test.ts` (14 TC): kiểm thử hàm thuần tính phạt, tịnh tiến ngày lễ/Chủ nhật.
+   - `loanPolicy.test.ts` (14 TC): kiểm thử điều kiện mượn, gia hạn, đặt trước.
+   - `codeFormat.test.ts` (2 TC): kiểm thử sinh mã tuần tự `PM-YYYY-NNNN` và `TLU-BK-NNN`.
+   - `architecture.test.ts` (1 TC): fitness test kiểm tra tự động toàn bộ `src/server/domain/` và `src/server/services/` không có bất kỳ câu lệnh import/require nào phụ thuộc SQLite.
+2. **Kiểm thử đơn vị tầng Service với Mock Repositories:**
+   - `loanService.test.ts` (8 TC), `reservationService.test.ts` (7 TC), `fineUserService.test.ts` (2 TC): cô lập hoàn toàn các service bằng `vi.fn()` cho các repository interface và mock `IUnitOfWork`, bao phủ đầy đủ nhánh thành công lẫn nhánh lỗi (400/403/404/409, mất sách, hủy `READY`, hết hạn hàng đợi).
+3. **Kiểm thử tích hợp Transaction & REST API End-to-End:**
+   - `unitOfWork.test.ts` (2 TC): chứng minh `SqliteUnitOfWork` rollback toàn phần khi có ngoại lệ và commit chuẩn khi lồng nhau.
+   - `api.test.ts` (9 TC): dùng `supertest` gọi Express app với SQLite `:memory:` kiểm chứng RBAC chặt (Thủ thư tạo tài khoản → 403, Bạn đọc xem Dashboard → 403), CRUD sách, đặt trước, gia hạn, trả sách tính phạt, thu phí, **hết hạn đặt trước tự động chuyển sang người kế tiếp** và **sinh mã phiếu tuần tự**.
 
 ---
 
@@ -27,7 +34,7 @@ Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vit
 | **TC-FC-12** | Lễ + Nghỉ bù + Chủ nhật liên tiếp | `2026-05-01`, `2026-05-04`, `['2026-05-02']` | Tịnh tiến sang `2026-05-04` → `0đ` | Pass |
 | **TC-FC-13** | Đầu vào sai định dạng / ngày ảo | `'invalid-date'` hoặc `'2026-02-30'` | Ném ngoại lệ `Error` | Pass |
 
-### Chức năng 2 & 3: Điều kiện Mượn sách (`canBorrowBook`) & Gia hạn (`canRenewLoan`)
+### Chức năng 2 & 3: Điều kiện Mượn sách (`UC-11`) & Gia hạn (`UC-03`)
 | Mã TC | Hàm kiểm thử | Tình huống biên / điều kiện | Kỳ vọng | Kết quả |
 |---|---|---|---|---|
 | **TC-LP-01** | `canBorrowBook` | Đang mượn `4` cuốn (cận biên dưới 5) | `allowed: true` | Pass |
@@ -46,24 +53,31 @@ Quy trình TDD cho `FineCalculator` được lưu vết trực tiếp trên lị
 
 ---
 
-## 5.4. Kết quả Thực thi Kiểm thử & Độ bao phủ (v8 Coverage)
+## 5.4. Kết quả Thực thi Kiểm thử & Độ bao phủ (v8 Coverage — Phiên bản v1.1.0)
 
 Kết quả đo trực tiếp từ lệnh `npm run test:coverage`:
-- **Tổng số bộ test:** **4/4 test files PASS**
-- **Tổng số test cases:** **40/40 tests PASS** (0 skipped, 0 failed)
+- **Tổng số bộ test:** **9/9 test files PASS**
+- **Tổng số test cases:** **59/59 tests PASS** (0 skipped, 0 failed)
   - `tests/unit/fineCalculator.test.ts`: **14 tests PASS**
   - `tests/unit/loanPolicy.test.ts`: **14 tests PASS**
-  - `tests/unit/loanService.test.ts`: **6 tests PASS** (Mock Repositories)
-  - `tests/integration/api.test.ts`: **6 tests PASS** (REST API + SQLite `:memory:`)
+  - `tests/unit/loanService.test.ts`: **8 tests PASS** (Mock Repositories)
+  - `tests/unit/reservationService.test.ts`: **7 tests PASS** (Mock Repositories)
+  - `tests/unit/fineUserService.test.ts`: **2 tests PASS** (Mock Repositories)
+  - `tests/unit/codeFormat.test.ts`: **2 tests PASS**
+  - `tests/unit/architecture.test.ts`: **1 test PASS** (Kiểm tra tách tầng Parnas)
+  - `tests/integration/unitOfWork.test.ts`: **2 tests PASS** (Transaction rollback & commit)
+  - `tests/integration/api.test.ts`: **9 tests PASS** (REST API + SQLite `:memory:`)
 
 | Phạm vi mã nguồn (`src/server`) | % Statements | % Branch | % Functions | % Lines |
 |---|---:|---:|---:|---:|
-| **Toàn bộ Server (`All files`)** | **82.63%** | **69.65%** | **99.02%** | **82.63%** |
-| `server/domain/` (`fineCalculator`, `loanPolicy`, `errors`) | **97.15%** | **95.08%** | **100%** | **97.15%** |
+| **Toàn bộ Server (`All files`)** | **85.13%** | **80.30%** | **99.12%** | **85.13%** |
+| `server/domain/` (`fineCalculator`, `loanPolicy`, `dateUtils`, `codeFormat`, `errors`) | **99.11%** | **98.46%** | **100%** | **99.11%** |
 | ↳ Riêng `fineCalculator.ts` (TDD) | **100%** | **100%** | **100%** | **100%** |
-| `server/repositories/sqlite/` | **96.26%** | **80.45%** | **100%** | **96.26%** |
-| `server/services/` | **89.05%** | **49.05%** | **100%** | **89.05%** |
-| `server/routes/` | **89.17%** | **64.70%** | **100%** | **89.17%** |
+| `server/services/` | **94.59%** | **78.48%** | **100%** | **94.59%** |
+| ↳ Riêng `reservationService.ts` | **98.49%** | **88.23%** | **100%** | **98.49%** |
+| ↳ Riêng `reservationQueue.ts`, `fineService.ts` | **100%** | **100%** | **100%** | **100%** |
+| `server/repositories/sqlite/` | **96.78%** | **82.35%** | **100%** | **96.78%** |
+| `server/routes/` | **89.40%** | **64.70%** | **100%** | **89.40%** |
 
 ## 5.5. Tích hợp Liên tục (CI — GitHub Actions)
 Cấu hình tại [`.github/workflows/ci.yml`](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/.github/workflows/ci.yml) tự động chạy trên mỗi `push` và `pull_request` nhánh `main`:
