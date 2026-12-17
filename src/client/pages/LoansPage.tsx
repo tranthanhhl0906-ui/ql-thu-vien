@@ -118,13 +118,15 @@ export function LoansPage({ user }: { user: User }) {
     setError('');
     setMessage('');
     try {
+      const payload =
+        returnCondition === 'LOST' ? { lost: true } : { condition: returnCondition };
       const res = await apiRequest<{
         loan: Loan;
         fine: { amount: number } | null;
         fulfilledReservationId: number | null;
       }>(`/api/loans/${returnPreview.loan.id}/return`, {
         method: 'POST',
-        body: JSON.stringify({ condition: returnCondition }),
+        body: JSON.stringify(payload),
       });
       const extra: string[] = [];
       if (res.fine) extra.push(`Phát sinh phí phạt ${formatMoney(res.fine.amount)}.`);

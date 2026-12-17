@@ -20,7 +20,7 @@ const updateBookSchema = createBookSchema.partial().omit({ isbn: true, initial_c
 
 const createCopySchema = z.object({
   barcode: z.string().trim().optional(),
-  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED', 'LOST']).optional(),
+  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
 });
 
 export function createBookRouter(bookService: BookService, authMiddleware: RequestHandler): Router {

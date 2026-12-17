@@ -25,7 +25,7 @@ export interface CanBorrowInput {
 }
 
 export interface CanRenewInput {
-  loanStatus: 'ACTIVE' | 'RETURNED' | 'OVERDUE';
+  loanStatus: 'ACTIVE' | 'RETURNED';
   renewCount: number;
   dueDate: string;
   today: string;

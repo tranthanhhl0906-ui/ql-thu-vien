@@ -1,8 +1,8 @@
 export type UserRole = 'READER' | 'LIBRARIAN' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'LOCKED';
-export type CopyCondition = 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED' | 'LOST';
+export type CopyCondition = 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
 export type CopyStatus = 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST';
-export type LoanStatus = 'ACTIVE' | 'RETURNED' | 'OVERDUE';
+export type LoanStatus = 'ACTIVE' | 'RETURNED';
 export type ReservationStatus = 'PENDING' | 'READY' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
 export type FineStatus = 'UNPAID' | 'PAID' | 'WAIVED';
 
@@ -212,7 +212,6 @@ export interface IFineRepository {
   countUnpaidByReader(readerId: number): number;
   create(input: {
     loan_id: number;
-    reader_id: number;
     days_late: number;
     amount: number;
     reason: string;

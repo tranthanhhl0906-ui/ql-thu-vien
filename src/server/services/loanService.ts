@@ -211,7 +211,8 @@ export class LoanService {
     loanId: number,
     librarianId: number,
     returnDate: string = getTodayIso(),
-    condition: CopyCondition = 'GOOD'
+    condition: CopyCondition = 'GOOD',
+    lost = false
   ): {
     loan: LoanRecord;
     fine: FineRecord | null;
@@ -222,21 +223,19 @@ export class LoanService {
       const loan = this.loanRepo.markReturned(loanId, returnDate)!;
 
       let fine: FineRecord | null = null;
-      const isLost = condition === 'LOST';
-      const totalAmount = preview.lateFineAmount + (isLost ? FINE_POLICY.LOST_BOOK_DEFAULT_FINE : 0);
+      const totalAmount = preview.lateFineAmount + (lost ? FINE_POLICY.LOST_BOOK_DEFAULT_FINE : 0);
 
       if (totalAmount > 0) {
         const reasons: string[] = [];
         if (preview.lateFineAmount > 0) {
           reasons.push(`Quá hạn ${preview.daysLate} ngày (${preview.breakdown})`);
         }
-        if (isLost) {
+        if (lost) {
           reasons.push(`Bồi thường mất sách (${FINE_POLICY.LOST_BOOK_DEFAULT_FINE.toLocaleString('vi-VN')}đ)`);
         }
 
         fine = this.fineRepo.create({
           loan_id: loan.id,
-          reader_id: loan.reader_id,
           days_late: preview.daysLate,
           amount: totalAmount,
           reason: reasons.join('; '),
@@ -244,8 +243,8 @@ export class LoanService {
       }
 
       let fulfilledReservationId: number | null = null;
-      if (isLost) {
-        this.bookRepo.updateCopyStatus(loan.copy_id, 'LOST', 'LOST');
+      if (lost) {
+        this.bookRepo.updateCopyStatus(loan.copy_id, 'LOST');
       } else {
         const copy = this.bookRepo.findCopyById(loan.copy_id)!;
         fulfilledReservationId = releaseOrPromoteCopy(

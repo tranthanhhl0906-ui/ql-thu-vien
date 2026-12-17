@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS book_copies (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   book_id INTEGER NOT NULL,
   barcode TEXT NOT NULL UNIQUE,
-  condition TEXT NOT NULL DEFAULT 'GOOD' CHECK (condition IN ('NEW', 'GOOD', 'FAIR', 'DAMAGED', 'LOST')),
+  condition TEXT NOT NULL DEFAULT 'GOOD' CHECK (condition IN ('NEW', 'GOOD', 'FAIR', 'DAMAGED')),
   status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'BORROWED', 'RESERVED', 'LOST')),
   acquired_at TEXT NOT NULL DEFAULT (date('now')),
   FOREIGN KEY (book_id) REFERENCES books(id) ON UPDATE CASCADE ON DELETE CASCADE
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS loans (
   due_date TEXT NOT NULL,
   returned_at TEXT,
   renew_count INTEGER NOT NULL DEFAULT 0 CHECK (renew_count >= 0 AND renew_count <= 2),
-  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'RETURNED', 'OVERDUE')),
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'RETURNED')),
   note TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (reader_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,
   FOREIGN KEY (copy_id) REFERENCES book_copies(id) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -80,15 +80,13 @@ CREATE TABLE IF NOT EXISTS reservations (
 CREATE TABLE IF NOT EXISTS fines (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   loan_id INTEGER NOT NULL UNIQUE,
-  reader_id INTEGER NOT NULL,
   days_late INTEGER NOT NULL CHECK (days_late >= 0),
   amount INTEGER NOT NULL CHECK (amount >= 0),
   reason TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('UNPAID', 'PAID', 'WAIVED')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   paid_at TEXT,
-  FOREIGN KEY (loan_id) REFERENCES loans(id) ON UPDATE CASCADE ON DELETE CASCADE,
-  FOREIGN KEY (reader_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT
+  FOREIGN KEY (loan_id) REFERENCES loans(id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -111,5 +109,5 @@ CREATE INDEX IF NOT EXISTS idx_loans_copy_id ON loans(copy_id);
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_reservations_book_id ON reservations(book_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_reader_id ON reservations(reader_id);
-CREATE INDEX IF NOT EXISTS idx_fines_reader_id ON fines(reader_id);
+CREATE INDEX IF NOT EXISTS idx_reservations_status_expires ON reservations(status, expires_at);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at);

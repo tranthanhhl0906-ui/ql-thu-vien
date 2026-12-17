@@ -76,7 +76,7 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
         </div>
 
         <div style={{ fontSize: 12, color: '#94a3b8' }}>
-          Phiên bản v1.0.0 · Node.js + SQLite 3NF + React + Vitest
+          Phiên bản v1.1.0 · Node.js + SQLite 3NF + React + Vitest
         </div>
       </section>
 

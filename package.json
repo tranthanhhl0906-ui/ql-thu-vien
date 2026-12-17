@@ -1,6 +1,6 @@
 {
   "name": "qlthuvien-btl",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Hệ thống Quản lý Thư viện Web (QLThuVien) - Bài tập lớn Công nghệ phần mềm (CSE1531)",
   "type": "module",
   "scripts": {
@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "seed": "tsx src/server/repositories/sqlite/seedCli.ts"
+    "seed": "tsx src/server/repositories/sqlite/seedCli.ts",
+    "seed:reset": "tsx src/server/repositories/sqlite/seedCli.ts --reset",
+    "demo": "tsx src/server/repositories/sqlite/seedCli.ts --reset && tsx src/server/index.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

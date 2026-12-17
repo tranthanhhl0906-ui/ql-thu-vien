@@ -13,7 +13,8 @@ const issueLoanSchema = z.object({
 
 const returnLoanSchema = z.object({
   returnDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED', 'LOST']).optional(),
+  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
+  lost: z.boolean().optional(),
 });
 
 export function createLoanRouter(loanService: LoanService, authMiddleware: RequestHandler): Router {
@@ -80,7 +81,8 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
           Number(req.params.id),
           req.user!.userId,
           parsed.returnDate,
-          parsed.condition
+          parsed.condition,
+          parsed.lost
         );
         res.json(result);
       } catch (err) {

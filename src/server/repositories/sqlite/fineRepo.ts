@@ -9,7 +9,7 @@ export class SqliteFineRepository implements IFineRepository {
     const params: unknown[] = [];
 
     if (filter?.readerId) {
-      conditions.push('f.reader_id = ?');
+      conditions.push('l.reader_id = ?');
       params.push(filter.readerId);
     }
     if (filter?.status) {
@@ -21,13 +21,14 @@ export class SqliteFineRepository implements IFineRepository {
     const sql = `
       SELECT
         f.*,
+        l.reader_id AS reader_id,
         l.loan_code AS loan_code,
         u.full_name AS reader_name,
         u.member_code AS reader_code,
         b.title AS book_title
       FROM fines f
       JOIN loans l ON l.id = f.loan_id
-      JOIN users u ON u.id = f.reader_id
+      JOIN users u ON u.id = l.reader_id
       JOIN book_copies bc ON bc.id = l.copy_id
       JOIN books b ON b.id = bc.book_id
       ${whereClause}
@@ -39,10 +40,16 @@ export class SqliteFineRepository implements IFineRepository {
   findById(id: number): FineRecord | undefined {
     return this.db
       .prepare(
-        `SELECT f.*, l.loan_code AS loan_code, u.full_name AS reader_name, u.member_code AS reader_code, b.title AS book_title
+        `SELECT
+           f.*,
+           l.reader_id AS reader_id,
+           l.loan_code AS loan_code,
+           u.full_name AS reader_name,
+           u.member_code AS reader_code,
+           b.title AS book_title
          FROM fines f
          JOIN loans l ON l.id = f.loan_id
-         JOIN users u ON u.id = f.reader_id
+         JOIN users u ON u.id = l.reader_id
          JOIN book_copies bc ON bc.id = l.copy_id
          JOIN books b ON b.id = bc.book_id
          WHERE f.id = ?`
@@ -52,24 +59,28 @@ export class SqliteFineRepository implements IFineRepository {
 
   countUnpaidByReader(readerId: number): number {
     const row = this.db
-      .prepare("SELECT COUNT(*) AS cnt FROM fines WHERE reader_id = ? AND status = 'UNPAID'")
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM fines f
+         JOIN loans l ON l.id = f.loan_id
+         WHERE l.reader_id = ? AND f.status = 'UNPAID'`
+      )
       .get(readerId) as { cnt: number };
     return Number(row.cnt);
   }
 
   create(input: {
     loan_id: number;
-    reader_id: number;
     days_late: number;
     amount: number;
     reason: string;
   }): FineRecord {
     const res = this.db
       .prepare(
-        `INSERT INTO fines (loan_id, reader_id, days_late, amount, reason, status)
-         VALUES (?, ?, ?, ?, ?, 'UNPAID')`
+        `INSERT INTO fines (loan_id, days_late, amount, reason, status)
+         VALUES (?, ?, ?, ?, 'UNPAID')`
       )
-      .run(input.loan_id, input.reader_id, input.days_late, input.amount, input.reason);
+      .run(input.loan_id, input.days_late, input.amount, input.reason);
     return this.findById(Number(res.lastInsertRowid))!;
   }
 

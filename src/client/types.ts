@@ -39,7 +39,7 @@ export interface BookCopy {
   id: number;
   book_id: number;
   barcode: string;
-  condition: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED' | 'LOST';
+  condition: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
   status: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST';
   acquired_at: string;
   book_title?: string;
@@ -55,7 +55,7 @@ export interface Loan {
   due_date: string;
   returned_at: string | null;
   renew_count: number;
-  status: 'ACTIVE' | 'RETURNED' | 'OVERDUE';
+  status: 'ACTIVE' | 'RETURNED';
   note: string;
   reader_name?: string;
   reader_code?: string;

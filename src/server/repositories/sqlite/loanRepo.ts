@@ -61,7 +61,7 @@ export class SqliteLoanRepository implements ILoanRepository {
 
   countActiveByReader(readerId: number): number {
     const row = this.db
-      .prepare("SELECT COUNT(*) AS cnt FROM loans WHERE reader_id = ? AND status IN ('ACTIVE', 'OVERDUE')")
+      .prepare("SELECT COUNT(*) AS cnt FROM loans WHERE reader_id = ? AND status = 'ACTIVE'")
       .get(readerId) as { cnt: number };
     return Number(row.cnt);
   }
@@ -69,7 +69,7 @@ export class SqliteLoanRepository implements ILoanRepository {
   countOverdueByReader(readerId: number, today: string): number {
     const row = this.db
       .prepare(
-        "SELECT COUNT(*) AS cnt FROM loans WHERE reader_id = ? AND status IN ('ACTIVE', 'OVERDUE') AND due_date < ?"
+        "SELECT COUNT(*) AS cnt FROM loans WHERE reader_id = ? AND status = 'ACTIVE' AND due_date < ?"
       )
       .get(readerId, today) as { cnt: number };
     return Number(row.cnt);
@@ -81,7 +81,7 @@ export class SqliteLoanRepository implements ILoanRepository {
         `SELECT COUNT(*) AS cnt
          FROM loans l
          JOIN book_copies bc ON bc.id = l.copy_id
-         WHERE l.reader_id = ? AND bc.book_id = ? AND l.status IN ('ACTIVE', 'OVERDUE')`
+         WHERE l.reader_id = ? AND bc.book_id = ? AND l.status = 'ACTIVE'`
       )
       .get(readerId, bookId) as { cnt: number };
     return Number(row.cnt) > 0;

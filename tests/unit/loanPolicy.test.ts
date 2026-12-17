@@ -83,9 +83,8 @@ describe('loanPolicy - Quy tắc nghiệp vụ mượn / gia hạn / đặt trư
       expect(res.allowed).toBe(false);
     });
 
-    it('chặn gia hạn khi phiếu đã trả hoặc trạng thái OVERDUE', () => {
+    it('chặn gia hạn khi phiếu đã trả (RETURNED)', () => {
       expect(canRenewLoan({ ...validRenew, loanStatus: 'RETURNED' }).allowed).toBe(false);
-      expect(canRenewLoan({ ...validRenew, loanStatus: 'OVERDUE' }).allowed).toBe(false);
     });
   });
 

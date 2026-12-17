@@ -132,7 +132,7 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
       shelf: 'Kệ A1-04',
       desc: '23 mẫu thiết kế hướng đối tượng kinh điển (GoF) phục vụ tái sử dụng phần mềm.',
       color: '#3F4E4F',
-      copies: 2,
+      copies: 1,
     },
     {
       isbn: '978-0134494166',
@@ -192,7 +192,7 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
       shelf: 'Kệ C1-01',
       desc: 'Tài liệu nền tảng về cấu trúc dữ liệu, quy hoạch động, đồ thị và độ phức tạp.',
       color: '#312E81',
-      copies: 2,
+      copies: 3,
     },
     {
       isbn: '978-1098156152',
@@ -345,15 +345,15 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
   );
 
   db.prepare(
-    `INSERT INTO fines (loan_id, reader_id, days_late, amount, reason, status, paid_at)
-     VALUES (?, ?, 3, 15000, 'Quá hạn 3 ngày (3 ngày đầu x 5.000đ)', 'PAID', ?)`
-  ).run(returnedLoanId, sv02Id, addDaysIso(today, -13));
+    `INSERT INTO fines (loan_id, days_late, amount, reason, status, paid_at)
+     VALUES (?, 3, 15000, 'Quá hạn 3 ngày (3 ngày đầu x 5.000đ)', 'PAID', ?)`
+  ).run(returnedLoanId, addDaysIso(today, -13));
 
-  // Đặt trước mẫu của sv02 cho cuốn Software Engineering (Sommerville) hoặc giữ PENDING mẫu
+  // Đặt trước mẫu của sv02 cho cuốn Design Patterns (đang hết bản sao sẵn sàng)
   db.prepare(
-    `INSERT INTO reservations (reader_id, book_id, reserved_at, expires_at, status)
-     VALUES (?, ?, ?, ?, 'PENDING')`
-  ).run(sv02Id, bookIds[3], addDaysIso(today, -1), addDaysIso(today, 6));
+    `INSERT INTO reservations (reader_id, book_id, held_copy_id, reserved_at, expires_at, status)
+     VALUES (?, ?, NULL, ?, ?, 'PENDING')`
+  ).run(sv02Id, bookIds[3], addDaysIso(today, -1), addDaysIso(addDaysIso(today, -1), 30));
 
   // Nhật ký hoạt động khởi tạo
   const insertAudit = db.prepare(
