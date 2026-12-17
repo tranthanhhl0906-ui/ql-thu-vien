@@ -73,11 +73,20 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="toolbar">
-        <div style={{ color: '#5b6472', fontSize: 13 }}>Tổng số tài khoản: {users.length}</div>
-        <button className="btn btn-accent" onClick={() => setShowModal(true)}>
-          <UserPlus size={16} />
-          Thêm tài khoản
-        </button>
+        <div style={{ color: '#5b6472', fontSize: 13 }}>
+          Tổng số tài khoản: {users.length}
+          {currentUser.role !== 'ADMIN' && (
+            <span style={{ marginLeft: 12, color: '#b45309', fontWeight: 500 }}>
+              · Chế độ chỉ xem — chỉ Quản trị viên được cấp/khóa tài khoản
+            </span>
+          )}
+        </div>
+        {currentUser.role === 'ADMIN' && (
+          <button className="btn btn-accent" onClick={() => setShowModal(true)}>
+            <UserPlus size={16} />
+            Thêm tài khoản
+          </button>
+        )}
       </div>
 
       <div className="card">
@@ -127,7 +136,7 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
         </div>
       </div>
 
-      {showModal && (
+      {showModal && currentUser.role === 'ADMIN' && (
         <div className="modal-backdrop" onClick={() => setShowModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">

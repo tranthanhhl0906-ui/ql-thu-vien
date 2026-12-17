@@ -29,6 +29,7 @@ export class UserService {
 
   createUser(
     actorId: number,
+    actorRole: UserRole,
     input: {
       member_code: string;
       full_name: string;
@@ -38,6 +39,9 @@ export class UserService {
       phone?: string;
     }
   ): SafeUserDto {
+    if (actorRole !== 'ADMIN') {
+      throw new AppError('Chỉ Quản trị viên được quản lý tài khoản.', 403);
+    }
     if (this.userRepo.findByEmail(input.email.trim())) {
       throw new AppError(`Email "${input.email}" đã được đăng ký.`, 409);
     }
@@ -73,7 +77,15 @@ export class UserService {
     };
   }
 
-  updateStatus(actorId: number, userId: number, status: UserStatus): SafeUserDto {
+  updateStatus(
+    actorId: number,
+    actorRole: UserRole,
+    userId: number,
+    status: UserStatus
+  ): SafeUserDto {
+    if (actorRole !== 'ADMIN') {
+      throw new AppError('Chỉ Quản trị viên được quản lý tài khoản.', 403);
+    }
     if (actorId === userId && status === 'LOCKED') {
       throw new AppError('Không thể tự khóa tài khoản đang đăng nhập.', 400);
     }

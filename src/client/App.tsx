@@ -41,6 +41,7 @@ export default function App() {
     apiRequest<{ user: User }>('/api/auth/me')
       .then((res) => {
         setUser(res.user);
+        setActiveTab(res.user.role === 'READER' ? 'books' : 'dashboard');
       })
       .catch(() => {
         setToken(null);
@@ -71,7 +72,7 @@ export default function App() {
   const isStaff = user.role === 'LIBRARIAN' || user.role === 'ADMIN';
 
   const navItems: Array<{ key: TabKey; label: string; icon: JSX.Element; staffOnly?: boolean }> = [
-    { key: 'dashboard', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
+    { key: 'dashboard', label: 'Tổng quan', icon: <LayoutDashboard size={17} />, staffOnly: true },
     { key: 'books', label: 'Kho sách & Tra cứu', icon: <BookOpen size={17} /> },
     { key: 'loans', label: 'Mượn / Trả & Gia hạn', icon: <Repeat size={17} /> },
     { key: 'reservations', label: 'Đặt trước sách', icon: <CalendarClock size={17} /> },
@@ -102,7 +103,7 @@ export default function App() {
     },
     users: {
       title: 'Quản lý Bạn đọc & Nhân sự',
-      subtitle: 'Cấp thẻ bạn đọc, phân quyền thủ thư và kiểm soát trạng thái tài khoản',
+      subtitle: 'Tra cứu danh sách bạn đọc; Quản trị viên cấp thẻ mới và khóa/mở khóa tài khoản',
     },
   };
 
@@ -135,7 +136,7 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <div>Phiên bản v1.0.0</div>
+          <div>Phiên bản v1.1.0</div>
           <div>Kiến trúc 4 tầng · SQLite 3NF</div>
         </div>
       </aside>
@@ -167,7 +168,7 @@ export default function App() {
         </header>
 
         <main className="page-content">
-          {activeTab === 'dashboard' && <DashboardPage />}
+          {activeTab === 'dashboard' && isStaff && <DashboardPage />}
           {activeTab === 'books' && <BooksPage user={user} />}
           {activeTab === 'loans' && <LoansPage user={user} />}
           {activeTab === 'reservations' && <ReservationsPage user={user} />}

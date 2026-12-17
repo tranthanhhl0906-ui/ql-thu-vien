@@ -26,10 +26,10 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
     res.json({ users: userService.listUsers(role) });
   });
 
-  router.post('/', requireRole('LIBRARIAN', 'ADMIN'), (req: AuthenticatedRequest, res, next) => {
+  router.post('/', requireRole('ADMIN'), (req: AuthenticatedRequest, res, next) => {
     try {
       const parsed = createUserSchema.parse(req.body);
-      const user = userService.createUser(req.user!.userId, parsed);
+      const user = userService.createUser(req.user!.userId, req.user!.role, parsed);
       res.status(201).json({ user });
     } catch (err) {
       next(err);
@@ -39,7 +39,12 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
   router.patch('/:id/status', requireRole('ADMIN'), (req: AuthenticatedRequest, res, next) => {
     try {
       const parsed = updateStatusSchema.parse(req.body);
-      const user = userService.updateStatus(req.user!.userId, Number(req.params.id), parsed.status);
+      const user = userService.updateStatus(
+        req.user!.userId,
+        req.user!.role,
+        Number(req.params.id),
+        parsed.status
+      );
       res.json({ user });
     } catch (err) {
       next(err);
