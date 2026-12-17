@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
+import { getTodayIso } from '../../src/server/domain/dateUtils.js';
+import { addDaysIso } from '../../src/server/domain/loanPolicy.js';
 import { createApp } from '../../src/server/app.js';
 import { createDatabase } from '../../src/server/repositories/sqlite/db.js';
 import { seedDatabase } from '../../src/server/repositories/sqlite/seed.js';
@@ -248,5 +250,119 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
       .set('Authorization', `Bearer ${libToken}`);
     expect(finesRes.status).toBe(200);
     expect(finesRes.body.fines.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('RBAC bảo mật chặt: Thủ thư không thể tạo tài khoản (403); Bạn đọc không xem được Dashboard (403)', async () => {
+    const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
+    const sv01Token = await loginAs('sv01@thanglong.edu.vn', 'SinhVien@123');
+
+    const libCreateAdmin = await request(app)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({
+        member_code: 'AD999',
+        full_name: 'Hacker Admin',
+        email: 'hackadmin@tlu.vn',
+        password: 'Password@123',
+        role: 'ADMIN',
+      });
+    expect(libCreateAdmin.status).toBe(403);
+
+    const libCreateReader = await request(app)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({
+        member_code: 'A45888',
+        full_name: 'Reader By Lib',
+        email: 'readerbylib@tlu.vn',
+        password: 'Password@123',
+        role: 'READER',
+      });
+    expect(libCreateReader.status).toBe(403);
+
+    const svReport = await request(app)
+      .get('/api/reports/summary')
+      .set('Authorization', `Bearer ${sv01Token}`);
+    expect(svReport.status).toBe(403);
+  });
+
+  it('Hết hạn đặt trước READY (lazy expiration) tự chuyển sang EXPIRED và nhường bản sao cho người kế tiếp', async () => {
+    const sv01Token = await loginAs('sv01@thanglong.edu.vn', 'SinhVien@123');
+    const sv02Token = await loginAs('sv02@thanglong.edu.vn', 'SinhVien@123');
+    const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
+
+    // 1. sv01 đặt trước Clean Architecture (id=5, đang được sv02 mượn qua PM-2026-0004)
+    const sv01Reserve = await request(app)
+      .post('/api/reservations')
+      .set('Authorization', `Bearer ${sv01Token}`)
+      .send({ bookId: 5 });
+    expect(sv01Reserve.status).toBe(201);
+    const sv01ResId = sv01Reserve.body.reservation.id as number;
+
+    // 2. Thủ thư trả phiếu PM-2026-0004 của sv02 -> sv01 chuyển sang READY, bản sao sang RESERVED
+    const sv02Loans = await request(app)
+      .get('/api/loans')
+      .set('Authorization', `Bearer ${sv02Token}`);
+    const loan04 = sv02Loans.body.loans.find((l: { loan_code: string }) => l.loan_code === 'PM-2026-0004');
+    const return04 = await request(app)
+      .post(`/api/loans/${loan04.id}/return`)
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ condition: 'GOOD' });
+    expect(return04.status).toBe(200);
+    expect(return04.body.fulfilledReservationId).toBe(sv01ResId);
+
+    // 3. sv02 đặt trước Clean Architecture (PENDING) đứng sau sv01
+    const sv02Reserve = await request(app)
+      .post('/api/reservations')
+      .set('Authorization', `Bearer ${sv02Token}`)
+      .send({ bookId: 5 });
+    expect(sv02Reserve.status).toBe(201);
+    const sv02ResId = sv02Reserve.body.reservation.id as number;
+
+    // 4. Giả lập phiếu READY của sv01 quá hạn hôm qua
+    db.prepare('UPDATE reservations SET expires_at = ? WHERE id = ?').run(
+      addDaysIso(getTodayIso(), -1),
+      sv01ResId
+    );
+
+    // 5. Gọi GET /api/reservations kích hoạt lazy expiration -> sv01 thành EXPIRED, sv02 lên READY, copy vẫn RESERVED
+    const listAll = await request(app)
+      .get('/api/reservations')
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(listAll.status).toBe(200);
+    const r1 = listAll.body.reservations.find((r: { id: number }) => r.id === sv01ResId);
+    const r2 = listAll.body.reservations.find((r: { id: number }) => r.id === sv02ResId);
+    expect(r1.status).toBe('EXPIRED');
+    expect(r2.status).toBe('READY');
+    expect(r2.held_copy_id).not.toBeNull();
+
+    const book5Detail = await request(app).get('/api/books/5');
+    expect(book5Detail.body.copies[0].status).toBe('RESERVED');
+  });
+
+  it('Mã phiếu mượn sinh tuần tự chuẩn PM-YYYY-NNNN và không trùng nhau', async () => {
+    const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
+    const usersRes = await request(app)
+      .get('/api/users?role=READER')
+      .set('Authorization', `Bearer ${libToken}`);
+    const sv02 = usersRes.body.users.find((u: { email: string }) => u.email === 'sv02@thanglong.edu.vn');
+    const detailRes = await request(app).get('/api/books/1');
+    const availCopies = detailRes.body.copies.filter((c: { status: string }) => c.status === 'AVAILABLE');
+    expect(availCopies.length).toBeGreaterThanOrEqual(2);
+
+    const issue1 = await request(app)
+      .post('/api/loans')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ readerId: sv02.id, copyId: availCopies[0].id });
+    expect(issue1.status).toBe(201);
+    expect(issue1.body.loan.loan_code).toMatch(/^PM-\d{4}-\d{4}$/);
+
+    const issue2 = await request(app)
+      .post('/api/loans')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ readerId: sv02.id, copyId: availCopies[1].id });
+    expect(issue2.status).toBe(201);
+    expect(issue2.body.loan.loan_code).toMatch(/^PM-\d{4}-\d{4}$/);
+    expect(issue2.body.loan.loan_code).not.toBe(issue1.body.loan.loan_code);
   });
 });

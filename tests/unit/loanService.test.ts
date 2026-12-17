@@ -293,4 +293,68 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
     expect(repos.bookRepo.updateCopyStatus).toHaveBeenCalledWith(10, 'RESERVED', 'GOOD');
     expect(repos.reservationRepo.markReady).toHaveBeenCalledWith(12, 10, '2026-06-21');
   });
+
+  it('issueLoan kiểm tra 404 reader / sai role / 404 copy', () => {
+    const repos = createMockRepos();
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo,
+      repos.uow
+    );
+
+    vi.mocked(repos.userRepo.findById).mockReturnValueOnce(undefined);
+    expect(() => service.issueLoan(2, 999, 10, '2026-06-01')).toThrow('Không tìm thấy tài khoản');
+
+    vi.mocked(repos.userRepo.findById).mockReturnValueOnce({
+      id: 2,
+      member_code: 'TT001',
+      full_name: 'Thủ thư',
+      email: 'tt@tlu.vn',
+      password_hash: 'h',
+      role: 'LIBRARIAN',
+      phone: '',
+      status: 'ACTIVE',
+      created_at: '',
+    });
+    expect(() => service.issueLoan(2, 2, 10, '2026-06-01')).toThrow('Bạn đọc');
+
+    vi.mocked(repos.bookRepo.findCopyById).mockReturnValueOnce(undefined);
+    expect(() => service.issueLoan(2, 3, 999, '2026-06-01')).toThrow('Không tìm thấy bản sao');
+  });
+
+  it('returnLoan với lost=true cộng 150.000đ bồi thường và đặt copy status = LOST', () => {
+    const repos = createMockRepos();
+    vi.mocked(repos.loanRepo.findById).mockReturnValue({
+      id: 8,
+      loan_code: 'PM-08',
+      reader_id: 3,
+      copy_id: 10,
+      librarian_id: 2,
+      borrowed_at: '2026-06-01',
+      due_date: '2026-06-15',
+      returned_at: null,
+      renew_count: 0,
+      status: 'ACTIVE',
+      note: '',
+      book_id: 2,
+    });
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo,
+      repos.uow
+    );
+
+    const res = service.returnLoan(8, 2, '2026-06-15', 'GOOD', true);
+    expect(res.fine).not.toBeNull();
+    expect(res.fine!.amount).toBe(150_000);
+    expect(repos.bookRepo.updateCopyStatus).toHaveBeenCalledWith(10, 'LOST');
+  });
 });
