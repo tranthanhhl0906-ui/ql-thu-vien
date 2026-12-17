@@ -86,6 +86,14 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
     const sv01Token = await loginAs('sv01@thanglong.edu.vn', 'SinhVien@123');
     const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
 
+    // 0. Lấy số liệu ban đầu trước khi trả sách & thu phí
+    const initialReport = await request(app)
+      .get('/api/reports/summary')
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(initialReport.status).toBe(200);
+    const beforeUnpaid = initialReport.body.kpis.unpaidFinesTotal as number;
+    const beforePaid = initialReport.body.kpis.paidFinesTotal as number;
+
     // 1. sv01 đặt trước Clean Architecture (hiện có 0 bản sao sẵn sàng)
     const booksRes = await request(app).get('/api/books?q=Clean Architecture');
     const cleanArchBook = booksRes.body.books[0];
@@ -164,8 +172,8 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
       .set('Authorization', `Bearer ${libToken}`);
     expect(reportRes.status).toBe(200);
     expect(reportRes.body.kpis.totalTitles).toBe(12);
-    expect(reportRes.body.kpis.unpaidFinesTotal).toBe(0);
-    expect(reportRes.body.kpis.paidFinesTotal).toBe(15_000 + expectedFine);
+    expect(reportRes.body.kpis.unpaidFinesTotal).toBe(beforeUnpaid);
+    expect(reportRes.body.kpis.paidFinesTotal).toBe(beforePaid + expectedFine);
   });
 
   it('Quản trị viên có thể tạo và khóa tài khoản người dùng', async () => {
@@ -364,5 +372,24 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
     expect(issue2.status).toBe(201);
     expect(issue2.body.loan.loan_code).toMatch(/^PM-\d{4}-\d{4}$/);
     expect(issue2.body.loan.loan_code).not.toBe(issue1.body.loan.loan_code);
+  });
+
+  it('Dữ liệu mẫu mở rộng gồm 20 người dùng đủ 3 vai trò và tài khoản sv15 LOCKED bị chặn đăng nhập (403)', async () => {
+    const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
+    const usersRes = await request(app)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(usersRes.status).toBe(200);
+    expect(usersRes.body.users.length).toBeGreaterThanOrEqual(20);
+
+    const roles = new Set(usersRes.body.users.map((u: { role: string }) => u.role));
+    expect(roles.has('ADMIN')).toBe(true);
+    expect(roles.has('LIBRARIAN')).toBe(true);
+    expect(roles.has('READER')).toBe(true);
+
+    const lockedLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'sv15@thanglong.edu.vn', password: 'SinhVien@123' });
+    expect(lockedLogin.status).toBe(403);
   });
 });
