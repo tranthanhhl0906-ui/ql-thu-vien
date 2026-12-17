@@ -1,0 +1,192 @@
+import { DatabaseSync } from 'node:sqlite';
+import {
+  BookCopyRecord,
+  BookRecord,
+  CategoryRecord,
+  CopyCondition,
+  CopyStatus,
+  IBookRepository,
+} from '../interfaces.js';
+
+export class SqliteBookRepository implements IBookRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  listCategories(): CategoryRecord[] {
+    return this.db
+      .prepare('SELECT * FROM categories ORDER BY id ASC')
+      .all() as unknown as CategoryRecord[];
+  }
+
+  searchBooks(query?: string, categoryId?: number): BookRecord[] {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (query && query.trim().length > 0) {
+      const pattern = `%${query.trim()}%`;
+      conditions.push('(b.title LIKE ? OR b.author LIKE ? OR b.isbn LIKE ?)');
+      params.push(pattern, pattern, pattern);
+    }
+
+    if (categoryId) {
+      conditions.push('b.category_id = ?');
+      params.push(categoryId);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const sql = `
+      SELECT
+        b.*,
+        c.name AS category_name,
+        COUNT(bc.id) AS total_copies,
+        COALESCE(SUM(CASE WHEN bc.status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS available_copies
+      FROM books b
+      JOIN categories c ON c.id = b.category_id
+      LEFT JOIN book_copies bc ON bc.book_id = b.id
+      ${whereClause}
+      GROUP BY b.id
+      ORDER BY b.id ASC
+    `;
+
+    return this.db.prepare(sql).all(...params) as unknown as BookRecord[];
+  }
+
+  findBookById(id: number): BookRecord | undefined {
+    const sql = `
+      SELECT
+        b.*,
+        c.name AS category_name,
+        COUNT(bc.id) AS total_copies,
+        COALESCE(SUM(CASE WHEN bc.status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS available_copies
+      FROM books b
+      JOIN categories c ON c.id = b.category_id
+      LEFT JOIN book_copies bc ON bc.book_id = b.id
+      WHERE b.id = ?
+      GROUP BY b.id
+    `;
+    return this.db.prepare(sql).get(id) as BookRecord | undefined;
+  }
+
+  findBookByIsbn(isbn: string): BookRecord | undefined {
+    return this.db.prepare('SELECT * FROM books WHERE isbn = ?').get(isbn) as BookRecord | undefined;
+  }
+
+  createBook(input: {
+    isbn: string;
+    title: string;
+    author: string;
+    publisher: string;
+    publish_year: number;
+    category_id: number;
+    shelf_location: string;
+    description: string;
+    cover_color: string;
+  }): BookRecord {
+    const res = this.db
+      .prepare(
+        `INSERT INTO books (isbn, title, author, publisher, publish_year, category_id, shelf_location, description, cover_color)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.isbn,
+        input.title,
+        input.author,
+        input.publisher,
+        input.publish_year,
+        input.category_id,
+        input.shelf_location,
+        input.description,
+        input.cover_color
+      );
+    return this.findBookById(Number(res.lastInsertRowid))!;
+  }
+
+  updateBook(
+    id: number,
+    input: Partial<{
+      title: string;
+      author: string;
+      publisher: string;
+      publish_year: number;
+      category_id: number;
+      shelf_location: string;
+      description: string;
+      cover_color: string;
+    }>
+  ): BookRecord | undefined {
+    const existing = this.findBookById(id);
+    if (!existing) return undefined;
+
+    this.db
+      .prepare(
+        `UPDATE books
+         SET title = ?, author = ?, publisher = ?, publish_year = ?, category_id = ?,
+             shelf_location = ?, description = ?, cover_color = ?
+         WHERE id = ?`
+      )
+      .run(
+        input.title ?? existing.title,
+        input.author ?? existing.author,
+        input.publisher ?? existing.publisher,
+        input.publish_year ?? existing.publish_year,
+        input.category_id ?? existing.category_id,
+        input.shelf_location ?? existing.shelf_location,
+        input.description ?? existing.description,
+        input.cover_color ?? existing.cover_color,
+        id
+      );
+    return this.findBookById(id);
+  }
+
+  listCopiesByBookId(bookId: number): BookCopyRecord[] {
+    return this.db
+      .prepare(
+        `SELECT bc.*, b.title AS book_title
+         FROM book_copies bc
+         JOIN books b ON b.id = bc.book_id
+         WHERE bc.book_id = ?
+         ORDER BY bc.id ASC`
+      )
+      .all(bookId) as unknown as BookCopyRecord[];
+  }
+
+  findCopyById(copyId: number): BookCopyRecord | undefined {
+    return this.db
+      .prepare(
+        `SELECT bc.*, b.title AS book_title
+         FROM book_copies bc
+         JOIN books b ON b.id = bc.book_id
+         WHERE bc.id = ?`
+      )
+      .get(copyId) as BookCopyRecord | undefined;
+  }
+
+  findCopyByBarcode(barcode: string): BookCopyRecord | undefined {
+    return this.db
+      .prepare('SELECT * FROM book_copies WHERE barcode = ?')
+      .get(barcode) as BookCopyRecord | undefined;
+  }
+
+  createCopy(input: {
+    book_id: number;
+    barcode: string;
+    condition: CopyCondition;
+  }): BookCopyRecord {
+    const res = this.db
+      .prepare(
+        `INSERT INTO book_copies (book_id, barcode, condition, status)
+         VALUES (?, ?, ?, 'AVAILABLE')`
+      )
+      .run(input.book_id, input.barcode, input.condition);
+    return this.findCopyById(Number(res.lastInsertRowid))!;
+  }
+
+  updateCopyStatus(copyId: number, status: CopyStatus, condition?: CopyCondition): void {
+    if (condition) {
+      this.db
+        .prepare('UPDATE book_copies SET status = ?, condition = ? WHERE id = ?')
+        .run(status, condition, copyId);
+    } else {
+      this.db.prepare('UPDATE book_copies SET status = ? WHERE id = ?').run(status, copyId);
+    }
+  }
+}

@@ -1,0 +1,93 @@
+import { RequestHandler, Router } from 'express';
+import { z } from 'zod';
+import { AuthenticatedRequest, requireRole } from '../middleware/auth.js';
+import { LoanStatus } from '../repositories/interfaces.js';
+import { LoanService } from '../services/loanService.js';
+
+const issueLoanSchema = z.object({
+  readerId: z.coerce.number().int().positive(),
+  copyId: z.coerce.number().int().positive(),
+  borrowDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  note: z.string().optional(),
+});
+
+const returnLoanSchema = z.object({
+  returnDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED', 'LOST']).optional(),
+});
+
+export function createLoanRouter(loanService: LoanService, authMiddleware: RequestHandler): Router {
+  const router = Router();
+  router.use(authMiddleware);
+
+  router.get('/', (req: AuthenticatedRequest, res) => {
+    const status = req.query.status as LoanStatus | undefined;
+    const loans = loanService.listLoans(req.user!.userId, req.user!.role, status);
+    res.json({ loans });
+  });
+
+  router.post('/', requireRole('LIBRARIAN', 'ADMIN'), (req: AuthenticatedRequest, res, next) => {
+    try {
+      const parsed = issueLoanSchema.parse(req.body);
+      const loan = loanService.issueLoan(
+        req.user!.userId,
+        parsed.readerId,
+        parsed.copyId,
+        parsed.borrowDate,
+        parsed.note
+      );
+      res.status(201).json({ loan });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/renew', (req: AuthenticatedRequest, res, next) => {
+    try {
+      const today =
+        typeof req.body?.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.today)
+          ? req.body.today
+          : undefined;
+      const loan = loanService.renewLoan(
+        Number(req.params.id),
+        req.user!.userId,
+        req.user!.role,
+        today
+      );
+      res.json({ loan });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id/return-preview', requireRole('LIBRARIAN', 'ADMIN'), (req, res, next) => {
+    try {
+      const returnDate = typeof req.query.returnDate === 'string' ? req.query.returnDate : undefined;
+      const preview = loanService.previewReturn(Number(req.params.id), returnDate);
+      res.json(preview);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/:id/return',
+    requireRole('LIBRARIAN', 'ADMIN'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = returnLoanSchema.parse(req.body ?? {});
+        const result = loanService.returnLoan(
+          Number(req.params.id),
+          req.user!.userId,
+          parsed.returnDate,
+          parsed.condition
+        );
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  return router;
+}
