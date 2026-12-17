@@ -4,10 +4,12 @@ import {
   BookmarkCheck,
   Edit3,
   Eye,
+  FolderPlus,
   LayoutGrid,
   List,
   Plus,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import { apiRequest } from '../api';
@@ -28,7 +30,10 @@ export function BooksPage({ user }: { user: User }) {
   const [detailModal, setDetailModal] = useState<{ book: Book; copies: BookCopy[] } | null>(null);
   const [editBook, setEditBook] = useState<Book | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [newBarcode, setNewBarcode] = useState('');
+  const [catForm, setCatForm] = useState({ code: '', name: '', description: '' });
 
   const [form, setForm] = useState({
     isbn: '',
@@ -72,6 +77,7 @@ export function BooksPage({ user }: { user: User }) {
     try {
       const detail = await apiRequest<{ book: Book; copies: BookCopy[] }>(`/api/books/${bookId}`);
       setDetailModal(detail);
+      setConfirmDeleteId(null);
       setNewBarcode('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được chi tiết sách');
@@ -166,6 +172,58 @@ export function BooksPage({ user }: { user: User }) {
       setMessage(`Đã bổ sung bản sao ${res.copy.barcode}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi thêm bản sao');
+    }
+  }
+
+  async function handleUpdateCopy(
+    copyId: number,
+    payload: { condition?: BookCopy['condition']; status?: 'AVAILABLE' | 'LOST' }
+  ) {
+    if (!detailModal) return;
+    setError('');
+    try {
+      await apiRequest(`/api/books/copies/${copyId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      await openDetail(detailModal.book.id);
+      await loadBooks();
+      setMessage('Đã cập nhật trạng thái bản sao.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lỗi cập nhật bản sao');
+    }
+  }
+
+  async function handleCreateCategory(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ category: Category }>('/api/books/categories', {
+        method: 'POST',
+        body: JSON.stringify(catForm),
+      });
+      const catsRes = await apiRequest<{ categories: Category[] }>('/api/books/categories');
+      setCategories(catsRes.categories);
+      setShowCategoryModal(false);
+      setCatForm({ code: '', name: '', description: '' });
+      setMessage(`Đã thêm thể loại mới: ${res.category.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lỗi thêm thể loại');
+    }
+  }
+
+  async function handleDeleteBook(bookId: number) {
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/api/books/${bookId}`, { method: 'DELETE' });
+      setDetailModal(null);
+      setConfirmDeleteId(null);
+      setMessage('Đã xóa đầu sách khỏi thư viện.');
+      await loadBooks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể xóa đầu sách');
     }
   }
 
@@ -267,10 +325,16 @@ export function BooksPage({ user }: { user: User }) {
             </div>
 
             {isStaff && (
-              <button type="button" className="btn btn-accent" onClick={() => setShowCreateModal(true)}>
-                <BookPlus size={16} aria-hidden="true" />
-                Thêm đầu sách
-              </button>
+              <>
+                <button type="button" className="btn btn-outline" onClick={() => setShowCategoryModal(true)}>
+                  <FolderPlus size={16} aria-hidden="true" />
+                  Thể loại mới
+                </button>
+                <button type="button" className="btn btn-accent" onClick={() => setShowCreateModal(true)}>
+                  <BookPlus size={16} aria-hidden="true" />
+                  Thêm đầu sách
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -475,6 +539,7 @@ export function BooksPage({ user }: { user: User }) {
                   <th>Mã vạch</th>
                   <th>Tình trạng vật lý</th>
                   <th>Trạng thái lưu thông</th>
+                  {isStaff && <th style={{ textAlign: 'right' }}>Quản lý bản sao</th>}
                 </tr>
               </thead>
               <tbody>
@@ -483,7 +548,28 @@ export function BooksPage({ user }: { user: User }) {
                     <td>
                       <code className="mono">{cp.barcode}</code>
                     </td>
-                    <td>{cp.condition}</td>
+                    <td>
+                      {isStaff ? (
+                        <select
+                          className="select"
+                          style={{ padding: '4px 8px', fontSize: '0.8rem' }}
+                          aria-label={`Tình trạng bản sao ${cp.barcode}`}
+                          value={cp.condition}
+                          onChange={(e) =>
+                            void handleUpdateCopy(cp.id, {
+                              condition: e.target.value as BookCopy['condition'],
+                            })
+                          }
+                        >
+                          <option value="NEW">NEW</option>
+                          <option value="GOOD">GOOD</option>
+                          <option value="FAIR">FAIR</option>
+                          <option value="DAMAGED">DAMAGED</option>
+                        </select>
+                      ) : (
+                        cp.condition
+                      )}
+                    </td>
                     <td>
                       <span
                         className={`badge ${
@@ -499,11 +585,83 @@ export function BooksPage({ user }: { user: User }) {
                         {cp.status}
                       </span>
                     </td>
+                    {isStaff && (
+                      <td style={{ textAlign: 'right' }}>
+                        {cp.status === 'AVAILABLE' && (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => void handleUpdateCopy(cp.id, { status: 'LOST' })}
+                          >
+                            Báo mất
+                          </button>
+                        )}
+                        {cp.status === 'LOST' && (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => void handleUpdateCopy(cp.id, { status: 'AVAILABLE' })}
+                          >
+                            Khôi phục kệ
+                          </button>
+                        )}
+                        {(cp.status === 'BORROWED' || cp.status === 'RESERVED') && (
+                          <span style={{ fontSize: '0.76rem', color: 'var(--color-muted-foreground)' }}>
+                            Đang lưu thông
+                          </span>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {user.role === 'ADMIN' && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                marginTop: 14,
+                paddingTop: 12,
+                borderTop: '1px solid var(--color-border-subtle)',
+              }}
+            >
+              <span style={{ fontSize: '0.78rem', color: 'var(--color-muted-foreground)' }}>
+                Quyền Quản trị viên: chỉ xóa được đầu sách chưa có lịch sử mượn/đặt trước.
+              </span>
+              {confirmDeleteId === detailModal.book.id ? (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => void handleDeleteBook(detailModal.book.id)}
+                  >
+                    Xác nhận xóa
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setConfirmDeleteId(null)}
+                  >
+                    Hủy
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => setConfirmDeleteId(detailModal.book.id)}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  Xóa đầu sách
+                </button>
+              )}
+            </div>
+          )}
 
           {isStaff && (
             <form
@@ -718,6 +876,56 @@ export function BooksPage({ user }: { user: User }) {
                 rows={2}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+          </form>
+        </Modal>
+      )}
+      {showCategoryModal && isStaff && (
+        <Modal
+          title="Thêm thể loại sách mới"
+          onClose={() => setShowCategoryModal(false)}
+          footer={
+            <button className="btn btn-primary" form="create-category-form" type="submit">
+              Tạo thể loại
+            </button>
+          }
+        >
+          <form id="create-category-form" onSubmit={handleCreateCategory} className="form-grid">
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="cat-code">Mã thể loại</label>
+                <input
+                  id="cat-code"
+                  className="input"
+                  required
+                  minLength={2}
+                  maxLength={12}
+                  value={catForm.code}
+                  onChange={(e) => setCatForm({ ...catForm, code: e.target.value.toUpperCase() })}
+                  placeholder="VD: YTE"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="cat-name">Tên thể loại</label>
+                <input
+                  id="cat-name"
+                  className="input"
+                  required
+                  value={catForm.name}
+                  onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+                  placeholder="Y học & Sức khỏe"
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="cat-desc">Mô tả</label>
+              <textarea
+                id="cat-desc"
+                className="textarea"
+                rows={2}
+                value={catForm.description}
+                onChange={(e) => setCatForm({ ...catForm, description: e.target.value })}
               />
             </div>
           </form>

@@ -1,7 +1,13 @@
 import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
-import { AuthenticatedRequest, requireRole } from '../middleware/auth.js';
+import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { BookService } from '../services/bookService.js';
+
+const createCategorySchema = z.object({
+  code: z.string().trim().min(2).max(12),
+  name: z.string().trim().min(2),
+  description: z.string().optional(),
+});
 
 const createBookSchema = z.object({
   isbn: z.string().min(5),
@@ -23,12 +29,47 @@ const createCopySchema = z.object({
   condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
 });
 
+const updateCopySchema = z.object({
+  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
+  status: z.enum(['AVAILABLE', 'LOST']).optional(),
+});
+
 export function createBookRouter(bookService: BookService, authMiddleware: RequestHandler): Router {
   const router = Router();
 
   router.get('/categories', (_req, res) => {
     res.json({ categories: bookService.listCategories() });
   });
+
+  router.post(
+    '/categories',
+    authMiddleware,
+    requirePermission('CATEGORY_CREATE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = createCategorySchema.parse(req.body);
+        const category = bookService.createCategory(req.user!.userId, parsed);
+        res.status(201).json({ category });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.patch(
+    '/copies/:copyId',
+    authMiddleware,
+    requirePermission('BOOK_COPY_MANAGE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = updateCopySchema.parse(req.body);
+        const copy = bookService.updateCopy(req.user!.userId, Number(req.params.copyId), parsed);
+        res.json({ copy });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   router.get('/', (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q : undefined;
@@ -48,7 +89,7 @@ export function createBookRouter(bookService: BookService, authMiddleware: Reque
   router.post(
     '/',
     authMiddleware,
-    requireRole('LIBRARIAN', 'ADMIN'),
+    requirePermission('BOOK_CREATE'),
     (req: AuthenticatedRequest, res, next) => {
       try {
         const parsed = createBookSchema.parse(req.body);
@@ -63,7 +104,7 @@ export function createBookRouter(bookService: BookService, authMiddleware: Reque
   router.patch(
     '/:id',
     authMiddleware,
-    requireRole('LIBRARIAN', 'ADMIN'),
+    requirePermission('BOOK_UPDATE'),
     (req: AuthenticatedRequest, res, next) => {
       try {
         const parsed = updateBookSchema.parse(req.body);
@@ -75,10 +116,24 @@ export function createBookRouter(bookService: BookService, authMiddleware: Reque
     }
   );
 
+  router.delete(
+    '/:id',
+    authMiddleware,
+    requirePermission('BOOK_DELETE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        bookService.deleteBook(req.user!.userId, req.user!.role, Number(req.params.id));
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   router.post(
     '/:id/copies',
     authMiddleware,
-    requireRole('LIBRARIAN', 'ADMIN'),
+    requirePermission('BOOK_COPY_MANAGE'),
     (req: AuthenticatedRequest, res, next) => {
       try {
         const parsed = createCopySchema.parse(req.body);

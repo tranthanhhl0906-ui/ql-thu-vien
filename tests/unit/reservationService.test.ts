@@ -13,6 +13,8 @@ import { ReservationService } from '../../src/server/services/reservationService
 function createMocks() {
   const bookRepo: IBookRepository = {
     listCategories: vi.fn().mockReturnValue([]),
+    findCategoryByCode: vi.fn(),
+    createCategory: vi.fn(),
     searchBooks: vi.fn().mockReturnValue([]),
     findBookById: vi.fn().mockReturnValue({
       id: 5,
@@ -32,6 +34,8 @@ function createMocks() {
     findBookByIsbn: vi.fn(),
     createBook: vi.fn(),
     updateBook: vi.fn(),
+    hasLoansOrActiveReservations: vi.fn().mockReturnValue(false),
+    deleteBook: vi.fn().mockReturnValue(true),
     listCopiesByBookId: vi.fn().mockReturnValue([]),
     findCopyById: vi.fn(),
     findCopyByBarcode: vi.fn(),
@@ -114,7 +118,10 @@ function createMocks() {
       },
     ]),
     create: vi.fn(),
+    updateUser: vi.fn(),
+    updatePassword: vi.fn(),
     updateStatus: vi.fn(),
+    countActiveByRole: vi.fn().mockReturnValue(1),
   };
 
   return { bookRepo, loanRepo, reservationRepo, auditRepo, uow, userRepo };

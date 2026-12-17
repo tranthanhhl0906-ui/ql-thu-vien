@@ -1,5 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import {
+  getPermissionsForRole,
+  getRolePermissionMatrix,
+  PERMISSION_CATALOG,
+} from '../domain/permissions.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { AuthService } from '../services/authService.js';
 
@@ -24,10 +29,19 @@ export function createAuthRouter(authService: AuthService, authMiddleware: Retur
   router.get('/me', authMiddleware, (req: AuthenticatedRequest, res, next) => {
     try {
       const user = authService.getProfile(req.user!.userId);
-      res.json({ user });
+      res.json({ user, permissions: getPermissionsForRole(user.role) });
     } catch (err) {
       next(err);
     }
+  });
+
+  router.get('/permissions', authMiddleware, (req: AuthenticatedRequest, res) => {
+    res.json({
+      role: req.user!.role,
+      permissions: getPermissionsForRole(req.user!.role),
+      catalog: PERMISSION_CATALOG,
+      matrix: getRolePermissionMatrix(),
+    });
   });
 
   return router;

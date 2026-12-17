@@ -80,6 +80,18 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
         ...input,
         created_at: '2026-06-01',
       })),
+      updateUser: vi.fn().mockImplementation((id, input) => ({
+        id,
+        member_code: 'A45999',
+        full_name: input.full_name ?? 'SV Test',
+        email: 'sv@tlu.vn',
+        password_hash: 'h',
+        role: input.role ?? 'READER',
+        phone: input.phone ?? '',
+        status: 'ACTIVE',
+        created_at: '2026-06-01',
+      })),
+      updatePassword: vi.fn(),
       updateStatus: vi.fn().mockImplementation((id, status) => ({
         id,
         member_code: 'A45999',
@@ -91,6 +103,7 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
         status,
         created_at: '2026-06-01',
       })),
+      countActiveByRole: vi.fn().mockReturnValue(2),
     };
     const auditRepo: IAuditLogRepository = {
       create: vi.fn().mockImplementation((x) => ({ id: 1, ...x, created_at: '2026-06-01' })),
@@ -141,5 +154,85 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
     // Không tìm thấy -> 404
     vi.mocked(userRepo.findById).mockReturnValueOnce(undefined);
     expect(() => svc.updateStatus(1, 'ADMIN', 999, 'LOCKED')).toThrow('Không tìm thấy');
+
+    // Chặn khóa ADMIN hoạt động cuối cùng -> 400
+    vi.mocked(userRepo.findById).mockReturnValueOnce({
+      id: 2,
+      member_code: 'AD002',
+      full_name: 'Admin 2',
+      email: 'ad2@tlu.vn',
+      password_hash: 'h',
+      role: 'ADMIN',
+      phone: '',
+      status: 'ACTIVE',
+      created_at: '',
+    });
+    vi.mocked(userRepo.countActiveByRole).mockReturnValueOnce(1);
+    expect(() => svc.updateStatus(1, 'ADMIN', 2, 'LOCKED')).toThrow('cuối cùng');
+  });
+
+  it('UserService updateUser phân quyền & resetPassword kiểm tra RBAC và tự hạ vai trò (400)', () => {
+    const userRepo: IUserRepository = {
+      findByEmail: vi.fn(),
+      findById: vi.fn().mockReturnValue({
+        id: 3,
+        member_code: 'A45103',
+        full_name: 'Bạn đọc 3',
+        email: 'sv03@tlu.vn',
+        password_hash: 'h',
+        role: 'READER',
+        phone: '0900',
+        status: 'ACTIVE',
+        created_at: '',
+      }),
+      findAll: vi.fn().mockReturnValue([]),
+      create: vi.fn(),
+      updateUser: vi.fn().mockImplementation((id, input) => ({
+        id,
+        member_code: 'A45103',
+        full_name: input.full_name ?? 'Bạn đọc 3',
+        email: 'sv03@tlu.vn',
+        password_hash: 'h',
+        role: input.role ?? 'READER',
+        phone: input.phone ?? '0900',
+        status: 'ACTIVE',
+        created_at: '',
+      })),
+      updatePassword: vi.fn(),
+      updateStatus: vi.fn(),
+      countActiveByRole: vi.fn().mockReturnValue(2),
+    };
+    const auditRepo: IAuditLogRepository = {
+      create: vi.fn().mockImplementation((x) => ({ id: 1, ...x, created_at: '2026-06-01' })),
+      listRecent: vi.fn().mockReturnValue([]),
+    };
+    const svc = new UserService(userRepo, auditRepo);
+
+    // LIBRARIAN đổi vai trò -> 403
+    expect(() => svc.updateUser(2, 'LIBRARIAN', 3, { role: 'LIBRARIAN' })).toThrow('Chỉ Quản trị viên');
+
+    // Tự hạ vai trò -> 400
+    vi.mocked(userRepo.findById).mockReturnValueOnce({
+      id: 1,
+      member_code: 'AD001',
+      full_name: 'Admin',
+      email: 'ad@tlu.vn',
+      password_hash: 'h',
+      role: 'ADMIN',
+      phone: '',
+      status: 'ACTIVE',
+      created_at: '',
+    });
+    expect(() => svc.updateUser(1, 'ADMIN', 1, { role: 'LIBRARIAN' })).toThrow('tự hạ vai trò');
+
+    // Admin đổi vai trò hợp lệ
+    const promoted = svc.updateUser(1, 'ADMIN', 3, { role: 'LIBRARIAN', full_name: 'Bạn đọc 3 (QL)' });
+    expect(promoted.role).toBe('LIBRARIAN');
+    expect(promoted.full_name).toBe('Bạn đọc 3 (QL)');
+
+    // Admin reset mật khẩu & LIBRARIAN bị chặn
+    expect(() => svc.resetPassword(2, 'LIBRARIAN', 3, 'NewPass@123')).toThrow('Chỉ Quản trị viên');
+    svc.resetPassword(1, 'ADMIN', 3, 'NewPass@123');
+    expect(userRepo.updatePassword).toHaveBeenCalledTimes(1);
   });
 });

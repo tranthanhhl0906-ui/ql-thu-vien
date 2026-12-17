@@ -93,6 +93,14 @@ export class UserService {
     if (!existing) {
       throw new AppError('Không tìm thấy tài khoản người dùng.', 404);
     }
+    if (
+      existing.role === 'ADMIN' &&
+      existing.status === 'ACTIVE' &&
+      status === 'LOCKED' &&
+      this.userRepo.countActiveByRole('ADMIN') <= 1
+    ) {
+      throw new AppError('Không thể khóa Quản trị viên hoạt động cuối cùng của hệ thống.', 400);
+    }
     const updated = this.userRepo.updateStatus(userId, status)!;
     this.auditRepo.create({
       actor_id: actorId,
@@ -111,5 +119,88 @@ export class UserService {
       status: updated.status,
       created_at: updated.created_at,
     };
+  }
+
+  updateUser(
+    actorId: number,
+    actorRole: UserRole,
+    userId: number,
+    input: { full_name?: string; phone?: string; role?: UserRole }
+  ): SafeUserDto {
+    if (actorRole !== 'ADMIN') {
+      throw new AppError('Chỉ Quản trị viên được cập nhật và phân quyền tài khoản.', 403);
+    }
+    const existing = this.userRepo.findById(userId);
+    if (!existing) {
+      throw new AppError('Không tìm thấy tài khoản người dùng.', 404);
+    }
+    if (input.role && input.role !== existing.role) {
+      if (actorId === userId && input.role !== 'ADMIN') {
+        throw new AppError('Không thể tự hạ vai trò Quản trị viên đang đăng nhập.', 400);
+      }
+      if (
+        existing.role === 'ADMIN' &&
+        existing.status === 'ACTIVE' &&
+        input.role !== 'ADMIN' &&
+        this.userRepo.countActiveByRole('ADMIN') <= 1
+      ) {
+        throw new AppError('Không thể hạ vai trò Quản trị viên hoạt động cuối cùng.', 400);
+      }
+    }
+
+    const updated = this.userRepo.updateUser(userId, {
+      full_name: input.full_name?.trim(),
+      phone: input.phone?.trim(),
+      role: input.role,
+    })!;
+
+    const roleChanged = Boolean(input.role && input.role !== existing.role);
+    this.auditRepo.create({
+      actor_id: actorId,
+      action: roleChanged ? 'CHANGE_USER_ROLE' : 'UPDATE_USER',
+      entity_type: 'user',
+      entity_id: userId,
+      detail: roleChanged
+        ? `Phân quyền ${updated.member_code}: ${existing.role} -> ${updated.role}`
+        : `Cập nhật hồ sơ ${updated.member_code}`,
+    });
+
+    return {
+      id: updated.id,
+      member_code: updated.member_code,
+      full_name: updated.full_name,
+      email: updated.email,
+      role: updated.role,
+      phone: updated.phone,
+      status: updated.status,
+      created_at: updated.created_at,
+    };
+  }
+
+  resetPassword(
+    actorId: number,
+    actorRole: UserRole,
+    userId: number,
+    newPassword: string
+  ): void {
+    if (actorRole !== 'ADMIN') {
+      throw new AppError('Chỉ Quản trị viên được đặt lại mật khẩu tài khoản.', 403);
+    }
+    if (!newPassword || newPassword.length < 6) {
+      throw new AppError('Mật khẩu mới phải có ít nhất 6 ký tự.', 400);
+    }
+    const existing = this.userRepo.findById(userId);
+    if (!existing) {
+      throw new AppError('Không tìm thấy tài khoản người dùng.', 404);
+    }
+    const passwordHash = bcrypt.hashSync(newPassword, 10);
+    this.userRepo.updatePassword(userId, passwordHash);
+    this.auditRepo.create({
+      actor_id: actorId,
+      action: 'RESET_PASSWORD',
+      entity_type: 'user',
+      entity_id: userId,
+      detail: `Đặt lại mật khẩu cho tài khoản ${existing.member_code}`,
+    });
   }
 }

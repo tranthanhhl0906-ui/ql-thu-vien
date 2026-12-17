@@ -17,6 +17,21 @@ export class SqliteBookRepository implements IBookRepository {
       .all() as unknown as CategoryRecord[];
   }
 
+  findCategoryByCode(code: string): CategoryRecord | undefined {
+    return this.db
+      .prepare('SELECT * FROM categories WHERE UPPER(code) = UPPER(?)')
+      .get(code) as CategoryRecord | undefined;
+  }
+
+  createCategory(input: { code: string; name: string; description: string }): CategoryRecord {
+    const res = this.db
+      .prepare('INSERT INTO categories (code, name, description) VALUES (?, ?, ?)')
+      .run(input.code, input.name, input.description);
+    return this.db
+      .prepare('SELECT * FROM categories WHERE id = ?')
+      .get(Number(res.lastInsertRowid)) as unknown as CategoryRecord;
+  }
+
   searchBooks(query?: string, categoryId?: number): BookRecord[] {
     const conditions: string[] = [];
     const params: unknown[] = [];
@@ -135,6 +150,28 @@ export class SqliteBookRepository implements IBookRepository {
         id
       );
     return this.findBookById(id);
+  }
+
+  hasLoansOrActiveReservations(bookId: number): boolean {
+    const loanRow = this.db
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM loans l
+         JOIN book_copies bc ON bc.id = l.copy_id
+         WHERE bc.book_id = ?`
+      )
+      .get(bookId) as { cnt: number };
+    if (Number(loanRow.cnt) > 0) return true;
+
+    const resRow = this.db
+      .prepare('SELECT COUNT(*) AS cnt FROM reservations WHERE book_id = ?')
+      .get(bookId) as { cnt: number };
+    return Number(resRow.cnt) > 0;
+  }
+
+  deleteBook(id: number): boolean {
+    const res = this.db.prepare('DELETE FROM books WHERE id = ?').run(id);
+    return Number(res.changes) > 0;
   }
 
   listCopiesByBookId(bookId: number): BookCopyRecord[] {

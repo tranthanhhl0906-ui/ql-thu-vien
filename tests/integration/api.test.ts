@@ -59,7 +59,7 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
 
     const listRes = await request(app).get('/api/books');
     expect(listRes.status).toBe(200);
-    expect(listRes.body.books.length).toBe(12);
+    expect(listRes.body.books.length).toBe(30);
 
     const createRes = await request(app)
       .post('/api/books')
@@ -171,7 +171,7 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
       .get('/api/reports/summary')
       .set('Authorization', `Bearer ${libToken}`);
     expect(reportRes.status).toBe(200);
-    expect(reportRes.body.kpis.totalTitles).toBe(12);
+    expect(reportRes.body.kpis.totalTitles).toBe(30);
     expect(reportRes.body.kpis.unpaidFinesTotal).toBe(beforeUnpaid);
     expect(reportRes.body.kpis.paidFinesTotal).toBe(beforePaid + expectedFine);
   });
@@ -219,7 +219,7 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
 
     const catsRes = await request(app).get('/api/books/categories');
     expect(catsRes.status).toBe(200);
-    expect(catsRes.body.categories.length).toBe(6);
+    expect(catsRes.body.categories.length).toBe(10);
 
     const patchBook = await request(app)
       .patch('/api/books/1')
@@ -391,5 +391,140 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
       .post('/api/auth/login')
       .send({ email: 'sv15@thanglong.edu.vn', password: 'SinhVien@123' });
     expect(lockedLogin.status).toBe(403);
+  });
+
+  it('Kho sách mở rộng từ metaisach.com (30 đầu sách, 10 thể loại, 90 bản sao) và tìm kiếm hoạt động đúng', async () => {
+    const catsRes = await request(app).get('/api/books/categories');
+    expect(catsRes.status).toBe(200);
+    expect(catsRes.body.categories.length).toBeGreaterThanOrEqual(10);
+
+    const booksRes = await request(app).get('/api/books');
+    expect(booksRes.status).toBe(200);
+    expect(booksRes.body.books.length).toBeGreaterThanOrEqual(30);
+
+    const totalCopies = booksRes.body.books.reduce(
+      (sum: number, b: { total_copies: number }) => sum + Number(b.total_copies),
+      0
+    );
+    expect(totalCopies).toBeGreaterThanOrEqual(90);
+
+    const dacNhanTam = await request(app).get('/api/books?q=' + encodeURIComponent('Đắc Nhân Tâm'));
+    expect(dacNhanTam.status).toBe(200);
+    expect(dacNhanTam.body.books.some((b: { author: string }) => b.author.includes('Dale Carnegie'))).toBe(
+      true
+    );
+  });
+
+  it('Admin phân quyền vai trò (hiệu lực ngay trên JWT), đặt lại mật khẩu, khóa tức thời; Quản lý thêm thể loại & bản sao', async () => {
+    const adminToken = await loginAs('admin@thanglong.edu.vn', 'Admin@123');
+    const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
+    const sv03Token = await loginAs('sv03@thanglong.edu.vn', 'SinhVien@123');
+
+    // 1. Ma trận phân quyền qua API
+    const permRes = await request(app)
+      .get('/api/auth/permissions')
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(permRes.status).toBe(200);
+    expect(permRes.body.role).toBe('LIBRARIAN');
+    expect(permRes.body.permissions).toContain('CATEGORY_CREATE');
+    expect(permRes.body.permissions).not.toContain('USER_CHANGE_ROLE');
+
+    // 2. Thủ thư/Quản lý tạo thể loại + cập nhật bản sao thành công, nhưng bị chặn xóa sách & phân quyền user (403)
+    const addCat = await request(app)
+      .post('/api/books/categories')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ code: 'YTE', name: 'Y học & Sức khỏe', description: 'Tài liệu y học thường thức' });
+    expect(addCat.status).toBe(201);
+    const catId = addCat.body.category.id as number;
+
+    const createBook = await request(app)
+      .post('/api/books')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({
+        isbn: '978-6049999991',
+        title: 'Sách kiểm thử xóa',
+        author: 'Tác giả Test',
+        publish_year: 2024,
+        category_id: catId,
+        initial_copies: 1,
+      });
+    expect(createBook.status).toBe(201);
+    const tempBookId = createBook.body.book.id as number;
+    const tempCopyId = createBook.body.copies[0].id as number;
+
+    const updCopy = await request(app)
+      .patch(`/api/books/copies/${tempCopyId}`)
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ condition: 'FAIR', status: 'LOST' });
+    expect(updCopy.status).toBe(200);
+    expect(updCopy.body.copy.status).toBe('LOST');
+    expect(updCopy.body.copy.condition).toBe('FAIR');
+
+    const libDeleteBook = await request(app)
+      .delete(`/api/books/${tempBookId}`)
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(libDeleteBook.status).toBe(403);
+
+    // Admin xóa sách chưa từng mượn -> 200; xóa sách #1 có phiếu mượn -> 409
+    const adminDeleteTemp = await request(app)
+      .delete(`/api/books/${tempBookId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminDeleteTemp.status).toBe(200);
+
+    const adminDeleteUsed = await request(app)
+      .delete('/api/books/1')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminDeleteUsed.status).toBe(409);
+
+    // 3. Phân quyền sv03: ban đầu READER bị chặn Dashboard (403)
+    const beforeDash = await request(app)
+      .get('/api/reports/summary')
+      .set('Authorization', `Bearer ${sv03Token}`);
+    expect(beforeDash.status).toBe(403);
+
+    const usersRes = await request(app)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const sv03 = usersRes.body.users.find((u: { email: string }) => u.email === 'sv03@thanglong.edu.vn');
+
+    // LIBRARIAN không được phân quyền sv03 -> 403
+    const libPromote = await request(app)
+      .patch(`/api/users/${sv03.id}`)
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ role: 'LIBRARIAN' });
+    expect(libPromote.status).toBe(403);
+
+    // ADMIN nâng sv03 -> LIBRARIAN -> token cũ của sv03 có hiệu lực ngay lập tức
+    const promote = await request(app)
+      .patch(`/api/users/${sv03.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ role: 'LIBRARIAN', full_name: 'Trần Quốc Bảo (Quản lý)' });
+    expect(promote.status).toBe(200);
+    expect(promote.body.user.role).toBe('LIBRARIAN');
+
+    const afterDash = await request(app)
+      .get('/api/reports/summary')
+      .set('Authorization', `Bearer ${sv03Token}`);
+    expect(afterDash.status).toBe(200);
+
+    // 4. ADMIN đặt lại mật khẩu cho sv03 và đăng nhập bằng mật khẩu mới
+    const resetRes = await request(app)
+      .post(`/api/users/${sv03.id}/reset-password`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ password: 'NewSvPassword@2026' });
+    expect(resetRes.status).toBe(200);
+    const newToken = await loginAs('sv03@thanglong.edu.vn', 'NewSvPassword@2026');
+    expect(newToken.length).toBeGreaterThan(10);
+
+    // 5. ADMIN khóa sv03 -> JWT đang cầm bị chặn ngay (403)
+    const lockRes = await request(app)
+      .patch(`/api/users/${sv03.id}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'LOCKED' });
+    expect(lockRes.status).toBe(200);
+    const blockedCall = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${newToken}`);
+    expect(blockedCall.status).toBe(403);
   });
 });

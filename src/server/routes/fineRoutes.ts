@@ -1,5 +1,5 @@
 import { RequestHandler, Router } from 'express';
-import { AuthenticatedRequest, requireRole } from '../middleware/auth.js';
+import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { FineStatus } from '../repositories/interfaces.js';
 import { FineService } from '../services/fineService.js';
 
@@ -15,7 +15,7 @@ export function createFineRouter(fineService: FineService, authMiddleware: Reque
 
   router.post(
     '/:id/pay',
-    requireRole('LIBRARIAN', 'ADMIN'),
+    requirePermission('FINE_COLLECT'),
     (req: AuthenticatedRequest, res, next) => {
       try {
         const fine = fineService.payOrWaiveFine(Number(req.params.id), req.user!.userId, 'PAID');
@@ -28,7 +28,7 @@ export function createFineRouter(fineService: FineService, authMiddleware: Reque
 
   router.post(
     '/:id/waive',
-    requireRole('LIBRARIAN', 'ADMIN'),
+    requirePermission('FINE_WAIVE'),
     (req: AuthenticatedRequest, res, next) => {
       try {
         const fine = fineService.payOrWaiveFine(Number(req.params.id), req.user!.userId, 'WAIVED');

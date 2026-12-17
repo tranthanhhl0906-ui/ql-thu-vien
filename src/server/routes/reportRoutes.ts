@@ -1,5 +1,5 @@
 import { RequestHandler, Router } from 'express';
-import { requireRole } from '../middleware/auth.js';
+import { requirePermission } from '../middleware/auth.js';
 import { ReportService } from '../services/reportService.js';
 
 export function createReportRouter(
@@ -9,7 +9,7 @@ export function createReportRouter(
   const router = Router();
   router.use(authMiddleware);
 
-  router.get('/summary', requireRole('LIBRARIAN', 'ADMIN'), (_req, res) => {
+  router.get('/summary', requirePermission('DASHBOARD_VIEW'), (_req, res) => {
     res.json(reportService.getSummary());
   });
 

@@ -122,11 +122,19 @@ export interface IUserRepository {
   findById(id: number): UserRecord | undefined;
   findAll(role?: UserRole): UserRecord[];
   create(input: Omit<UserRecord, 'id' | 'created_at'>): UserRecord;
+  updateUser(
+    id: number,
+    input: Partial<{ full_name: string; phone: string; role: UserRole }>
+  ): UserRecord | undefined;
+  updatePassword(id: number, passwordHash: string): void;
   updateStatus(id: number, status: UserStatus): UserRecord | undefined;
+  countActiveByRole(role: UserRole): number;
 }
 
 export interface IBookRepository {
   listCategories(): CategoryRecord[];
+  findCategoryByCode(code: string): CategoryRecord | undefined;
+  createCategory(input: { code: string; name: string; description: string }): CategoryRecord;
   searchBooks(query?: string, categoryId?: number): BookRecord[];
   findBookById(id: number): BookRecord | undefined;
   findBookByIsbn(isbn: string): BookRecord | undefined;
@@ -154,6 +162,8 @@ export interface IBookRepository {
       cover_color: string;
     }>
   ): BookRecord | undefined;
+  hasLoansOrActiveReservations(bookId: number): boolean;
+  deleteBook(id: number): boolean;
   listCopiesByBookId(bookId: number): BookCopyRecord[];
   findCopyById(copyId: number): BookCopyRecord | undefined;
   findCopyByBarcode(barcode: string): BookCopyRecord | undefined;

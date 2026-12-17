@@ -8,6 +8,7 @@ import {
   IAuditLogRepository,
   IBookRepository,
   IUnitOfWork,
+  UserRole,
 } from '../repositories/interfaces.js';
 
 export class BookService {
@@ -19,6 +20,30 @@ export class BookService {
 
   listCategories(): CategoryRecord[] {
     return this.bookRepo.listCategories();
+  }
+
+  createCategory(
+    actorId: number,
+    input: { code: string; name: string; description?: string }
+  ): CategoryRecord {
+    const code = input.code.trim().toUpperCase();
+    const name = input.name.trim();
+    if (this.bookRepo.findCategoryByCode(code)) {
+      throw new AppError(`Mã thể loại "${code}" đã tồn tại.`, 409);
+    }
+    const created = this.bookRepo.createCategory({
+      code,
+      name,
+      description: input.description?.trim() ?? '',
+    });
+    this.auditRepo.create({
+      actor_id: actorId,
+      action: 'CREATE_CATEGORY',
+      entity_type: 'category',
+      entity_id: created.id,
+      detail: `Thêm thể loại ${created.code} - ${created.name}`,
+    });
+    return created;
   }
 
   searchBooks(query?: string, categoryId?: number): BookRecord[] {
@@ -144,6 +169,59 @@ export class BookService {
         detail: `Thêm bản sao ${copy.barcode} cho sách "${book.title}"`,
       });
       return copy;
+    });
+  }
+
+  updateCopy(
+    actorId: number,
+    copyId: number,
+    input: { condition?: CopyCondition; status?: 'AVAILABLE' | 'LOST' }
+  ): BookCopyRecord {
+    return this.uow.runInTransaction(() => {
+      const existing = this.bookRepo.findCopyById(copyId);
+      if (!existing) {
+        throw new AppError('Không tìm thấy bản sao sách.', 404);
+      }
+      if (input.status && (existing.status === 'BORROWED' || existing.status === 'RESERVED')) {
+        throw new AppError(
+          'Không thể đổi trạng thái trực tiếp khi bản sao đang mượn hoặc đang giữ chỗ.',
+          409
+        );
+      }
+      const nextStatus = input.status ?? existing.status;
+      const nextCondition = input.condition ?? existing.condition;
+      this.bookRepo.updateCopyStatus(copyId, nextStatus, nextCondition);
+      this.auditRepo.create({
+        actor_id: actorId,
+        action: 'UPDATE_COPY',
+        entity_type: 'book_copy',
+        entity_id: copyId,
+        detail: `Cập nhật bản sao ${existing.barcode} (${nextCondition}, ${nextStatus})`,
+      });
+      return this.bookRepo.findCopyById(copyId)!;
+    });
+  }
+
+  deleteBook(actorId: number, actorRole: UserRole, bookId: number): void {
+    if (actorRole !== 'ADMIN') {
+      throw new AppError('Chỉ Quản trị viên mới có quyền xóa đầu sách khỏi kho.', 403);
+    }
+    this.uow.runInTransaction(() => {
+      const book = this.bookRepo.findBookById(bookId);
+      if (!book) {
+        throw new AppError('Không tìm thấy đầu sách cần xóa.', 404);
+      }
+      if (this.bookRepo.hasLoansOrActiveReservations(bookId)) {
+        throw new AppError('Không thể xóa đầu sách đã có lịch sử mượn hoặc đặt trước.', 409);
+      }
+      this.bookRepo.deleteBook(bookId);
+      this.auditRepo.create({
+        actor_id: actorId,
+        action: 'DELETE_BOOK',
+        entity_type: 'book',
+        entity_id: bookId,
+        detail: `Xóa đầu sách "${book.title}" (ISBN: ${book.isbn})`,
+      });
     });
   }
 }

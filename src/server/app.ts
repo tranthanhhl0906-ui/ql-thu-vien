@@ -67,7 +67,7 @@ export function createApp(
   const userService = new UserService(userRepo, auditRepo);
   const reportService = new ReportService(bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo);
 
-  const authMiddleware = authenticate(jwtSecret);
+  const authMiddleware = authenticate(jwtSecret, userRepo);
 
   // Hết hạn đặt trước lười (lazy expiration) trước khi xử lý các request API
   app.use('/api', (_req, _res, next) => {

@@ -1,6 +1,6 @@
 import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
-import { AuthenticatedRequest, requireRole } from '../middleware/auth.js';
+import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { LoanStatus } from '../repositories/interfaces.js';
 import { LoanService } from '../services/loanService.js';
 
@@ -27,7 +27,7 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
     res.json({ loans });
   });
 
-  router.post('/', requireRole('LIBRARIAN', 'ADMIN'), (req: AuthenticatedRequest, res, next) => {
+  router.post('/', requirePermission('LOAN_ISSUE'), (req: AuthenticatedRequest, res, next) => {
     try {
       const parsed = issueLoanSchema.parse(req.body);
       const loan = loanService.issueLoan(
@@ -61,7 +61,7 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
     }
   });
 
-  router.get('/:id/return-preview', requireRole('LIBRARIAN', 'ADMIN'), (req, res, next) => {
+  router.get('/:id/return-preview', requirePermission('LOAN_RETURN'), (req, res, next) => {
     try {
       const returnDate = typeof req.query.returnDate === 'string' ? req.query.returnDate : undefined;
       const preview = loanService.previewReturn(Number(req.params.id), returnDate);
@@ -73,7 +73,7 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
 
   router.post(
     '/:id/return',
-    requireRole('LIBRARIAN', 'ADMIN'),
+    requirePermission('LOAN_RETURN'),
     (req: AuthenticatedRequest, res, next) => {
       try {
         const parsed = returnLoanSchema.parse(req.body ?? {});

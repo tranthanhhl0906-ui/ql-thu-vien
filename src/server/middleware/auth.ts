@@ -1,14 +1,15 @@
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../domain/errors.js';
-import { UserRole } from '../repositories/interfaces.js';
+import { hasPermission, Permission } from '../domain/permissions.js';
+import { IUserRepository, UserRole } from '../repositories/interfaces.js';
 import { AuthPayload } from '../services/authService.js';
 
 export interface AuthenticatedRequest extends Request {
   user?: AuthPayload;
 }
 
-export function authenticate(jwtSecret: string) {
+export function authenticate(jwtSecret: string, userRepo?: IUserRepository) {
   return (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
     const header = req.headers.authorization;
     if (!header || !header.startsWith('Bearer ')) {
@@ -19,7 +20,26 @@ export function authenticate(jwtSecret: string) {
     const token = header.slice(7).trim();
     try {
       const decoded = jwt.verify(token, jwtSecret) as AuthPayload;
-      req.user = decoded;
+      if (userRepo) {
+        const current = userRepo.findById(decoded.userId);
+        if (!current) {
+          next(new AppError('Tài khoản không còn tồn tại.', 401));
+          return;
+        }
+        if (current.status !== 'ACTIVE') {
+          next(new AppError('Tài khoản đang bị khóa, vui lòng liên hệ quản trị viên.', 403));
+          return;
+        }
+        req.user = {
+          userId: current.id,
+          email: current.email,
+          role: current.role,
+          fullName: current.full_name,
+          memberCode: current.member_code,
+        };
+      } else {
+        req.user = decoded;
+      }
       next();
     } catch {
       next(new AppError('Phiên đăng nhập đã hết hạn hoặc không hợp lệ.', 401));
@@ -34,6 +54,21 @@ export function requireRole(...roles: UserRole[]) {
       return;
     }
     if (!roles.includes(req.user.role)) {
+      next(new AppError('Bạn không có quyền thực hiện thao tác này.', 403));
+      return;
+    }
+    next();
+  };
+}
+
+export function requirePermission(...permissions: Permission[]) {
+  return (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      next(new AppError('Chưa xác thực người dùng.', 401));
+      return;
+    }
+    const allowed = permissions.every((perm) => hasPermission(req.user!.role, perm));
+    if (!allowed) {
       next(new AppError('Bạn không có quyền thực hiện thao tác này.', 403));
       return;
     }

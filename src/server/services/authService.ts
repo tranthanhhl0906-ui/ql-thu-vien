@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../domain/errors.js';
+import { getPermissionsForRole, Permission } from '../domain/permissions.js';
 import { IUserRepository, UserRole } from '../repositories/interfaces.js';
 
 export interface AuthPayload {
@@ -28,7 +29,7 @@ export class AuthService {
     private readonly jwtSecret: string
   ) {}
 
-  login(email: string, password: string): { token: string; user: SafeUserDto } {
+  login(email: string, password: string): { token: string; user: SafeUserDto; permissions: Permission[] } {
     const user = this.userRepo.findByEmail(email.trim());
     if (!user) {
       throw new AppError('Email hoặc mật khẩu không chính xác.', 401);
@@ -62,6 +63,7 @@ export class AuthService {
         status: user.status,
         created_at: user.created_at,
       },
+      permissions: getPermissionsForRole(user.role),
     };
   }
 

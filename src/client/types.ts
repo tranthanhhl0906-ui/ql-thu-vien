@@ -1,6 +1,49 @@
 export type UserRole = 'READER' | 'LIBRARIAN' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'LOCKED';
 
+export type Permission =
+  | 'BOOK_READ'
+  | 'BOOK_CREATE'
+  | 'BOOK_UPDATE'
+  | 'BOOK_DELETE'
+  | 'BOOK_COPY_MANAGE'
+  | 'CATEGORY_CREATE'
+  | 'LOAN_VIEW_OWN'
+  | 'LOAN_VIEW_ALL'
+  | 'LOAN_ISSUE'
+  | 'LOAN_RETURN'
+  | 'LOAN_RENEW_OWN'
+  | 'LOAN_RENEW_ANY'
+  | 'RESERVATION_CREATE'
+  | 'RESERVATION_VIEW_OWN'
+  | 'RESERVATION_VIEW_ALL'
+  | 'RESERVATION_CANCEL_ANY'
+  | 'FINE_VIEW_OWN'
+  | 'FINE_VIEW_ALL'
+  | 'FINE_COLLECT'
+  | 'FINE_WAIVE'
+  | 'DASHBOARD_VIEW'
+  | 'USER_VIEW_LIST'
+  | 'USER_CREATE'
+  | 'USER_UPDATE'
+  | 'USER_CHANGE_ROLE'
+  | 'USER_LOCK_UNLOCK'
+  | 'USER_RESET_PASSWORD';
+
+export interface PermissionCatalogItem {
+  code: Permission;
+  group: string;
+  label: string;
+  description: string;
+}
+
+export interface PermissionsResponse {
+  role: UserRole;
+  permissions: Permission[];
+  catalog: PermissionCatalogItem[];
+  matrix: Record<UserRole, Permission[]>;
+}
+
 export interface User {
   id: number;
   member_code: string;

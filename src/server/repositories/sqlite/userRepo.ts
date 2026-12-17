@@ -41,8 +41,36 @@ export class SqliteUserRepository implements IUserRepository {
     return this.findById(Number(res.lastInsertRowid))!;
   }
 
+  updateUser(
+    id: number,
+    input: Partial<{ full_name: string; phone: string; role: UserRole }>
+  ): UserRecord | undefined {
+    const existing = this.findById(id);
+    if (!existing) return undefined;
+    this.db
+      .prepare('UPDATE users SET full_name = ?, phone = ?, role = ? WHERE id = ?')
+      .run(
+        input.full_name ?? existing.full_name,
+        input.phone ?? existing.phone,
+        input.role ?? existing.role,
+        id
+      );
+    return this.findById(id);
+  }
+
+  updatePassword(id: number, passwordHash: string): void {
+    this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+  }
+
   updateStatus(id: number, status: UserStatus): UserRecord | undefined {
     this.db.prepare('UPDATE users SET status = ? WHERE id = ?').run(status, id);
     return this.findById(id);
+  }
+
+  countActiveByRole(role: UserRole): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) AS cnt FROM users WHERE role = ? AND status = 'ACTIVE'")
+      .get(role) as { cnt: number };
+    return Number(row.cnt);
   }
 }

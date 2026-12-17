@@ -26,7 +26,7 @@ type NavGroup = 'overview' | 'circulation' | 'admin';
 
 const ROLE_LABELS: Record<User['role'], string> = {
   ADMIN: 'Quản trị viên',
-  LIBRARIAN: 'Thủ thư',
+  LIBRARIAN: 'Thủ thư · Quản lý',
   READER: 'Bạn đọc',
 };
 
@@ -150,8 +150,8 @@ export default function App() {
       subtitle: 'Lũy tiến 5k/10k/15k mỗi ngày (trần 200.000đ, miễn ngày lễ VN & Chủ nhật)',
     },
     users: {
-      title: 'Quản lý Bạn đọc & Nhân sự',
-      subtitle: 'Tra cứu 20+ tài khoản; Quản trị viên cấp thẻ mới và khóa/mở khóa tài khoản',
+      title: 'Quản lý Bạn đọc, Nhân sự & Phân quyền',
+      subtitle: 'Quản lý tài khoản, phân quyền 3 vai trò (Admin / Quản lý / Bạn đọc) và ma trận RBAC',
     },
   };
 

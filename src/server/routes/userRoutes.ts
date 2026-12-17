@@ -1,6 +1,6 @@
 import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
-import { AuthenticatedRequest, requireRole } from '../middleware/auth.js';
+import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { UserRole } from '../repositories/interfaces.js';
 import { UserService } from '../services/userService.js';
 
@@ -13,20 +13,30 @@ const createUserSchema = z.object({
   phone: z.string().optional(),
 });
 
+const updateUserSchema = z.object({
+  full_name: z.string().min(2).optional(),
+  phone: z.string().optional(),
+  role: z.enum(['READER', 'LIBRARIAN', 'ADMIN']).optional(),
+});
+
 const updateStatusSchema = z.object({
   status: z.enum(['ACTIVE', 'LOCKED']),
+});
+
+const resetPasswordSchema = z.object({
+  password: z.string().min(6, 'Mật khẩu mới phải có ít nhất 6 ký tự.'),
 });
 
 export function createUserRouter(userService: UserService, authMiddleware: RequestHandler): Router {
   const router = Router();
   router.use(authMiddleware);
 
-  router.get('/', requireRole('LIBRARIAN', 'ADMIN'), (req, res) => {
+  router.get('/', requirePermission('USER_VIEW_LIST'), (req, res) => {
     const role = req.query.role as UserRole | undefined;
     res.json({ users: userService.listUsers(role) });
   });
 
-  router.post('/', requireRole('ADMIN'), (req: AuthenticatedRequest, res, next) => {
+  router.post('/', requirePermission('USER_CREATE'), (req: AuthenticatedRequest, res, next) => {
     try {
       const parsed = createUserSchema.parse(req.body);
       const user = userService.createUser(req.user!.userId, req.user!.role, parsed);
@@ -36,20 +46,58 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
     }
   });
 
-  router.patch('/:id/status', requireRole('ADMIN'), (req: AuthenticatedRequest, res, next) => {
+  router.patch('/:id', requirePermission('USER_UPDATE'), (req: AuthenticatedRequest, res, next) => {
     try {
-      const parsed = updateStatusSchema.parse(req.body);
-      const user = userService.updateStatus(
+      const parsed = updateUserSchema.parse(req.body);
+      const user = userService.updateUser(
         req.user!.userId,
         req.user!.role,
         Number(req.params.id),
-        parsed.status
+        parsed
       );
       res.json({ user });
     } catch (err) {
       next(err);
     }
   });
+
+  router.patch(
+    '/:id/status',
+    requirePermission('USER_LOCK_UNLOCK'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = updateStatusSchema.parse(req.body);
+        const user = userService.updateStatus(
+          req.user!.userId,
+          req.user!.role,
+          Number(req.params.id),
+          parsed.status
+        );
+        res.json({ user });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/:id/reset-password',
+    requirePermission('USER_RESET_PASSWORD'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = resetPasswordSchema.parse(req.body);
+        userService.resetPassword(
+          req.user!.userId,
+          req.user!.role,
+          Number(req.params.id),
+          parsed.password
+        );
+        res.json({ ok: true, message: 'Đã đặt lại mật khẩu thành công.' });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   return router;
 }
