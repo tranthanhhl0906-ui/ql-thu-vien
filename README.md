@@ -7,7 +7,8 @@
 
 ## 1. Tài liệu Bảo vệ (6 phần đầy đủ + PlantUML nguồn)
 - **Tổng quan dự án & Lịch sử thay đổi:** [README.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/README.md) · [CHANGELOG.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/CHANGELOG.md)
-- **Slide thuyết trình 15 trang (chạy offline trên trình duyệt):** [docs/presentation.html](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/presentation.html)
+- **Slide thuyết trình PowerPoint (16 slide chuẩn bảo vệ):** [docs/QLThuVien-Bao-ve-BTL.pptx](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/QLThuVien-Bao-ve-BTL.pptx)
+- **Slide thuyết trình HTML 16 trang (chạy offline trên trình duyệt):** [docs/presentation.html](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/presentation.html)
 - **1. Phân tích đề tài (SRS, MoSCoW, RTM, Agile+TDD, AI Log):** [docs/01-phan-tich-de-tai.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/01-phan-tich-de-tai.md)
 - **2. Use Case Diagram (UC-00..UC-12) & 4 bảng đặc tả mẫu Bảng 5.1:** [docs/02-usecase-diagram.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/02-usecase-diagram.md)
 - **3. Activity Diagram (Swimlane 4 quy trình):** [docs/03-activity-diagram.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/03-activity-diagram.md) và thư mục nguồn [docs/diagrams/](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams)

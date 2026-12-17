@@ -3,30 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bảo vệ BTL Công nghệ phần mềm — Hệ thống QLThuVien v1.1.0</title>
+    <title>Bảo vệ BTL Công nghệ Phần mềm — Hệ thống QLThuVien v1.1.0</title>
     <style>
       :root {
-        --bg: #f7f5f0;
-        --card: #ffffff;
-        --navy: #132238;
-        --navy-mid: #1e3a5f;
-        --accent: #c25934;
-        --amber: #b45309;
-        --green: #15803d;
-        --red: #b91c1c;
-        --text: #1f2937;
-        --muted: #5b6472;
-        --border: #e2dcd0;
-        --sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
-        --serif: 'Merriweather', Georgia, Cambria, serif;
+        --white: #ffffff;
+        --paper: #f6f5f1;
+        --ink: #111827;
+        --body: #2d3748;
+        --muted: #5f6672;
+        --border: #d8d4cc;
+        --navy: #1e3a5f;
+        --navy-deep: #12243b;
+        --navy-soft: #edf1f6;
+        --navy-border: #314d72;
+        --walnut: #7c5c32;
+        --walnut-soft: #f7f3eb;
+        --walnut-light: #c8b08a;
+        --sans: 'Be Vietnam Pro', Calibri, 'Segoe UI', system-ui, -apple-system, sans-serif;
+        --serif: 'EB Garamond', Cambria, Georgia, serif;
+        --mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
       }
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        background: #0f172a;
-        color: var(--text);
+        background: #0f1724;
+        color: var(--body);
         font-family: var(--sans);
         overflow: hidden;
+        -webkit-font-smoothing: antialiased;
       }
       .deck {
         width: 100vw;
@@ -34,927 +38,1614 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px 18px 64px;
+        padding: 16px 16px 60px;
       }
       .slide {
         display: none;
-        width: min(1240px, 100%);
-        height: min(700px, 100%);
-        background: var(--bg);
-        border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-        padding: 34px 42px 28px;
+        width: min(1260px, 100%);
+        height: min(710px, 100%);
+        background: var(--white);
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+        padding: 28px 38px 22px;
         position: relative;
         overflow: hidden;
         flex-direction: column;
       }
       .slide.active { display: flex; }
+
+      /* Cover & Closing Dark Bookends */
       .slide-cover {
-        background: linear-gradient(145deg, var(--navy) 0%, #1c314f 68%, #27446d 100%);
-        color: #f8fafc;
+        background: var(--navy);
+        color: var(--white);
+        border-color: var(--navy-border);
+        padding: 0;
+        display: none;
+        grid-template-columns: 1.9fr 1fr;
+      }
+      .slide-cover.active { display: grid; }
+      .cover-main {
+        padding: 48px 50px;
+        display: flex;
+        flex-direction: column;
         justify-content: space-between;
       }
+      .cover-side {
+        background: var(--navy-deep);
+        border-left: 3px solid var(--walnut);
+        padding: 44px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 11px;
+      }
+      .cover-agenda-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 16px;
+        background: var(--navy);
+        border: 1px solid var(--navy-border);
+        border-radius: 7px;
+      }
+      .cover-agenda-item span.num {
+        font-family: var(--serif);
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--walnut-light);
+        min-width: 28px;
+      }
+      .cover-agenda-item span.lbl {
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--white);
+      }
+
+      .slide-closing {
+        background: var(--navy-deep);
+        color: var(--white);
+        border-color: var(--navy-border);
+        justify-content: space-between;
+        padding: 36px 46px 26px;
+      }
+
+      /* Standard Header & Footer */
       .slide-header {
         display: flex;
-        align-items: baseline;
+        align-items: flex-end;
         justify-content: space-between;
-        border-bottom: 2px solid var(--border);
-        padding-bottom: 10px;
         margin-bottom: 16px;
       }
       .slide-tag {
-        display: inline-block;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 1px;
-        color: var(--accent);
+        letter-spacing: 1.6px;
+        color: var(--walnut);
         margin-bottom: 4px;
       }
       .slide-header h2 {
         margin: 0;
         font-family: var(--serif);
-        font-size: 24px;
-        color: var(--navy);
+        font-size: 27px;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.18;
       }
-      .slide-num {
-        font-size: 13px;
-        font-weight: 600;
+      .slide-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .slide-footer {
+        margin-top: 12px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
         color: var(--muted);
       }
-      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; min-height: 0; }
+      .slide-footer strong { color: var(--muted); }
+
+      /* Grids & Cards */
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
       .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-      .box {
-        background: var(--card);
+      .card {
+        background: var(--white);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 15px 17px;
-        box-shadow: 0 2px 8px rgba(19, 34, 56, 0.05);
+        border-radius: 8px;
+        padding: 16px 18px;
       }
-      .box h3 {
-        margin: 0 0 9px;
-        font-size: 15.5px;
-        color: var(--navy);
+      .card-paper {
+        background: var(--paper);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 18px;
+      }
+      .card-navy-head {
+        background: var(--white);
+        border: 1px solid var(--navy);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .card-head-bar {
+        background: var(--navy);
+        color: var(--white);
+        padding: 11px 18px;
         font-family: var(--serif);
-      }
-      ul { margin: 0; padding-left: 18px; }
-      li { margin-bottom: 6px; font-size: 13.5px; line-height: 1.46; }
-      table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--card); }
-      th, td { padding: 6.5px 9px; border-bottom: 1px solid var(--border); text-align: left; }
-      th { background: #efeae0; color: var(--navy); font-weight: 700; font-size: 11.5px; }
-      .pill {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 11px;
+        font-size: 17px;
         font-weight: 700;
       }
-      .pill-must { background: #fee2e2; color: var(--red); }
-      .pill-should { background: #fef3c7; color: var(--amber); }
-      .pill-could { background: #dbeafe; color: #1d4ed8; }
-      .pill-pass { background: #dcfce7; color: var(--green); }
-      .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-      .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
-      .kpi strong { display: block; font-size: 27px; color: var(--navy); }
-      .kpi span { font-size: 12px; color: var(--muted); }
-      .cov-bar { height: 11px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 5px; }
-      .cov-fill { height: 100%; background: linear-gradient(90deg, var(--navy), var(--accent)); }
+      .card-head-bar.charcoal { background: var(--body); }
+      .card-head-bar.deep { background: var(--navy-deep); }
+      .card-pad { padding: 14px 18px; flex: 1; }
+
+      .card h3, .card-paper h3 {
+        margin: 0 0 8px;
+        font-family: var(--serif);
+        font-size: 17px;
+        color: var(--navy);
+      }
+      ul { margin: 0; padding-left: 18px; }
+      li { margin-bottom: 7px; font-size: 13.5px; line-height: 1.46; color: var(--body); }
+      li strong { color: var(--ink); }
+
+      table { width: 100%; border-collapse: collapse; font-size: 12.2px; background: var(--white); border: 1px solid var(--border); }
+      th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: left; }
+      th { background: var(--navy); color: var(--white); font-weight: 700; font-size: 12px; }
+      tr:nth-child(even) td { background: #fafaf8; }
+
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--paper);
+        color: var(--ink);
+      }
+      .badge-navy { background: var(--navy-soft); border-color: var(--navy); color: var(--navy); }
+      .badge-walnut { background: var(--walnut-soft); border-color: var(--walnut); color: var(--walnut); }
+
+      .kpi-grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .kpi-box {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 12px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .kpi-box strong {
+        font-family: var(--serif);
+        font-size: 28px;
+        color: var(--navy);
+        line-height: 1.1;
+      }
+      .kpi-box span { font-size: 12px; color: var(--body); margin-top: 6px; }
+
+      .cov-row { margin-bottom: 11px; }
+      .cov-row:last-child { margin-bottom: 0; }
+      .cov-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; color: var(--ink); }
+      .cov-track { height: 11px; background: #eceae4; border-radius: 3px; overflow: hidden; }
+      .cov-fill { height: 100%; background: var(--navy); }
+
+      .insight-bar {
+        margin-top: 10px;
+        padding: 10px 16px;
+        background: var(--paper);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--body);
+      }
+      .insight-bar strong { color: var(--navy); }
+      code {
+        font-family: var(--mono);
+        background: var(--paper);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 11.5px;
+        color: var(--ink);
+      }
+
+      /* Bottom Controls */
       .controls {
         position: fixed;
         bottom: 0;
         left: 0;
         right: 0;
-        height: 52px;
-        background: rgba(15, 23, 42, 0.94);
-        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        height: 48px;
+        background: rgba(18, 36, 59, 0.96);
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
         display: flex;
         align-items: center;
         justify-content: space-between;
         padding: 0 24px;
         color: #e2e8f0;
-        font-size: 13px;
+        font-size: 12.5px;
       }
       .ctrl-group { display: flex; align-items: center; gap: 10px; }
       .ctrl-btn {
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: #fff;
-        padding: 6px 13px;
-        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: var(--white);
+        padding: 5px 12px;
+        border-radius: 6px;
         cursor: pointer;
         font-weight: 600;
+        font-size: 12.5px;
       }
-      .ctrl-btn:hover { background: var(--accent); border-color: var(--accent); }
-      .progress-track { width: 220px; height: 6px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
-      .progress-fill { height: 100%; background: var(--accent); transition: width 0.2s ease; }
-      code { background: #ebe5d9; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
-      svg { max-width: 100%; height: auto; }
+      .ctrl-btn:hover { background: var(--walnut); border-color: var(--walnut); }
+      .progress-track { width: 210px; height: 5px; background: rgba(255, 255, 255, 0.16); border-radius: 999px; overflow: hidden; }
+      .progress-fill { height: 100%; background: var(--walnut-light); transition: width 0.2s ease; }
 
       @media print {
         body { background: #fff; overflow: visible; }
         .controls { display: none; }
         .deck { display: block; padding: 0; height: auto; }
-        .slide { display: flex !important; width: 100%; height: 100vh; page-break-after: always; box-shadow: none; border: 1px solid #ddd; border-radius: 0; }
+        .slide { display: flex !important; width: 100%; height: 100vh; page-break-after: always; box-shadow: none; border-radius: 0; }
+        .slide-cover { display: grid !important; }
       }
     </style>
   </head>
   <body>
     <main class="deck">
       <!-- SLIDE 1: COVER -->
-      <section class="slide slide-cover active">
-        <div>
-          <span style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);font-size:12px;letter-spacing:0.8px;">
-            TRƯỜNG ĐẠI HỌC THĂNG LONG · KHOA CÔNG NGHỆ THÔNG TIN · CSE1531
-          </span>
-          <h1 style="font-family:var(--serif);font-size:42px;line-height:1.22;margin:28px 0 14px;">
-            Hệ thống Quản lý Thư viện Web<br /><span style="color:#fcd34d;">(QLThuVien)</span>
-          </h1>
-          <p style="font-size:18px;color:#cbd5e1;max-width:800px;line-height:1.5;">
-            Báo cáo Bảo vệ Bài tập lớn học phần Công nghệ phần mềm — Quy trình Agile/TDD,
-            Kiến trúc 4 tầng (Parnas), CSDL 3NF nghiêm ngặt, Kiểm thử tự động (60/60 PASS) &amp; Sản phẩm Web thực tế.
-          </p>
-        </div>
-
-        <div class="grid-3" style="margin-top:10px;">
-          <div style="background:rgba(255,255,255,0.08);padding:14px 16px;border-radius:10px;">
-            <strong style="color:#fcd34d;display:block;font-size:13px;">Nội dung 1–3</strong>
-            <span style="font-size:13px;color:#e2e8f0;">Phân tích đề tài · 13 Use Case · Swimlane Activity Diagram</span>
+      <section class="slide slide-cover active" data-slide="1">
+        <div class="cover-main">
+          <div>
+            <div style="font-size:11.5px;font-weight:700;letter-spacing:1.4px;color:var(--walnut-light);">
+              TRƯỜNG ĐẠI HỌC THĂNG LONG · KHOA CÔNG NGHỆ THÔNG TIN · CSE1531
+            </div>
+            <h1 style="font-family:var(--serif);font-size:44px;line-height:1.14;margin:34px 0 18px;color:#fff;">
+              HỆ THỐNG QUẢN LÝ<br />THƯ VIỆN WEB
+            </h1>
+            <p style="font-size:16px;color:var(--paper);line-height:1.55;max-width:600px;margin:0;">
+              QLThuVien — Số hóa quy trình lưu thông sách, điều phối hàng đợi đặt trước,
+              chuẩn hóa CSDL 3NF và kiểm soát chất lượng theo TDD.
+            </p>
+            <div style="width:140px;height:2px;background:var(--walnut-light);margin:28px 0;"></div>
           </div>
-          <div style="background:rgba(255,255,255,0.08);padding:14px 16px;border-radius:10px;">
-            <strong style="color:#fcd34d;display:block;font-size:13px;">Nội dung 4–5</strong>
-            <span style="font-size:13px;color:#e2e8f0;">CSDL 3NF (8 bảng) · 60 Test Cases (86.45% Stmts, 81.20% Branch)</span>
-          </div>
-          <div style="background:rgba(255,255,255,0.08);padding:14px 16px;border-radius:10px;">
-            <strong style="color:#fcd34d;display:block;font-size:13px;">Nội dung 6</strong>
-            <span style="font-size:13px;color:#e2e8f0;">Demo Web Swiss Modernism 2.0 (20 users · 12 đầu sách · 36 bản sao)</span>
+          <div style="font-size:13.5px;color:var(--border);line-height:1.7;">
+            <div>Học phần: Công nghệ Phần mềm (CSE1531)</div>
+            <div>Phiên bản phát hành: v1.1.0 · Kiểm thử tự động 60/60 đạt</div>
+            <div>Năm học: 2026 – 2027 · Phím ← / → để chuyển slide</div>
           </div>
         </div>
-
-        <div style="display:flex;justify-content:space-between;font-size:13px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.14);padding-top:12px;">
-          <span>Giảng viên hướng dẫn: ThS. Tân Văn Sơn</span>
-          <span>Phiên bản phát hành: v1.1.0 · Phím ← / → để chuyển slide</span>
-        </div>
-      </section>
-
-      <!-- SLIDE 2: AGENDA -->
-      <section class="slide">
-        <div class="slide-header">
-          <div><div class="slide-tag">Tổng quan bảo vệ</div><h2>6 Nội dung Trình bày &amp; Chuẩn BTL (Chương 1–9)</h2></div>
-          <div class="slide-num">2 / 15</div>
-        </div>
-        <div class="grid-3" style="flex:1;align-content:center;">
-          <div class="box">
-            <h3>1. Phân tích đề tài</h3>
-            <p style="font-size:13px;color:var(--muted);">Bài toán thực tế, phạm vi Scope, chọn tiến trình Agile + TDD, phân loại 11 yêu cầu (FR-01..11) theo MoSCoW và Ma trận RTM.</p>
+        <div class="cover-side">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;color:var(--walnut-light);margin-bottom:6px;">
+            NỘI DUNG BÁO CÁO BẢO VỆ
           </div>
-          <div class="box">
-            <h3>2. Use Case Diagram</h3>
-            <p style="font-size:13px;color:var(--muted);">3 tác nhân (Bạn đọc, Thủ thư, Admin), <strong>13 Use Case (11 chính + 2 include)</strong>, quan hệ chuẩn và 4 bảng đặc tả mẫu Bảng 5.1.</p>
-          </div>
-          <div class="box">
-            <h3>3. Activity Diagram</h3>
-            <p style="font-size:13px;color:var(--muted);">Sơ đồ phân làn (Swimlane) cho luồng Mượn sách, Trả sách tính phí phạt &amp; giữ chỗ, Gia hạn và Hết hạn đặt trước.</p>
-          </div>
-          <div class="box">
-            <h3>4. Cơ sở dữ liệu</h3>
-            <p style="font-size:13px;color:var(--muted);">Kiến trúc 4 tầng che giấu thông tin Parnas; ERD chuẩn hóa 3NF nghiêm ngặt (8 bảng) và giao dịch nguyên tử UnitOfWork.</p>
-          </div>
-          <div class="box">
-            <h3>5. Kiểm thử phần mềm</h3>
-            <p style="font-size:13px;color:var(--muted);">Hộp đen (tương đương, giá trị biên), TDD Git, fitness test kiến trúc, Mock Service, API Integration &amp; GitHub Actions CI.</p>
-          </div>
-          <div class="box">
-            <h3>6. Demo sản phẩm thực tế</h3>
-            <p style="font-size:13px;color:var(--muted);">Chạy <code>npm run demo</code> trên <code>http://localhost:3000</code> đủ 3 vai trò: Đặt trước, Gia hạn, Trả sách tính phạt, Thu phí, Admin.</p>
-          </div>
+          <div class="cover-agenda-item"><span class="num">01</span><span class="lbl">Phân tích đề tài</span></div>
+          <div class="cover-agenda-item"><span class="num">02</span><span class="lbl">Use Case Diagram</span></div>
+          <div class="cover-agenda-item"><span class="num">03</span><span class="lbl">Activity Diagram (Swimlane)</span></div>
+          <div class="cover-agenda-item"><span class="num">04</span><span class="lbl">Cơ sở dữ liệu &amp; Kiến trúc</span></div>
+          <div class="cover-agenda-item"><span class="num">05</span><span class="lbl">Kiểm thử phần mềm</span></div>
+          <div class="cover-agenda-item"><span class="num">06</span><span class="lbl">Demo sản phẩm thực tế</span></div>
         </div>
       </section>
 
-      <!-- SLIDE 3: PHAN 1 - BAI TOAN & TIEN TRINH -->
-      <section class="slide">
+      <!-- SLIDE 2: TỔNG QUAN -->
+      <section class="slide" data-slide="2">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 1 · Phân tích đề tài</div><h2>Bài toán Thực tế, Phạm vi &amp; Lựa chọn Tiến trình</h2></div>
-          <div class="slide-num">3 / 15</div>
+          <div><div class="slide-tag">Tổng quan bài trình bày</div><h2>6 Nội dung chính của báo cáo bảo vệ</h2></div>
         </div>
-        <div class="grid-2">
-          <div class="box">
-            <h3>Vấn đề &amp; Mục tiêu QLThuVien</h3>
-            <ul>
-              <li><strong>Thực trạng:</strong> Quản lý sách rời rạc khó kiểm soát bản sao vật lý, dễ sai sót khi tính ngày lễ/Chủ nhật và xung đột hàng đợi đặt trước.</li>
-              <li><strong>Trong phạm vi (In-scope):</strong>
-                <ul>
-                  <li>Tra cứu sách, tách đầu sách &amp; bản sao theo mã vạch <code>TLU-BK-NNN</code>.</li>
-                  <li>Mượn mã <code>PM-YYYY-NNNN</code> (14 ngày, tối đa 5 cuốn), Gia hạn (+7 ngày, tối đa 2 lần).</li>
-                  <li>Tính phí phạt lũy tiến + tịnh tiến ngày lễ/Chủ nhật.</li>
-                  <li>Đặt trước (30 ngày) &amp; giữ chỗ 3 ngày, tự hết hạn và chuyển người kế tiếp.</li>
-                </ul>
-              </li>
-              <li><strong>Ngoài phạm vi:</strong> Cổng thanh toán VNPay, đọc eBook DRM.</li>
-            </ul>
-          </div>
-          <div class="box">
-            <h3>Tiến trình Phát triển: Lặp (Agile) + TDD</h3>
-            <ul>
-              <li><strong>Vì sao chọn Agile + TDD?</strong> (Chương 1–2): Nghiệp vụ thư viện nhiều quy tắc dễ biến động (miễn ngày lễ, hết hạn giữ chỗ). Không dồn kiểm thử xuống cuối như Waterfall (bài học <em>Healthcare.gov</em>).</li>
-              <li><strong>Chu kỳ lặp:</strong> Thiết kế 3NF → Domain TDD → Backend 4 tầng + UoW → Mock &amp; API Test → React UI → Rà soát bảo mật/tài liệu <code>v1.1.0</code>.</li>
-              <li><strong>Bảo mật &amp; Đạo đức (Ch1 &amp; Ch9):</strong> Mật khẩu <code>bcryptjs</code>, RBAC 2 lớp, ghi <code>audit_logs</code>, con người kiểm soát oracle AI.</li>
-            </ul>
+        <div class="slide-body" style="justify-content:center;">
+          <div class="grid-3">
+            <div class="card">
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin-bottom:6px;">01</div>
+              <h3>Phân tích đề tài</h3>
+              <p style="font-size:13px;line-height:1.48;margin:0;">Bối cảnh thư viện đại học, phạm vi dự án, tiến trình lặp/Agile kết hợp TDD và đặc tả yêu cầu MoSCoW + RTM.</p>
+            </div>
+            <div class="card">
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin-bottom:6px;">02</div>
+              <h3>Use Case Diagram</h3>
+              <p style="font-size:13px;line-height:1.48;margin:0;">Phân quyền 3 vai trò (Bạn đọc, Thủ thư, Quản trị viên), 13 Use Case chuẩn UML và đặc tả 4 luồng trọng tâm.</p>
+            </div>
+            <div class="card">
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin-bottom:6px;">03</div>
+              <h3>Activity Diagram</h3>
+              <p style="font-size:13px;line-height:1.48;margin:0;">Sơ đồ phân làn (Swimlane) cho quy trình Mượn sách, Trả sách – Tính phạt, Gia hạn và Tự hết hạn giữ chỗ.</p>
+            </div>
+            <div class="card-paper">
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin-bottom:6px;">04</div>
+              <h3>Cơ sở dữ liệu</h3>
+              <p style="font-size:13px;line-height:1.48;margin:0;">Sơ đồ Thực thể – Liên kết 8 bảng chuẩn hóa 3NF nghiêm ngặt, 3 quyết định thiết kế dữ liệu và kiến trúc 4 tầng Parnas.</p>
+            </div>
+            <div class="card-paper">
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin-bottom:6px;">05</div>
+              <h3>Kiểm thử phần mềm</h3>
+              <p style="font-size:13px;line-height:1.48;margin:0;">Chiến lược kiểm thử 3 lớp (60 ca), ca hộp đen phân lớp/giá trị biên, minh chứng TDD Git và GitHub Actions CI.</p>
+            </div>
+            <div class="card-paper">
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin-bottom:6px;">06</div>
+              <h3>Demo sản phẩm thực tế</h3>
+              <p style="font-size:13px;line-height:1.48;margin:0;">Chạy trực tiếp tại <code>localhost:3000</code> với dữ liệu mẫu 20 người dùng, 12 đầu sách, 36 bản sao đủ 3 vai trò.</p>
+            </div>
           </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>2 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 4: PHAN 1 - SRS MOSCOW & RTM -->
-      <section class="slide">
+      <!-- SLIDE 3: BỐI CẢNH & GIẢI PHÁP -->
+      <section class="slide" data-slide="3">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 1 · Phân tích đề tài (Chương 4)</div><h2>Đặc tả Yêu cầu MoSCoW &amp; Ma trận Truy xuất (RTM)</h2></div>
-          <div class="slide-num">4 / 15</div>
+          <div><div class="slide-tag">Phần 1 · Phân tích đề tài</div><h2>Bối cảnh thực tế &amp; Giải pháp đề xuất</h2></div>
         </div>
-        <div class="box" style="margin-bottom:10px;padding:12px 14px;">
+        <div class="slide-body grid-2">
+          <div class="card-navy-head" style="border-color:var(--border);background:var(--paper);">
+            <div class="card-head-bar charcoal">Bất cập khi quản lý thư viện thủ công</div>
+            <div class="card-pad">
+              <ul>
+                <li><strong>Khó tra cứu tình trạng sách:</strong> Bạn đọc không biết sách còn trên kệ hay đã có người mượn trước khi đến thư viện.</li>
+                <li><strong>Kiểm tra mượn – trả tốn thời gian:</strong> Thủ thư phải rà soát thủ công số sách đang mượn, phiếu quá hạn và khoản phạt chưa đóng.</li>
+                <li><strong>Dễ sai sót khi tính tiền phạt:</strong> Tính nhầm số ngày trễ, mức phạt lũy tiến và quy định miễn ngày lễ hoặc Chủ nhật.</li>
+                <li><strong>Xung đột đặt trước sách:</strong> Nhiều người đặt cùng một đầu sách hoặc quá hạn giữ chỗ 3 ngày nhưng không kịp giải phóng.</li>
+                <li><strong>Khó bảo trì &amp; mở rộng:</strong> Logic trộn lẫn với câu lệnh lưu trữ khiến việc đổi CSDL hoặc cập nhật quy định dễ gây lỗi hồi quy.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card-navy-head">
+            <div class="card-head-bar">Giải pháp của hệ thống QLThuVien</div>
+            <div class="card-pad">
+              <ul>
+                <li><strong>Quản lý tới từng bản sao vật lý:</strong> Tách biệt đầu sách và từng cuốn sách theo mã vạch <code>TLU-BK-NNN</code>; tra cứu đa tiêu chí.</li>
+                <li><strong>Tự động kiểm soát điều kiện mượn:</strong> Giới hạn tối đa 5 cuốn/bạn đọc, hạn 14 ngày; tự động chặn nếu quá hạn hoặc còn nợ phạt.</li>
+                <li><strong>Tính phí phạt minh bạch, chính xác:</strong> Lũy tiến 5.000đ / 10.000đ / 15.000đ mỗi ngày (trần 200.000đ), tự tịnh tiến Chủ nhật &amp; ngày lễ.</li>
+                <li><strong>Điều phối hàng đợi đặt trước tự động:</strong> Giữ chỗ 3 ngày khi sách trả về; quá hạn tự động chuyển cho người tiếp theo trong hàng đợi.</li>
+                <li><strong>Phân quyền chặt &amp; tách tầng Parnas:</strong> Tách 3 vai trò rõ ràng, bọc giao dịch <code>UnitOfWork</code> và độc lập hoàn toàn với CSDL cụ thể.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>3 / 16</strong></div>
+      </section>
+
+      <!-- SLIDE 4: PHẠM VI & TIẾN TRÌNH -->
+      <section class="slide" data-slide="4">
+        <div class="slide-header">
+          <div><div class="slide-tag">Phần 1 · Phân tích đề tài</div><h2>Phạm vi dự án (Scope) &amp; Mô hình tiến trình</h2></div>
+        </div>
+        <div class="slide-body" style="gap:14px;">
+          <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:16px;">
+            <div class="card" style="border-color:var(--navy);">
+              <h3>Trong phạm vi (In-Scope)</h3>
+              <ul>
+                <li><strong>Danh mục &amp; Bản sao sách:</strong> Quản lý đầu sách và bản sao theo mã vạch <code>TLU-BK-NNN</code>, tìm kiếm và lọc đa tiêu chí.</li>
+                <li><strong>Lưu thông Mượn – Gia hạn – Trả:</strong> Mượn 14 ngày (tối đa 5 cuốn), gia hạn trực tuyến +7 ngày (tối đa 2 lần), tính phạt lũy tiến.</li>
+                <li><strong>Đặt trước &amp; Hàng đợi FIFO:</strong> Phiếu chờ 30 ngày, giữ chỗ 3 ngày khi có sách trả về và tự giải phóng khi quá hạn.</li>
+                <li><strong>Tài khoản, Phân quyền &amp; Thống kê:</strong> 3 vai trò (Bạn đọc, Thủ thư, Quản trị viên), bảng thống kê tổng quan và nhật ký hoạt động.</li>
+              </ul>
+            </div>
+            <div class="card-paper">
+              <h3 style="color:var(--ink);">Ngoài phạm vi (Out-of-Scope)</h3>
+              <ul>
+                <li><strong>Thanh toán trực tuyến:</strong> Không kết nối cổng ngân hàng hay ví điện tử; thu phí xác nhận trực tiếp tại quầy.</li>
+                <li><strong>Sách điện tử (eBook):</strong> Không bao gồm trình đọc tài liệu số hay quản lý bản quyền số (DRM).</li>
+                <li><strong>Thiết bị phần cứng:</strong> Không tích hợp máy quét mã vạch chuyên dụng hay cổng từ bên ngoài.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card-paper" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <h3>Mô hình tiến trình: Lặp &amp; Tăng trưởng kết hợp Agile và Phát triển hướng kiểm thử (TDD)</h3>
+              <p style="font-size:12.8px;font-style:italic;margin:0 0 10px;">
+                Lý do lựa chọn: Quy định thư viện có nhiều chi tiết dễ thay đổi (miễn ngày lễ, hết hạn giữ chỗ); mô hình Thác nước dồn kiểm thử xuống cuối khó phản hồi kịp thời.
+              </p>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;">
+              <div class="card" style="border-color:var(--navy);text-align:center;padding:10px;"><strong style="color:var(--walnut);font-family:var(--serif);display:block;">Vòng 1</strong><span style="font-size:12px;font-weight:700;color:var(--ink);">Phân tích &amp;<br />Thiết kế 3NF</span></div>
+              <div class="card" style="border-color:var(--navy);text-align:center;padding:10px;"><strong style="color:var(--walnut);font-family:var(--serif);display:block;">Vòng 2</strong><span style="font-size:12px;font-weight:700;color:var(--ink);">Luật nghiệp vụ<br />theo TDD</span></div>
+              <div class="card" style="border-color:var(--navy);text-align:center;padding:10px;"><strong style="color:var(--walnut);font-family:var(--serif);display:block;">Vòng 3</strong><span style="font-size:12px;font-weight:700;color:var(--ink);">Dịch vụ 4 tầng<br />&amp; Tích hợp</span></div>
+              <div class="card" style="border-color:var(--navy);text-align:center;padding:10px;"><strong style="color:var(--walnut);font-family:var(--serif);display:block;">Vòng 4</strong><span style="font-size:12px;font-weight:700;color:var(--ink);">Giao diện 3 vai<br />trò &amp; RBAC</span></div>
+              <div class="card" style="border-color:var(--navy);text-align:center;padding:10px;"><strong style="color:var(--walnut);font-family:var(--serif);display:block;">Vòng 5</strong><span style="font-size:12px;font-weight:700;color:var(--ink);">Kiểm thử hồi quy<br />&amp; Đóng gói</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>4 / 16</strong></div>
+      </section>
+
+      <!-- SLIDE 5: ĐẶC TẢ MoSCoW, NFR & RTM -->
+      <section class="slide" data-slide="5">
+        <div class="slide-header">
+          <div><div class="slide-tag">Phần 1 · Phân tích đề tài</div><h2>Đặc tả yêu cầu MoSCoW, Phi chức năng &amp; Ma trận truy xuất</h2></div>
+        </div>
+        <div class="slide-body" style="display:grid;grid-template-columns:1.95fr 1fr;gap:18px;">
           <table>
             <thead>
-              <tr>
-                <th>Mã YC</th>
-                <th>Use Case</th>
-                <th>Yêu cầu chức năng</th>
-                <th>Ưu tiên</th>
-                <th>Module cài đặt</th>
-                <th>Test Case kiểm chứng</th>
-              </tr>
+              <tr><th style="width:140px;">Mức ưu tiên</th><th>Mã &amp; Nhóm chức năng chính</th><th style="width:135px;">Vai trò</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>FR-01</strong></td><td><code>UC-00</code></td><td>Đăng nhập JWT &amp; phân quyền 3 vai trò</td><td><span class="pill pill-must">Must</span></td><td><code>authService.ts</code></td><td><code>api.test.ts</code> (401/403)</td></tr>
-              <tr><td><strong>FR-02/03</strong></td><td><code>UC-01, UC-08</code></td><td>Tra cứu sách; quản lý đầu sách &amp; bản sao</td><td><span class="pill pill-must">Must</span></td><td><code>bookService.ts</code></td><td><code>codeFormat</code>, <code>api.test.ts</code></td></tr>
-              <tr><td><strong>FR-04</strong></td><td><code>UC-05, UC-11</code></td><td>Lập phiếu mượn (kiểm tra đủ điều kiện)</td><td><span class="pill pill-must">Must</span></td><td><code>loanService.ts</code></td><td><code>loanPolicy</code>, <code>loanService</code></td></tr>
-              <tr><td><strong>FR-05</strong></td><td><code>UC-03</code></td><td>Gia hạn trực tuyến (+7 ngày, tối đa 2 lần)</td><td><span class="pill pill-must">Must</span></td><td><code>loanService.ts</code></td><td><code>loanPolicy</code>, <code>api.test.ts</code></td></tr>
-              <tr><td><strong>FR-06</strong></td><td><code>UC-06, UC-12</code></td><td>Trả sách &amp; tính phí phạt lũy tiến + lễ/CN</td><td><span class="pill pill-must">Must</span></td><td><code>fineCalculator.ts</code></td><td><code>fineCalculator.test.ts</code></td></tr>
-              <tr><td><strong>FR-07</strong></td><td><code>UC-02</code></td><td>Đặt trước (30d), giữ chỗ (3d), hết hạn &amp; chuyển lượt</td><td><span class="pill pill-should">Should</span></td><td><code>reservationService.ts</code></td><td><code>reservationService</code>, <code>api</code></td></tr>
-              <tr><td><strong>FR-08</strong></td><td><code>UC-07</code></td><td>Thu / Miễn phí phạt quá hạn tại quầy</td><td><span class="pill pill-should">Should</span></td><td><code>fineService.ts</code></td><td><code>fineUserService</code>, <code>api</code></td></tr>
-              <tr><td><strong>FR-09</strong></td><td><code>UC-10</code></td><td>Quản lý, cấp &amp; khóa tài khoản (<strong>Chỉ Admin</strong>)</td><td><span class="pill pill-should">Should</span></td><td><code>userService.ts</code></td><td><code>fineUserService</code>, <code>api</code></td></tr>
-              <tr><td><strong>FR-10</strong></td><td><code>UC-09</code></td><td>Dashboard thống kê (<strong>Thủ thư / Admin</strong>)</td><td><span class="pill pill-could">Could</span></td><td><code>reportService.ts</code></td><td><code>api.test.ts</code> (200 / 403)</td></tr>
-              <tr><td><strong>FR-11</strong></td><td><code>UC-04</code></td><td>Bạn đọc xem phiếu mượn, đặt trước, phạt cá nhân</td><td><span class="pill pill-must">Must</span></td><td><code>loan/res/fineService</code></td><td><code>loanService</code>, <code>reservationService</code></td></tr>
+              <tr><td><strong style="color:var(--navy);">MUST (Bắt buộc)</strong></td><td>FR-01, FR-02, FR-03: Đăng nhập JWT/RBAC; Tra cứu &amp; lọc sách; Quản lý đầu sách &amp; bản sao mã vạch</td><td>Tất cả / Thủ thư</td></tr>
+              <tr><td><strong style="color:var(--navy);">MUST (Bắt buộc)</strong></td><td>FR-04, FR-05: Lập phiếu mượn (kiểm tra điều kiện); Gia hạn trực tuyến (+7 ngày, tối đa 2 lần)</td><td>Thủ thư / Bạn đọc</td></tr>
+              <tr><td><strong style="color:var(--navy);">MUST (Bắt buộc)</strong></td><td>FR-06, FR-11: Trả sách &amp; tính phí phạt tự động (lũy tiến + ngày lễ); Xem phiếu &amp; phí phạt cá nhân</td><td>Thủ thư / Bạn đọc</td></tr>
+              <tr><td><strong style="color:var(--walnut);">SHOULD (Nên có)</strong></td><td>FR-07: Đặt trước khi hết bản sao (chờ 30 ngày, giữ chỗ 3 ngày, tự hết hạn &amp; nhường hàng đợi)</td><td>Bạn đọc / Thủ thư</td></tr>
+              <tr><td><strong style="color:var(--walnut);">SHOULD (Nên có)</strong></td><td>FR-08, FR-09: Thu phí / miễn giảm phí phạt; Quản lý cấp mới và khóa/mở khóa tài khoản</td><td>Thủ thư / Chỉ Admin</td></tr>
+              <tr><td><strong style="color:var(--muted);">COULD (Có thể)</strong></td><td>FR-10: Bảng điều khiển thống kê KPI, biểu đồ thể loại, top sách và nhật ký kiểm toán hệ thống</td><td>Thủ thư / Admin</td></tr>
             </tbody>
           </table>
-        </div>
-        <div class="box" style="padding:10px 14px;font-size:12.5px;">
-          <strong>NFR:</strong> Giao dịch nguyên tử (<code>IUnitOfWork</code> / <code>BEGIN IMMEDIATE</code>); mã phiếu tuần tự <code>PM-YYYY-NNNN</code>; tách <code>domain/</code> và <code>services/</code> khỏi SQLite (kiểm chứng bằng <code>architecture.test.ts</code>).
-        </div>
-      </section>
-
-      <!-- SLIDE 5: PHAN 2 - USE CASE DIAGRAM SVG (CHUẨN UC-00..UC-12) -->
-      <section class="slide">
-        <div class="slide-header">
-          <div><div class="slide-tag">Phần 2 · Use Case Diagram (Chương 5)</div><h2>Sơ đồ 13 Use Case Tổng quát Hệ thống QLThuVien</h2></div>
-          <div class="slide-num">5 / 15</div>
-        </div>
-        <div class="box" style="flex:1;display:flex;align-items:center;justify-content:center;padding:6px 10px;">
-          <svg viewBox="0 0 1100 520" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <marker id="ucArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-              </marker>
-            </defs>
-            <rect x="200" y="14" width="700" height="492" rx="16" fill="#fcfbf8" stroke="#132238" stroke-width="2.5"/>
-            <text x="550" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="#132238">HỆ THỐNG QUẢN LÝ THƯ VIỆN (QLThuVien)</text>
-
-            <!-- Actor Reader -->
-            <g transform="translate(82,215)">
-              <circle cx="0" cy="-22" r="14" fill="none" stroke="#132238" stroke-width="2.5"/>
-              <line x1="0" y1="-8" x2="0" y2="30" stroke="#132238" stroke-width="2.5"/>
-              <line x1="-20" y1="6" x2="20" y2="6" stroke="#132238" stroke-width="2.5"/>
-              <line x1="0" y1="30" x2="-16" y2="56" stroke="#132238" stroke-width="2.5"/>
-              <line x1="0" y1="30" x2="16" y2="56" stroke="#132238" stroke-width="2.5"/>
-              <text x="0" y="78" text-anchor="middle" font-size="13.5" font-weight="700" fill="#132238">Bạn đọc</text>
-            </g>
-
-            <!-- Actor Librarian -->
-            <g transform="translate(1012,145)">
-              <circle cx="0" cy="-22" r="14" fill="none" stroke="#132238" stroke-width="2.5"/>
-              <line x1="0" y1="-8" x2="0" y2="30" stroke="#132238" stroke-width="2.5"/>
-              <line x1="-20" y1="6" x2="20" y2="6" stroke="#132238" stroke-width="2.5"/>
-              <line x1="0" y1="30" x2="-16" y2="56" stroke="#132238" stroke-width="2.5"/>
-              <line x1="0" y1="30" x2="16" y2="56" stroke="#132238" stroke-width="2.5"/>
-              <text x="0" y="78" text-anchor="middle" font-size="13.5" font-weight="700" fill="#132238">Thủ thư</text>
-            </g>
-
-            <!-- Actor Admin -->
-            <g transform="translate(1012,395)">
-              <circle cx="0" cy="-22" r="14" fill="none" stroke="#c25934" stroke-width="2.5"/>
-              <line x1="0" y1="-8" x2="0" y2="30" stroke="#c25934" stroke-width="2.5"/>
-              <line x1="-20" y1="6" x2="20" y2="6" stroke="#c25934" stroke-width="2.5"/>
-              <line x1="0" y1="30" x2="-16" y2="56" stroke="#c25934" stroke-width="2.5"/>
-              <line x1="0" y1="30" x2="16" y2="56" stroke="#c25934" stroke-width="2.5"/>
-              <text x="0" y="78" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c25934">Quản trị viên</text>
-            </g>
-            <!-- Generalization Admin -> Librarian -->
-            <line x1="1012" y1="354" x2="1012" y2="240" stroke="#c25934" stroke-width="2"/>
-            <polygon points="1012,230 1004,244 1020,244" fill="#f7f5f0" stroke="#c25934" stroke-width="2"/>
-
-            <!-- Left Column cx=330 (UC-00..UC-04) -->
-            <g font-size="11.5" font-weight="600" fill="#132238" text-anchor="middle">
-              <ellipse cx="330" cy="74" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="330" y="78">UC-00: Đăng nhập</text>
-
-              <ellipse cx="330" cy="154" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="330" y="158">UC-01: Tra cứu &amp; Xem bản sao</text>
-
-              <ellipse cx="330" cy="236" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="330" y="240">UC-02: Đặt trước sách</text>
-
-              <ellipse cx="330" cy="318" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="330" y="322">UC-03: Gia hạn trực tuyến</text>
-
-              <ellipse cx="330" cy="400" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="330" y="404">UC-04: Xem phiếu &amp; Phí phạt</text>
-
-              <!-- Middle Column cx=545 (UC-11, UC-12) -->
-              <ellipse cx="545" cy="130" rx="88" ry="22" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
-              <text x="545" y="134" font-size="11">UC-11: Kiểm tra ĐK mượn</text>
-
-              <ellipse cx="545" cy="215" rx="88" ry="22" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
-              <text x="545" y="219" font-size="11">UC-12: Tính phí phạt</text>
-
-              <!-- Right Column cx=755 (UC-05..UC-10) -->
-              <ellipse cx="755" cy="80" rx="108" ry="22" fill="#fff" stroke="#c25934" stroke-width="1.8"/>
-              <text x="755" y="84">UC-05: Lập phiếu mượn</text>
-
-              <ellipse cx="755" cy="166" rx="108" ry="22" fill="#fff" stroke="#c25934" stroke-width="1.8"/>
-              <text x="755" y="170">UC-06: Trả sách</text>
-
-              <ellipse cx="755" cy="252" rx="108" ry="22" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-              <text x="755" y="256">UC-07: Thu / Miễn phí phạt</text>
-
-              <ellipse cx="755" cy="332" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="755" y="336">UC-08: Quản lý sách &amp; bản sao</text>
-
-              <ellipse cx="755" cy="404" rx="108" ry="22" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <text x="755" y="408">UC-09: Dashboard thống kê</text>
-
-              <ellipse cx="755" cy="472" rx="108" ry="20" fill="#fee2e2" stroke="#c25934" stroke-width="1.8"/>
-              <text x="755" y="476">UC-10: Quản lý &amp; Khóa TK</text>
-            </g>
-
-            <!-- Reader associations -->
-            <g stroke="#475569" stroke-width="1.4">
-              <line x1="106" y1="215" x2="222" y2="74"/>
-              <line x1="106" y1="222" x2="222" y2="154"/>
-              <line x1="106" y1="230" x2="222" y2="236"/>
-              <line x1="106" y1="238" x2="222" y2="318"/>
-              <line x1="106" y1="246" x2="222" y2="400"/>
-
-              <!-- Librarian associations -->
-              <line x1="988" y1="138" x2="438" y2="74"/>
-              <line x1="988" y1="142" x2="438" y2="154"/>
-              <line x1="988" y1="154" x2="438" y2="318"/>
-              <line x1="988" y1="134" x2="863" y2="80"/>
-              <line x1="988" y1="146" x2="863" y2="166"/>
-              <line x1="988" y1="158" x2="863" y2="252"/>
-              <line x1="988" y1="170" x2="863" y2="332"/>
-              <line x1="988" y1="182" x2="863" y2="404"/>
-
-              <!-- Admin association -->
-              <line x1="988" y1="412" x2="863" y2="472" stroke="#c25934" stroke-width="1.8"/>
-            </g>
-
-            <!-- ONLY 3 dashed relationships -->
-            <line x1="654" y1="90" x2="625" y2="118" stroke="#c25934" stroke-dasharray="5,4" stroke-width="1.6" marker-end="url(#ucArr)"/>
-            <text x="618" y="96" font-size="10.5" font-weight="700" fill="#c25934">&lt;&lt;include&gt;&gt;</text>
-
-            <line x1="654" y1="176" x2="625" y2="205" stroke="#c25934" stroke-dasharray="5,4" stroke-width="1.6" marker-end="url(#ucArr)"/>
-            <text x="618" y="182" font-size="10.5" font-weight="700" fill="#c25934">&lt;&lt;include&gt;&gt;</text>
-
-            <line x1="755" y1="230" x2="755" y2="189" stroke="#15803d" stroke-dasharray="5,4" stroke-width="1.6" marker-end="url(#ucArr)"/>
-            <text x="802" y="213" font-size="10.5" font-weight="700" fill="#15803d">&lt;&lt;extend&gt;&gt;</text>
-          </svg>
-        </div>
-      </section>
-
-      <!-- SLIDE 6: PHAN 2 - DAC TA USE CASE -->
-      <section class="slide">
-        <div class="slide-header">
-          <div><div class="slide-tag">Phần 2 · Đặc tả Use Case (Mẫu Bảng 5.1)</div><h2>Đặc tả Trọng tâm: UC-05 · UC-06 · UC-03 · UC-02</h2></div>
-          <div class="slide-num">6 / 15</div>
-        </div>
-        <div class="grid-2" style="flex:1;">
-          <div class="box">
-            <h3>UC-05: Lập phiếu mượn sách (include UC-11)</h3>
-            <ul>
-              <li><strong>Tiền điều kiện:</strong> Thủ thư đã đăng nhập (<code>UC-00</code>).</li>
-              <li><strong>Luồng chính:</strong> Mở transaction → chạy <code>UC-11</code> (thẻ <code>ACTIVE</code>, mượn &lt; 5, không quá hạn/nợ phạt, bản sao hợp lệ) → sinh mã <code>PM-YYYY-NNNN</code> (hạn +14 ngày) → đổi copy sang <code>BORROWED</code>.</li>
-              <li><strong>Ngoại lệ:</strong> Nếu khớp phiếu <code>READY</code> thì đánh dấu <code>FULFILLED</code>.</li>
-            </ul>
-            <h3 style="margin-top:12px;">UC-06: Trả sách (include UC-12, extend UC-07)</h3>
-            <ul>
-              <li><strong>Luồng chính:</strong> Gọi <code>UC-12</code> tịnh tiến ngày lễ/CN và tính phạt → trong <strong>1 transaction</strong> đóng phiếu (<code>RETURNED</code>), tạo <code>fines</code> nếu &gt; 0, gọi <code>releaseOrPromoteCopy()</code>.</li>
-              <li><strong>Mất sách:</strong> Cộng 150.000đ và đặt <code>copy.status = LOST</code>.</li>
-            </ul>
-          </div>
-          <div class="box">
-            <h3>UC-03: Gia hạn phiếu mượn trực tuyến</h3>
-            <ul>
-              <li><strong>Tác nhân:</strong> Bạn đọc (phiếu của mình) hoặc Thủ thư (gia hạn hộ).</li>
-              <li><strong>Luồng chính:</strong> Kiểm tra <code>ACTIVE</code>, <code>today &lt;= due_date</code>, <code>renew_count &lt; 2</code>, không có người đặt trước → cộng +7 ngày.</li>
-              <li><strong>Ngoại lệ:</strong> Trả HTTP 403 nếu Bạn đọc gia hạn hộ người khác.</li>
-            </ul>
-            <h3 style="margin-top:12px;">UC-02: Đặt trước sách &amp; Điều phối Hàng đợi</h3>
-            <ul>
-              <li><strong>Hiệu lực:</strong> <code>PENDING</code> có hạn 30 ngày; khi có sách trả về chuyển sang <code>READY</code> (gắn <code>held_copy_id</code>, giữ chỗ 3 ngày).</li>
-              <li><strong>Hết hạn / Hủy <code>READY</code>:</strong> Tự chuyển <code>EXPIRED</code> và nhường bản sao ngay cho người <code>PENDING</code> kế tiếp.</li>
-            </ul>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card-navy-head" style="border-color:var(--border);">
+              <div class="card-head-bar deep">Yêu cầu phi chức năng (NFR-01..04)</div>
+              <div class="card-pad">
+                <ul>
+                  <li><strong>Bảo mật (NFR-01):</strong> Băm mật khẩu <code>bcryptjs</code>, JWT Bearer và RBAC 2 lớp.</li>
+                  <li><strong>Toàn vẹn (NFR-02):</strong> Khóa ngoại SQLite + giao dịch nguyên tử <code>UnitOfWork</code>.</li>
+                  <li><strong>Bảo trì (NFR-03):</strong> Kiến trúc 4 tầng Parnas, 0% SQLite ở Domain/Services.</li>
+                  <li><strong>Kiểm thử (NFR-04):</strong> Logic thuần tách riêng, kiểm chứng tự động qua CI.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card-paper" style="border-color:var(--navy);">
+              <h3>Ma trận truy xuất (RTM)</h3>
+              <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--walnut);margin:2px 0 6px;">100% (11 / 11 yêu cầu)</div>
+              <p style="font-size:12.2px;margin:0;line-height:1.45;">Liên kết khép kín từ SRS (FR-01..11) → Use Case (UC-00..12) → Module mã nguồn → Ca kiểm thử đạt.</p>
+            </div>
           </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>5 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 7: PHAN 3 - ACTIVITY DIAGRAM SWIMLANE TRA SACH -->
-      <section class="slide">
+      <!-- SLIDE 6: USE CASE DIAGRAM -->
+      <section class="slide" data-slide="6">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 3 · Activity Diagram (Swimlane)</div><h2>Sơ đồ Hoạt động: Trả sách, Tính phạt &amp; Giữ chỗ (UC-06 &amp; UC-12)</h2></div>
-          <div class="slide-num">7 / 15</div>
+          <div><div class="slide-tag">Phần 2 · Use Case Diagram</div><h2>Sơ đồ Use Case Tổng quát (3 Tác nhân · 13 Use Case)</h2></div>
         </div>
-        <div class="box" style="flex:1;display:flex;align-items:center;justify-content:center;padding:8px 10px;">
-          <svg viewBox="0 0 1100 455" xmlns="http://www.w3.org/2000/svg">
-            <rect x="20" y="15" width="320" height="425" fill="#fcfbf8" stroke="#1e3a5f" stroke-width="1.8"/>
-            <rect x="340" y="15" width="440" height="425" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.8"/>
-            <rect x="780" y="15" width="300" height="425" fill="#fcfbf8" stroke="#1e3a5f" stroke-width="1.8"/>
+        <div class="slide-body" style="display:grid;grid-template-columns:2.2fr 1fr;gap:18px;align-items:stretch;">
+          <div style="display:flex;align-items:center;justify-content:center;"><svg style="width:100%;height:auto;max-height:495px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
+  <defs>
+    <marker id="arrowNavy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F" />
+    </marker>
+    <marker id="arrowWalnut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C5C32" />
+    </marker>
+    <marker id="inheritArrow" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M 1 1 L 13 7 L 1 13 z" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+    </marker>
+  </defs>
 
-            <rect x="20" y="15" width="320" height="34" fill="#132238"/>
-            <rect x="340" y="15" width="440" height="34" fill="#1e3a5f"/>
-            <rect x="780" y="15" width="300" height="34" fill="#c25934"/>
-            <text x="180" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="700">Thủ thư (Librarian)</text>
-            <text x="560" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="700">Hệ thống Nghiệp vụ (1 Transaction)</text>
-            <text x="930" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="700">CSDL SQLite 3NF</text>
+  <rect width="1200" height="760" fill="#FFFFFF" />
 
-            <defs>
-              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#132238"/>
-              </marker>
-            </defs>
+  <!-- System Boundary -->
+  <rect x="210" y="18" width="772" height="668" rx="10" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+  <rect x="210" y="18" width="772" height="44" rx="10" fill="#1E3A5F" />
+  <rect x="210" y="46" width="772" height="16" fill="#1E3A5F" />
+  <text x="596" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">
+    Hệ thống Quản lý Thư viện Web (QLThuVien)
+  </text>
 
-            <circle cx="180" cy="78" r="11" fill="#132238"/>
-            <line x1="180" y1="89" x2="180" y2="112" stroke="#132238" stroke-width="1.8" marker-end="url(#arr)"/>
+  <!-- Reader Association Lines -->
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linejoin="round">
+    <path d="M 126,236 L 222,100 L 470,100" />
+    <line x1="128" y1="248" x2="255" y2="174" />
+    <line x1="130" y1="256" x2="280" y2="248" />
+    <line x1="128" y1="268" x2="265" y2="322" />
+    <line x1="126" y1="278" x2="248" y2="398" />
+  </g>
 
-            <rect x="55" y="114" width="250" height="44" rx="10" fill="#efeae0" stroke="#132238" stroke-width="1.5"/>
-            <text x="180" y="140" text-anchor="middle" font-size="12" font-weight="600">1. Chọn "Trả sách" phiếu ACTIVE</text>
-            <line x1="305" y1="136" x2="395" y2="136" stroke="#132238" stroke-width="1.8" marker-end="url(#arr)"/>
+  <!-- Librarian Association Lines -->
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linejoin="round">
+    <path d="M 1068,312 L 1018,100 L 710,100" />
+    <path d="M 1068,318 L 1008,174 L 565,174" />
+    <path d="M 1068,325 L 912,248" />
+    <path d="M 1068,332 L 998,292 L 600,292 L 555,322" />
+    <path d="M 1068,340 L 902,334" />
+    <path d="M 1068,348 L 908,432" />
+    <path d="M 1068,356 L 918,508" />
+    <path d="M 1068,364 L 918,582" />
+  </g>
 
-            <rect x="397" y="108" width="325" height="54" rx="10" fill="#dbeafe" stroke="#1e3a5f" stroke-width="1.5"/>
-            <text x="560" y="130" text-anchor="middle" font-size="11.8" font-weight="700">2. UC-12: Tịnh tiến due_date (Lễ/CN)</text>
-            <text x="560" y="148" text-anchor="middle" font-size="11.2">Tính daysLate &amp; phạt lũy tiến 5k/10k/15k</text>
+  <!-- Admin -> UC-10 -->
+  <line x1="1068" y1="628" x2="932" y2="646" stroke="#7C5C32" stroke-width="2" />
 
-            <line x1="397" y1="150" x2="305" y2="210" stroke="#132238" stroke-width="1.8" marker-end="url(#arr)"/>
-            <rect x="55" y="194" width="250" height="50" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
-            <text x="180" y="216" text-anchor="middle" font-size="11.8" font-weight="700">3. Xem Modal phí phạt dự kiến</text>
-            <text x="180" y="234" text-anchor="middle" font-size="11.2">Chọn condition hoặc Mất sách (lost=true)</text>
+  <!-- Generalization: Admin inherits from Librarian -->
+  <line x1="1100" y1="566" x2="1100" y2="432" stroke="#1E3A5F" stroke-width="2" marker-end="url(#inheritArrow)" />
+  <text x="1114" y="505" font-size="12.5" font-style="italic" font-weight="600" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Kế thừa</text>
 
-            <line x1="305" y1="220" x2="405" y2="220" stroke="#132238" stroke-width="1.8" marker-end="url(#arr)"/>
-            <rect x="407" y="196" width="306" height="48" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-            <text x="560" y="217" text-anchor="middle" font-size="11.8" font-weight="700">4. Mở 1 Transaction (IUnitOfWork)</text>
-            <text x="560" y="234" text-anchor="middle" font-size="11.2">Đóng phiếu (RETURNED) + INSERT fines</text>
+  <!-- Include & Extend relationships -->
+  <!-- UC-05 include UC-11 -->
+  <path d="M 656,265 L 442,471" stroke="#1E3A5F" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowNavy)" />
+  
+  <rect x="509.1" y="355" width="89.8" height="20" rx="4" fill="#FFFFFF" />
+  <text x="554" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">«include»</text>
 
-            <line x1="713" y1="210" x2="805" y2="145" stroke="#132238" stroke-width="1.6" marker-end="url(#arr)"/>
-            <rect x="807" y="112" width="250" height="54" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
-            <text x="932" y="135" text-anchor="middle" font-size="11.5" font-weight="700">Nếu lost=true: phạt +150.000đ</text>
-            <text x="932" y="153" text-anchor="middle" font-size="11.2">UPDATE book_copies status = LOST</text>
+  <!-- UC-06 include UC-12 -->
+  <path d="M 676,353 L 456,565" stroke="#1E3A5F" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowNavy)" />
+  
+  <rect x="533.1" y="445" width="89.8" height="20" rx="4" fill="#FFFFFF" />
+  <text x="578" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">«include»</text>
 
-            <line x1="560" y1="244" x2="560" y2="276" stroke="#132238" stroke-width="1.8" marker-end="url(#arr)"/>
-            <polygon points="560,278 655,314 560,350 465,314" fill="#fff" stroke="#132238" stroke-width="1.8"/>
-            <text x="560" y="311" text-anchor="middle" font-size="11" font-weight="700">Không mất &amp; có</text>
-            <text x="560" y="325" text-anchor="middle" font-size="11" font-weight="700">PENDING?</text>
+  <!-- UC-07 extend UC-06 -->
+  <line x1="770" y1="406" x2="770" y2="363" stroke="#7C5C32" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrowWalnut)" />
+  
+  <rect x="743.8" y="373" width="196.39999999999998" height="20" rx="4" fill="#FFFFFF" />
+  <text x="842" y="387" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">«extend» (Khi có phạt)</text>
 
-            <line x1="655" y1="314" x2="805" y2="282" stroke="#132238" stroke-width="1.6" marker-end="url(#arr)"/>
-            <text x="725" y="288" font-size="11" font-weight="700" fill="#15803d">Có</text>
-            <rect x="807" y="250" width="250" height="58" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
-            <text x="932" y="274" text-anchor="middle" font-size="11.5" font-weight="700">copy = RESERVED</text>
-            <text x="932" y="292" text-anchor="middle" font-size="11">READY + held_copy_id (+3 ngày)</text>
+  <!-- Use Case Ellipses -->
+  
+  <g>
+    <ellipse cx="590" cy="100" rx="120" ry="25" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+    <text x="590" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-00: Đăng nhập</text>
+  </g>
+  <g>
+    <ellipse cx="410" cy="174" rx="155" ry="26" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+    <text x="410" y="179" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-01: Tra cứu sách &amp; Xem bản sao</text>
+  </g>
+  <g>
+    <ellipse cx="410" cy="248" rx="130" ry="25" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+    <text x="410" y="253" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-02: Đặt trước sách</text>
+  </g>
+  <g>
+    <ellipse cx="410" cy="322" rx="145" ry="26" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+    <text x="410" y="327" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-03: Gia hạn phiếu mượn</text>
+  </g>
+  <g>
+    <ellipse cx="410" cy="398" rx="162" ry="28" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+    <text x="410" y="394" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-04: Xem phiếu mượn &amp;</text>
+           <text x="410" y="411" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Phí phạt cá nhân</text>
+  </g>
+  <g>
+    <ellipse cx="410" cy="500" rx="152" ry="28" fill="#F6F5F1" stroke="#1E3A5F" stroke-width="1.8" />
+    <text x="410" y="505" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-11: Kiểm tra điều kiện mượn</text>
+  </g>
+  <g>
+    <ellipse cx="410" cy="592" rx="152" ry="28" fill="#F6F5F1" stroke="#1E3A5F" stroke-width="1.8" />
+    <text x="410" y="597" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-12: Tính phí phạt quá hạn</text>
+  </g>
+  <g>
+    <ellipse cx="770" cy="248" rx="142" ry="26" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+    <text x="770" y="253" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-05: Lập phiếu mượn sách</text>
+  </g>
+  <g>
+    <ellipse cx="770" cy="334" rx="132" ry="26" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+    <text x="770" y="339" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-06: Trả sách</text>
+  </g>
+  <g>
+    <ellipse cx="770" cy="432" rx="138" ry="26" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+    <text x="770" y="437" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-07: Thu / Miễn phí phạt</text>
+  </g>
+  <g>
+    <ellipse cx="770" cy="508" rx="148" ry="27" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+    <text x="770" y="513" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-08: Quản lý đầu sách &amp; Bản sao</text>
+  </g>
+  <g>
+    <ellipse cx="770" cy="582" rx="148" ry="27" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+    <text x="770" y="587" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-09: Xem Dashboard thống kê</text>
+  </g>
+  <g>
+    <ellipse cx="770" cy="646" rx="162" ry="26" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+    <text x="770" y="651" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-10: Quản lý &amp; Khóa/Mở tài khoản</text>
+  </g>
 
-            <line x1="560" y1="350" x2="805" y2="375" stroke="#132238" stroke-width="1.6" marker-end="url(#arr)"/>
-            <text x="670" y="378" font-size="11" font-weight="700" fill="#5b6472">Không</text>
-            <rect x="807" y="346" width="250" height="48" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-            <text x="932" y="374" text-anchor="middle" font-size="11.5" font-weight="700">copy = AVAILABLE &amp; audit_logs</text>
+  <!-- Actors -->
+  
+  <g stroke="#1E3A5F" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="92" cy="226" r="14" fill="#FFFFFF" />
+    <line x1="92" y1="240" x2="92" y2="274" />
+    <line x1="72" y1="254" x2="112" y2="254" />
+    <line x1="92" y1="274" x2="77" y2="300" />
+    <line x1="92" y1="274" x2="107" y2="300" />
+  </g>
+  <text x="92" y="322" text-anchor="middle" font-size="15" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Bạn đọc</text>
+  
+  <g stroke="#1E3A5F" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="1100" cy="310" r="14" fill="#FFFFFF" />
+    <line x1="1100" y1="324" x2="1100" y2="358" />
+    <line x1="1080" y1="338" x2="1120" y2="338" />
+    <line x1="1100" y1="358" x2="1085" y2="384" />
+    <line x1="1100" y1="358" x2="1115" y2="384" />
+  </g>
+  <text x="1100" y="406" text-anchor="middle" font-size="15" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Thủ thư</text>
+  
+  <g stroke="#1E3A5F" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="1100" cy="588" r="14" fill="#FFFFFF" />
+    <line x1="1100" y1="602" x2="1100" y2="636" />
+    <line x1="1080" y1="616" x2="1120" y2="616" />
+    <line x1="1100" y1="636" x2="1085" y2="662" />
+    <line x1="1100" y1="636" x2="1115" y2="662" />
+  </g>
+  <text x="1100" y="684" text-anchor="middle" font-size="15" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Quản trị viên</text>
 
-            <circle cx="932" cy="420" r="10" fill="none" stroke="#132238" stroke-width="2.2"/>
-            <circle cx="932" cy="420" r="5" fill="#132238"/>
-          </svg>
-        </div>
-      </section>
+  <!-- Legend Strip -->
+  <rect x="44" y="700" width="1112" height="44" rx="8" fill="#F6F5F1" stroke="#D8D4CC" stroke-width="1.2" />
+  <text x="68" y="727" font-size="13" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Chú thích:</text>
 
-      <!-- SLIDE 8: PHAN 3 - ACTIVITY SWIMLANE MUON & GIA HAN (SVG) -->
-      <section class="slide">
-        <div class="slide-header">
-          <div><div class="slide-tag">Phần 3 · Activity Diagram (Swimlane)</div><h2>Sơ đồ Swimlane: Mượn sách (UC-05) &amp; Gia hạn Trực tuyến (UC-03)</h2></div>
-          <div class="slide-num">8 / 15</div>
-        </div>
-        <div class="grid-2">
-          <!-- Panel 1: Mượn sách -->
-          <div class="box" style="padding:10px;">
-            <h3 style="margin-bottom:6px;font-size:14.5px;">Luồng Mượn sách (UC-05 &amp; UC-11)</h3>
-            <svg viewBox="0 0 540 430" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#132238"/>
-                </marker>
-              </defs>
-              <rect x="8" y="8" width="188" height="414" fill="#fcfbf8" stroke="#1e3a5f" stroke-width="1.5"/>
-              <rect x="196" y="8" width="336" height="414" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5"/>
-              <rect x="8" y="8" width="188" height="28" fill="#132238"/>
-              <rect x="196" y="8" width="336" height="28" fill="#1e3a5f"/>
-              <text x="102" y="26" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Thủ thư</text>
-              <text x="364" y="26" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Hệ thống QLThuVien (Transaction)</text>
+  <line x1="168" y1="722" x2="232" y2="722" stroke="#111827" stroke-width="1.8" />
+  <text x="244" y="727" font-size="13" font-weight="600" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Tương tác (Association)</text>
 
-              <circle cx="102" cy="58" r="9" fill="#132238"/>
-              <line x1="102" y1="67" x2="102" y2="88" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="20" y="90" width="164" height="42" rx="8" fill="#efeae0" stroke="#132238"/>
-              <text x="102" y="108" text-anchor="middle" font-size="11" font-weight="600">Chọn bạn đọc &amp;</text>
-              <text x="102" y="123" text-anchor="middle" font-size="11" font-weight="600">mã vạch bản sao</text>
+  <line x1="436" y1="722" x2="500" y2="722" stroke="#1E3A5F" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrowNavy)" />
+  <text x="512" y="727" font-size="13" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">«include» (Bắt buộc thực hiện)</text>
 
-              <line x1="184" y1="111" x2="232" y2="111" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="234" y="88" width="260" height="44" rx="8" fill="#dbeafe" stroke="#1e3a5f"/>
-              <text x="364" y="107" text-anchor="middle" font-size="11" font-weight="700">UC-11: Kiểm tra ĐK mượn</text>
-              <text x="364" y="122" text-anchor="middle" font-size="10.5">ACTIVE, &lt;5 cuốn, 0 phạt, 0 quá hạn</text>
-
-              <line x1="364" y1="132" x2="364" y2="154" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <polygon points="364,156 446,188 364,220 282,188" fill="#fff" stroke="#132238" stroke-width="1.5"/>
-              <text x="364" y="186" text-anchor="middle" font-size="10.5" font-weight="700">Đủ ĐK &amp; bản sao</text>
-              <text x="364" y="199" text-anchor="middle" font-size="10.5" font-weight="700">hợp lệ?</text>
-
-              <line x1="446" y1="188" x2="472" y2="188" stroke="#b91c1c" stroke-width="1.5"/>
-              <line x1="472" y1="188" x2="472" y2="236" stroke="#b91c1c" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="415" y="238" width="106" height="36" rx="8" fill="#fee2e2" stroke="#b91c1c"/>
-              <text x="468" y="260" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">HTTP 400</text>
-
-              <line x1="364" y1="220" x2="364" y2="250" stroke="#15803d" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <text x="374" y="238" font-size="10.5" font-weight="700" fill="#15803d">Có</text>
-
-              <rect x="218" y="252" width="186" height="58" rx="8" fill="#dcfce7" stroke="#15803d"/>
-              <text x="311" y="272" text-anchor="middle" font-size="10.8" font-weight="700">Sinh mã PM-YYYY-NNNN</text>
-              <text x="311" y="288" text-anchor="middle" font-size="10.2">Tạo loan (+14d), copy=BORROWED</text>
-              <text x="311" y="302" text-anchor="middle" font-size="10.2">Khớp READY → FULFILLED</text>
-
-              <line x1="218" y1="281" x2="102" y2="281" stroke="#132238" stroke-width="1.5"/>
-              <line x1="102" y1="281" x2="102" y2="332" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="20" y="334" width="164" height="40" rx="8" fill="#efeae0" stroke="#132238"/>
-              <text x="102" y="358" text-anchor="middle" font-size="11" font-weight="600">Giao sách &amp; hẹn trả</text>
-
-              <circle cx="102" cy="398" r="9" fill="none" stroke="#132238" stroke-width="2"/>
-              <circle cx="102" cy="398" r="4.5" fill="#132238"/>
-              <circle cx="468" cy="300" r="8" fill="none" stroke="#b91c1c" stroke-width="2"/>
-              <circle cx="468" cy="300" r="4" fill="#b91c1c"/>
-            </svg>
-          </div>
-
-          <!-- Panel 2: Gia hạn -->
-          <div class="box" style="padding:10px;">
-            <h3 style="margin-bottom:6px;font-size:14.5px;">Luồng Gia hạn Trực tuyến (UC-03)</h3>
-            <svg viewBox="0 0 540 430" xmlns="http://www.w3.org/2000/svg">
-              <rect x="8" y="8" width="180" height="414" fill="#fcfbf8" stroke="#1e3a5f" stroke-width="1.5"/>
-              <rect x="188" y="8" width="344" height="414" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5"/>
-              <rect x="8" y="8" width="180" height="28" fill="#132238"/>
-              <rect x="188" y="8" width="344" height="28" fill="#c25934"/>
-              <text x="98" y="26" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Bạn đọc / Thủ thư</text>
-              <text x="360" y="26" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Hệ thống QLThuVien (Transaction)</text>
-
-              <circle cx="98" cy="58" r="9" fill="#132238"/>
-              <line x1="98" y1="67" x2="98" y2="88" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="18" y="90" width="160" height="40" rx="8" fill="#efeae0" stroke="#132238"/>
-              <text x="98" y="114" text-anchor="middle" font-size="11" font-weight="600">Bấm "Gia hạn" phiếu</text>
-
-              <line x1="178" y1="110" x2="230" y2="110" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <polygon points="330,78 426,110 330,142 234,110" fill="#fff" stroke="#132238" stroke-width="1.5"/>
-              <text x="330" y="108" text-anchor="middle" font-size="10.5" font-weight="700">Đúng chủ phiếu</text>
-              <text x="330" y="121" text-anchor="middle" font-size="10.5" font-weight="700">hoặc Staff?</text>
-
-              <line x1="426" y1="110" x2="478" y2="110" stroke="#b91c1c" stroke-width="1.5"/>
-              <line x1="478" y1="110" x2="478" y2="148" stroke="#b91c1c" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="434" y="150" width="88" height="32" rx="8" fill="#fee2e2" stroke="#b91c1c"/>
-              <text x="478" y="170" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">HTTP 403</text>
-
-              <line x1="330" y1="142" x2="330" y2="174" stroke="#15803d" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <polygon points="330,176 428,214 330,252 232,214" fill="#fff" stroke="#132238" stroke-width="1.5"/>
-              <text x="330" y="206" text-anchor="middle" font-size="10" font-weight="700">ACTIVE, chưa quá hạn,</text>
-              <text x="330" y="220" text-anchor="middle" font-size="10" font-weight="700">lần &lt; 2, 0 đặt trước?</text>
-
-              <line x1="428" y1="214" x2="478" y2="214" stroke="#b91c1c" stroke-width="1.5"/>
-              <line x1="478" y1="214" x2="478" y2="246" stroke="#b91c1c" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="434" y="248" width="88" height="32" rx="8" fill="#fee2e2" stroke="#b91c1c"/>
-              <text x="478" y="268" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">HTTP 400</text>
-
-              <line x1="330" y1="252" x2="330" y2="286" stroke="#15803d" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="218" y="288" width="224" height="48" rx="8" fill="#dcfce7" stroke="#15803d"/>
-              <text x="330" y="308" text-anchor="middle" font-size="11" font-weight="700">due_date += 7 ngày</text>
-              <text x="330" y="324" text-anchor="middle" font-size="10.5">renew_count += 1 &amp; audit_logs</text>
-
-              <line x1="218" y1="312" x2="98" y2="312" stroke="#132238" stroke-width="1.5"/>
-              <line x1="98" y1="312" x2="98" y2="342" stroke="#132238" stroke-width="1.5" marker-end="url(#arr2)"/>
-              <rect x="18" y="344" width="160" height="38" rx="8" fill="#efeae0" stroke="#132238"/>
-              <text x="98" y="367" text-anchor="middle" font-size="11" font-weight="600">Nhận hạn trả mới</text>
-
-              <circle cx="98" cy="402" r="9" fill="none" stroke="#132238" stroke-width="2"/>
-              <circle cx="98" cy="402" r="4.5" fill="#132238"/>
-            </svg>
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 9: PHAN 4 - KIEN TRUC 4 TANG -->
-      <section class="slide">
-        <div class="slide-header">
-          <div><div class="slide-tag">Phần 4 · Kiến trúc Hệ thống (Chương 6)</div><h2>Kiến trúc 4 tầng &amp; Che giấu Thông tin (Parnas)</h2></div>
-          <div class="slide-num">9 / 15</div>
-        </div>
-        <div class="grid-2">
-          <div class="box" style="display:flex;align-items:center;justify-content:center;">
-            <svg viewBox="0 0 500 380" xmlns="http://www.w3.org/2000/svg">
-              <rect x="30" y="18" width="440" height="64" rx="10" fill="#132238"/>
-              <text x="250" y="46" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1. Presentation Layer (React SPA)</text>
-              <text x="250" y="66" text-anchor="middle" fill="#cbd5e1" font-size="12">src/client/pages/* · HTTP/JSON + JWT</text>
-
-              <line x1="250" y1="82" x2="250" y2="104" stroke="#132238" stroke-width="2"/>
-              <rect x="30" y="106" width="440" height="64" rx="10" fill="#1e3a5f"/>
-              <text x="250" y="134" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">2. API Routes &amp; RBAC (Express + Zod)</text>
-              <text x="250" y="154" text-anchor="middle" fill="#cbd5e1" font-size="12">src/server/routes/* · Lazy Expiration &amp; Auth</text>
-
-              <line x1="250" y1="170" x2="250" y2="192" stroke="#132238" stroke-width="2"/>
-              <rect x="30" y="194" width="440" height="72" rx="10" fill="#c25934"/>
-              <text x="250" y="222" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">3. Services &amp; Pure Domain (0% SQLite)</text>
-              <text x="250" y="242" text-anchor="middle" fill="#fef3c7" font-size="11.8">dateUtils · codeFormat · fineCalculator · loanPolicy</text>
-
-              <line x1="250" y1="266" x2="250" y2="288" stroke="#132238" stroke-width="2"/>
-              <rect x="30" y="290" width="440" height="72" rx="10" fill="#efeae0" stroke="#132238" stroke-width="2"/>
-              <text x="250" y="318" text-anchor="middle" fill="#132238" font-size="14" font-weight="700">4. Interfaces (IUnitOfWork) → SQLite 3NF</text>
-              <text x="250" y="338" text-anchor="middle" fill="#5b6472" font-size="12">interfaces.ts → repositories/sqlite/*.ts + unitOfWork.ts</text>
-            </svg>
-          </div>
-          <div class="box">
-            <h3>Trả lời câu hỏi thiết kế Chương 5–6</h3>
+  <line x1="762" y1="722" x2="826" y2="722" stroke="#7C5C32" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrowWalnut)" />
+  <text x="838" y="727" font-size="13" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">«extend» (Mở rộng có điều kiện)</text>
+</svg></div>
+          <div class="card-paper">
+            <h3>Điểm nhấn thiết kế UML</h3>
             <ul>
-              <li><strong>Đổi SQLite sang SQL Server phải sửa ở đâu?</strong>
-                <br/>Chỉ viết lại các lớp trong <code>src/server/repositories/</code> theo <code>interfaces.ts</code> (gồm <code>IUnitOfWork</code>). Tầng Domain, Services (đã chuyển <code>dateUtils.ts</code> về <code>domain/</code>), Routes và React UI <strong>không sửa dòng nào</strong>.</li>
-              <li><strong>Minh chứng tự động:</strong> <code>tests/unit/architecture.test.ts</code> quét toàn bộ <code>domain/</code> &amp; <code>services/</code> bảo đảm 0 câu lệnh import SQLite; <code>unitOfWork.test.ts</code> chứng minh rollback giao dịch.</li>
-              <li><strong>High Cohesion – Low Coupling:</strong> Giao dịch đa bảng bọc qua <code>IUnitOfWork</code> (<code>BEGIN IMMEDIATE</code>), tiêm phụ thuộc qua Constructor.</li>
+              <li><strong>Kế thừa vai trò:</strong> Quản trị viên kế thừa toàn bộ quyền Thủ thư và độc quyền quản lý, khóa/mở khóa tài khoản (<code>UC-10</code>).</li>
+              <li><strong>Đăng nhập là tiền điều kiện:</strong> Không nối <code>«include»</code> vào <code>UC-00</code> vì đăng nhập là điều kiện vào hệ thống, không phải bước con nghiệp vụ.</li>
+              <li><strong>Quan hệ «include» bắt buộc:</strong> Lập phiếu mượn (<code>UC-05</code>) luôn kiểm tra điều kiện (<code>UC-11</code>); Trả sách (<code>UC-06</code>) luôn tính phí phạt (<code>UC-12</code>).</li>
+              <li><strong>Quan hệ «extend» có điều kiện:</strong> Thu/miễn phí phạt (<code>UC-07</code>) chỉ mở rộng khi trả sách phát sinh tiền phạt hoặc mất sách.</li>
             </ul>
           </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>6 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 10: PHAN 4 - ERD 8 BANG -->
-      <section class="slide">
+      <!-- SLIDE 7: ĐẶC TẢ 4 USE CASE TRỌNG TÂM -->
+      <section class="slide" data-slide="7">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 4 · Cơ sở dữ liệu (3NF Nghiêm ngặt)</div><h2>Sơ đồ ERD 8 Bảng &amp; Chuẩn hóa 3NF</h2></div>
-          <div class="slide-num">10 / 15</div>
+          <div><div class="slide-tag">Phần 2 · Use Case Diagram</div><h2>Tóm tắt đặc tả 4 Use Case nghiệp vụ trọng tâm</h2></div>
         </div>
-        <div class="box" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px;">
-          <svg viewBox="0 0 1100 345" xmlns="http://www.w3.org/2000/svg">
-            <g font-size="11.5" font-family="Segoe UI, sans-serif">
-              <rect x="20" y="18" width="190" height="86" rx="8" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <rect x="20" y="18" width="190" height="24" rx="6" fill="#1e3a5f"/>
-              <text x="115" y="34" text-anchor="middle" fill="#fff" font-weight="700">categories</text>
-              <text x="30" y="58">PK id, UK code, UK name</text>
-              <text x="30" y="76">description</text>
-
-              <rect x="260" y="14" width="230" height="114" rx="8" fill="#fff" stroke="#1e3a5f" stroke-width="1.8"/>
-              <rect x="260" y="14" width="230" height="24" rx="6" fill="#1e3a5f"/>
-              <text x="375" y="30" text-anchor="middle" fill="#fff" font-weight="700">books (Đầu sách)</text>
-              <text x="270" y="52">PK id, UK isbn, title, author</text>
-              <text x="270" y="70">FK category_id, publish_year</text>
-              <text x="270" y="88">shelf_location, description</text>
-              <text x="270" y="106">cover_color, created_at</text>
-
-              <rect x="545" y="14" width="245" height="106" rx="8" fill="#fff" stroke="#c25934" stroke-width="1.8"/>
-              <rect x="545" y="14" width="245" height="24" rx="6" fill="#c25934"/>
-              <text x="667" y="30" text-anchor="middle" fill="#fff" font-weight="700">book_copies (Bản sao)</text>
-              <text x="555" y="52">PK id, FK book_id, UK barcode</text>
-              <text x="555" y="70">condition (NEW/GOOD/FAIR/DAMAGED)</text>
-              <text x="555" y="88">status (AVAILABLE/BORROWED/RESERVED/LOST)</text>
-
-              <rect x="20" y="185" width="225" height="130" rx="8" fill="#fff" stroke="#132238" stroke-width="1.8"/>
-              <rect x="20" y="185" width="225" height="24" rx="6" fill="#132238"/>
-              <text x="132" y="201" text-anchor="middle" fill="#fff" font-weight="700">users (Bạn đọc / Nhân sự)</text>
-              <text x="30" y="225">PK id, UK member_code, UK email</text>
-              <text x="30" y="243">full_name, password_hash</text>
-              <text x="30" y="261">role (READER/LIBRARIAN/ADMIN)</text>
-              <text x="30" y="279">phone, status (ACTIVE/LOCKED)</text>
-
-              <rect x="335" y="170" width="265" height="145" rx="8" fill="#fff" stroke="#132238" stroke-width="1.8"/>
-              <rect x="335" y="170" width="265" height="24" rx="6" fill="#132238"/>
-              <text x="467" y="186" text-anchor="middle" fill="#fff" font-weight="700">loans (Phiếu mượn)</text>
-              <text x="345" y="210">PK id, UK loan_code (PM-YYYY-NNNN)</text>
-              <text x="345" y="228">FK reader_id, copy_id, librarian_id</text>
-              <text x="345" y="246">borrowed_at, due_date, returned_at</text>
-              <text x="345" y="264">renew_count CHECK(0..2)</text>
-              <text x="345" y="282">status (ACTIVE / RETURNED)</text>
-
-              <rect x="660" y="185" width="210" height="118" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
-              <rect x="660" y="185" width="210" height="24" rx="6" fill="#b91c1c"/>
-              <text x="765" y="201" text-anchor="middle" fill="#fff" font-weight="700">fines (Phí phạt — 3NF)</text>
-              <text x="670" y="225">PK id, FK_UK loan_id</text>
-              <text x="670" y="243">days_late, amount, reason</text>
-              <text x="670" y="261">status (UNPAID/PAID/WAIVED)</text>
-              <text x="670" y="279">created_at, paid_at</text>
-
-              <rect x="845" y="14" width="235" height="114" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-              <rect x="845" y="14" width="235" height="24" rx="6" fill="#1d4ed8"/>
-              <text x="962" y="30" text-anchor="middle" fill="#fff" font-weight="700">reservations (Đặt trước)</text>
-              <text x="855" y="52">PK id, FK reader_id, FK book_id</text>
-              <text x="855" y="70">FK held_copy_id (NULLABLE)</text>
-              <text x="855" y="88">reserved_at, expires_at</text>
-              <text x="855" y="106">status (PENDING/READY/.../EXPIRED)</text>
-
-              <rect x="900" y="188" width="180" height="110" rx="8" fill="#fff" stroke="#475569" stroke-width="1.8"/>
-              <rect x="900" y="188" width="180" height="24" rx="6" fill="#475569"/>
-              <text x="990" y="204" text-anchor="middle" fill="#fff" font-weight="700">audit_logs</text>
-              <text x="910" y="228">PK id, FK actor_id</text>
-              <text x="910" y="246">action, entity_type</text>
-              <text x="910" y="264">entity_id, detail</text>
-
-              <g stroke="#475569" stroke-width="1.5">
-                <line x1="210" y1="60" x2="260" y2="60"/>
-                <line x1="490" y1="60" x2="545" y2="60"/>
-                <line x1="245" y1="245" x2="335" y2="245"/>
-                <line x1="665" y1="120" x2="520" y2="170"/>
-                <line x1="600" y1="245" x2="660" y2="245"/>
-                <line x1="790" y1="60" x2="845" y2="60" stroke-dasharray="4,3"/>
-              </g>
-            </g>
-          </svg>
-          <div style="font-size:12.5px;background:#efeae0;padding:9px 13px;border-radius:8px;">
-            <strong>Chuẩn hóa 3NF nghiêm ngặt:</strong> Bỏ cột suy diễn <code>fines.reader_id</code> (lấy qua <code>loan_id</code>); quá hạn tính động qua <code>status='ACTIVE' AND due_date &lt; today</code>; tách rạch ròi <code>condition</code> (4 mức vật lý) và <code>status</code> (<code>LOST</code> ở cột trạng thái).
+        <div class="slide-body grid-2">
+          <div class="card-navy-head" style="border-color:var(--border);">
+            <div style="background:var(--paper);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-family:var(--serif);font-size:16px;color:var(--navy);">UC-05 · Lập phiếu mượn sách</strong>
+              <span style="font-size:12px;font-weight:700;font-style:italic;color:var(--walnut);">Tác nhân: Thủ thư</span>
+            </div>
+            <div class="card-pad">
+              <ul>
+                <li><strong>Điều kiện mượn:</strong> Thẻ hoạt động, đang mượn dưới 5 cuốn, không quá hạn và không còn nợ phạt.</li>
+                <li><strong>Trạng thái bản sao:</strong> Sẵn sàng trên kệ hoặc đang giữ chỗ đúng cho bạn đọc đó.</li>
+                <li><strong>Kết quả:</strong> Sinh mã tuần tự <code>PM-YYYY-NNNN</code>, hạn mặc định +14 ngày, đổi bản sao sang Đang mượn.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card-navy-head" style="border-color:var(--border);">
+            <div style="background:var(--paper);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-family:var(--serif);font-size:16px;color:var(--navy);">UC-06 · Trả sách &amp; Tính phạt</strong>
+              <span style="font-size:12px;font-weight:700;font-style:italic;color:var(--walnut);">Tác nhân: Thủ thư</span>
+            </div>
+            <div class="card-pad">
+              <ul>
+                <li><strong>Tính phạt tự động:</strong> Tịnh tiến hạn trả qua Chủ nhật &amp; ngày lễ VN; tính bậc 5k/10k/15k (trần 200.000đ).</li>
+                <li><strong>Tình trạng sách:</strong> Cập nhật Mới/Tốt/Cũ/Hư hỏng; nếu báo mất sách cộng bồi thường 150.000đ.</li>
+                <li><strong>Điều phối hàng đợi:</strong> Nếu có người đặt trước, tự động giữ chỗ 3 ngày ngay cho người sớm nhất.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card-navy-head" style="border-color:var(--border);">
+            <div style="background:var(--paper);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-family:var(--serif);font-size:16px;color:var(--navy);">UC-03 · Gia hạn phiếu mượn</strong>
+              <span style="font-size:12px;font-weight:700;font-style:italic;color:var(--walnut);">Tác nhân: Bạn đọc / Thủ thư</span>
+            </div>
+            <div class="card-pad">
+              <ul>
+                <li><strong>Kiểm soát quyền:</strong> Bạn đọc chỉ gia hạn được phiếu của chính mình; Thủ thư hỗ trợ tại quầy.</li>
+                <li><strong>3 điều kiện chặn:</strong> Chặn nếu phiếu đã quá hạn, đã gia hạn đủ 2 lần hoặc có người đặt trước.</li>
+                <li><strong>Kết quả:</strong> Kéo dài hạn trả thêm +7 ngày và tăng số lần gia hạn thêm 1 trong 1 transaction.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card-navy-head" style="border-color:var(--border);">
+            <div style="background:var(--paper);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-family:var(--serif);font-size:16px;color:var(--navy);">UC-02 · Đặt trước sách</strong>
+              <span style="font-size:12px;font-weight:700;font-style:italic;color:var(--walnut);">Tác nhân: Bạn đọc</span>
+            </div>
+            <div class="card-pad">
+              <ul>
+                <li><strong>Điều kiện đặt:</strong> Chỉ đặt khi đầu sách hết bản sẵn sàng; chưa đang mượn/đặt; tối đa 3 lượt.</li>
+                <li><strong>Thời hạn hiệu lực:</strong> Phiếu chờ có hạn 30 ngày; khi có sách trả về giữ chỗ tối đa 3 ngày (READY).</li>
+                <li><strong>Hết hạn / Hủy giữ chỗ:</strong> Tự động chuyển bản sao cho người kế tiếp theo thứ tự đặt trước FIFO.</li>
+              </ul>
+            </div>
           </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>7 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 11: PHAN 5 - BLACK BOX & TDD -->
-      <section class="slide">
+      <!-- SLIDE 8: ACTIVITY MƯỢN SÁCH -->
+      <section class="slide" data-slide="8">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 5 · Kiểm thử Phần mềm (Chương 7)</div><h2>Kiểm thử Hộp đen &amp; Minh chứng TDD trên Git</h2></div>
-          <div class="slide-num">11 / 15</div>
+          <div><div class="slide-tag">Phần 3 · Activity Diagram (Swimlane)</div><h2>Quy trình Mượn sách tại quầy (UC-05 &amp; UC-11)</h2></div>
         </div>
-        <div class="grid-2">
-          <div class="box">
-            <h3>Phân lớp Tương đương &amp; Giá trị Biên (<code>calculateLateFine</code>)</h3>
-            <table>
-              <thead><tr><th>Trường hợp biên</th><th>Đầu vào</th><th>Kỳ vọng</th></tr></thead>
-              <tbody>
-                <tr><td>Trả trước / đúng hạn</td><td><code>≤ 0</code> ngày</td><td><code>0đ</code></td></tr>
-                <tr><td>Biên bậc 1 (5k/ngày)</td><td><code>1</code> ngày / <code>7</code> ngày</td><td><code>5.000đ</code> / <code>35.000đ</code></td></tr>
-                <tr><td>Biên bậc 2 (10k/ngày)</td><td><code>8</code> ngày / <code>14</code> ngày</td><td><code>45.000đ</code> / <code>105.000đ</code></td></tr>
-                <tr><td>Biên bậc 3 (15k/ngày)</td><td><code>15</code> ngày / <code>20</code> ngày</td><td><code>120.000đ</code> / <code>195.000đ</code></td></tr>
-                <tr><td>Biên vượt trần tối đa</td><td><code>21</code> ngày / <code>60</code> ngày</td><td>Chặn <code>200.000đ</code></td></tr>
-                <tr><td>Hạn rơi vào Lễ 02/09 / CN</td><td><code>2026-09-02</code> → <code>03/09</code></td><td>Tịnh tiến → <code>0đ</code></td></tr>
-              </tbody>
-            </table>
+        <div class="slide-body" style="justify-content:space-between;">
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;"><svg style="width:100%;height:auto;max-height:430px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111827" />
+    </marker>
+  </defs>
+  <rect width="1280" height="520" fill="#FFFFFF" />
+
+  <!-- Outer frame & Lanes -->
+  <rect x="16" y="14" width="1248" height="492" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <rect x="16" y="14" width="136" height="492" fill="#1E3A5F" />
+  <rect x="152" y="14" width="1112" height="152" fill="#FFFFFF" />
+  <rect x="152" y="166" width="1112" height="184" fill="#F6F5F1" />
+  <rect x="152" y="350" width="1112" height="156" fill="#FFFFFF" />
+
+  <!-- Lane Dividers -->
+  <line x1="16" y1="166" x2="1264" y2="166" stroke="#D8D4CC" stroke-width="1.6" />
+  <line x1="16" y1="350" x2="1264" y2="350" stroke="#D8D4CC" stroke-width="1.6" />
+  <line x1="152" y1="14" x2="152" y2="506" stroke="#111827" stroke-width="1.6" />
+
+  <!-- Lane Labels -->
+  <text x="84" y="95" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Thủ thư</text>
+  <text x="84" y="252" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Hệ thống</text>
+  <text x="84" y="272" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">QLThuVien</text>
+  <text x="84" y="422" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Cơ sở dữ liệu</text>
+  <text x="84" y="442" text-anchor="middle" font-size="13.5" font-weight="600" fill="#D8D4CC" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">SQLite 3NF</text>
+
+  <!-- Start & Ends -->
+  <circle cx="192" cy="90" r="14" fill="#111827" />
+  <circle cx="806" cy="90" r="15" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+  <circle cx="806" cy="90" r="9" fill="#111827" />
+  <circle cx="1220" cy="90" r="15" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+  <circle cx="1220" cy="90" r="9" fill="#111827" />
+
+  <!-- Lane 1: Librarian nodes -->
+  
+  <rect x="232" y="54" width="184" height="72" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="324" y="86.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Chọn bạn đọc &amp;</text><text x="324" y="103.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">mã vạch bản sao sách</text>
+  
+  <rect x="490" y="54" width="240" height="72" rx="9" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="610" y="86.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Thông báo lý do &amp;</text><text x="610" y="103.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">từ chối lập phiếu</text>
+  
+  <rect x="922" y="54" width="246" height="72" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="1045" y="86.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Giao sách cho bạn đọc &amp;</text><text x="1045" y="103.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">thông báo hạn trả (+14 ngày)</text>
+
+  <!-- Lane 2: System nodes -->
+  
+  <rect x="184" y="210" width="216" height="94" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="292" y="245" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Mở transaction (UoW)</text><text x="292" y="262" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-11: Kiểm tra ĐK mượn</text><text x="292" y="279" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">(ACTIVE, &lt;5 cuốn, 0 nợ/trễ)</text>
+  
+  <polygon points="510,211 592,257 510,303 428,257" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="510" y="253.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đủ điều kiện</text><text x="510" y="269.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">bạn đọc?</text>
+  
+  <polygon points="714,211 808,257 714,303 620,257" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="714" y="253.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Bản sao sẵn sàng</text><text x="714" y="269.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">hoặc giữ đúng người?</text>
+  
+  <rect x="846" y="216" width="200" height="82" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="946" y="245" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Sinh mã tuần tự</text><text x="946" y="262" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">PM-YYYY-NNNN</text><text x="946" y="279" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">&amp; tính hạn trả (+14 ngày)</text>
+  
+  <rect x="1082" y="224" width="152" height="66" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="1158" y="253.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Commit</text><text x="1158" y="270.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">transaction</text>
+
+  <!-- Lane 3: Database nodes -->
+  
+  <rect x="248" y="390" width="236" height="76" rx="9" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+  <text x="366" y="424.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Lưu phiếu mượn (loans) &amp;</text><text x="366" y="441.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">đổi bản sao sang Đang mượn</text>
+  
+  <polygon points="616,384 706,428 616,472 526,428" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="616" y="424.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Khớp phiếu</text><text x="616" y="440.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">đặt trước READY?</text>
+  
+  <rect x="758" y="390" width="246" height="76" rx="9" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+  <text x="881" y="424.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đánh dấu hoàn tất đặt trước</text><text x="881" y="441.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">(nhường bản dư nếu khác)</text>
+  
+  <rect x="1056" y="394" width="178" height="68" rx="9" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+  <text x="1145" y="424.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Ghi nhật ký</text><text x="1145" y="441.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">audit_logs</text>
+
+  <!-- Arrows -->
+  <g stroke="#111827" stroke-width="1.7" fill="none" stroke-linejoin="round" marker-end="url(#arr)">
+    <!-- Start -> Pick -->
+    <line x1="206" y1="90" x2="230" y2="90" />
+    <!-- Pick -> Check -->
+    <path d="M 324,126 L 324,174 L 292,174 L 292,208" />
+    <!-- Check -> D1 -->
+    <line x1="400" y1="257" x2="426" y2="257" />
+    <!-- D1 (Không) -> Reject -->
+    <path d="M 510,211 L 510,174 L 560,174 L 560,128" />
+    <!-- D1 (Có) -> D2 -->
+    <line x1="592" y1="257" x2="618" y2="257" />
+    <!-- D2 (Không) -> Reject -->
+    <path d="M 714,211 L 714,174 L 664,174 L 664,128" />
+    <!-- Reject -> End1 -->
+    <line x1="730" y1="90" x2="789" y2="90" />
+    <!-- D2 (Có) -> Gen code -->
+    <line x1="808" y1="257" x2="844" y2="257" />
+    <!-- Gen code -> DB Save -->
+    <path d="M 946,298 L 946,328 L 366,328 L 366,388" />
+    <!-- DB Save -> D3 -->
+    <line x1="484" y1="428" x2="524" y2="428" />
+    <!-- D3 (Có) -> Fulfill -->
+    <line x1="706" y1="428" x2="756" y2="428" />
+    <!-- Fulfill -> Audit -->
+    <line x1="1004" y1="428" x2="1054" y2="428" />
+    <!-- D3 (Không) -> Audit -->
+    <path d="M 616,472 L 616,492 L 1145,492 L 1145,464" />
+    <!-- Audit -> Commit -->
+    <path d="M 1158,394 L 1158,292" />
+    <!-- Commit -> Hand book -->
+    <path d="M 1158,224 L 1158,180 L 1045,180 L 1045,128" />
+    <!-- Hand book -> End2 -->
+    <line x1="1168" y1="90" x2="1203" y2="90" />
+  </g>
+
+  <!-- Branch Labels with clean white pill backgrounds -->
+  
+  <rect x="506.5" y="163" width="57" height="20" rx="4" fill="#F6F5F1" />
+  <text x="535" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+  
+  <rect x="660.5" y="163" width="57" height="20" rx="4" fill="#F6F5F1" />
+  <text x="689" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+  
+  <rect x="587" y="233" width="36" height="20" rx="4" fill="#F6F5F1" />
+  <text x="605" y="247" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="808" y="233" width="36" height="20" rx="4" fill="#F6F5F1" />
+  <text x="826" y="247" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="713" y="404" width="36" height="20" rx="4" fill="#FFFFFF" />
+  <text x="731" y="418" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="851.5" y="481" width="57" height="20" rx="4" fill="#FFFFFF" />
+  <text x="880" y="495" text-anchor="middle" font-size="12" font-weight="700" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+</svg></div>
+          <div class="insight-bar">
+            <strong>Điểm nổi bật kỹ thuật:</strong> Toàn bộ thao tác sinh mã tuần tự <code>PM-YYYY-NNNN</code>, lưu phiếu mượn,
+            đổi trạng thái bản sao sang <code>BORROWED</code>, khớp đặt trước và ghi <code>audit_logs</code> chạy trong 1 giao dịch nguyên tử (<code>UnitOfWork</code>) — không bao giờ xảy ra lỗi tạo phiếu nhưng sách vẫn còn trên kệ.
           </div>
-          <div class="box">
-            <h3>Lịch sử Git TDD (Red → Green → Refactor)</h3>
-            <ul>
-              <li><span class="pill pill-must">RED</span> <code>8cf9ed4</code>: Viết trước 14 test case + stub → chạy Vitest <strong>12 failed | 2 passed</strong>.</li>
-              <li><span class="pill pill-pass">GREEN</span> <code>b12c001</code>: Cài đặt nghiệp vụ tính phạt lũy tiến &amp; lễ → <strong>14/14 PASS</strong>.</li>
-              <li><span class="pill pill-could">REFACTOR</span> <code>a6ad0e5</code>: Tách <code>FINE_POLICY</code> và <code>adjustDueDateForHolidays()</code> → <strong>14/14 vẫn PASS</strong>.</li>
-            </ul>
-            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;"/>
-            <h3>Bài học AI Oracle (Chương 9)</h3>
-            <p style="font-size:13px;color:var(--muted);margin:0;">
-              Khi seed phiếu quá hạn 5 ngày trước Thứ Sáu <code>2026-12-18</code>, ngày <code>2026-12-13</code> rơi vào Chủ nhật nên bị tịnh tiến thành 4 ngày trễ. Nhóm phát hiện từ Integration Test và hiệu chỉnh logic seed + oracle chính xác theo luật thư viện.
+        </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>8 / 16</strong></div>
+      </section>
+
+      <!-- SLIDE 9: ACTIVITY TRẢ SÁCH -->
+      <section class="slide" data-slide="9">
+        <div class="slide-header">
+          <div><div class="slide-tag">Phần 3 · Activity Diagram (Swimlane)</div><h2>Quy trình Trả sách, Tính phạt &amp; Giữ chỗ đặt trước (UC-06 &amp; UC-12)</h2></div>
+        </div>
+        <div class="slide-body" style="justify-content:space-between;">
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;"><svg style="width:100%;height:auto;max-height:430px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111827" />
+    </marker>
+  </defs>
+  <rect width="1280" height="540" fill="#FFFFFF" />
+
+  <rect x="16" y="14" width="1248" height="512" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <rect x="16" y="14" width="136" height="512" fill="#1E3A5F" />
+  <rect x="152" y="14" width="1112" height="136" fill="#FFFFFF" />
+  <rect x="152" y="150" width="1112" height="156" fill="#F6F5F1" />
+  <rect x="152" y="306" width="1112" height="220" fill="#FFFFFF" />
+
+  <line x1="16" y1="150" x2="1264" y2="150" stroke="#D8D4CC" stroke-width="1.6" />
+  <line x1="16" y1="306" x2="1264" y2="306" stroke="#D8D4CC" stroke-width="1.6" />
+  <line x1="152" y1="14" x2="152" y2="526" stroke="#111827" stroke-width="1.6" />
+
+  <text x="84" y="88" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Thủ thư</text>
+  <text x="84" y="222" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Hệ thống</text>
+  <text x="84" y="242" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">QLThuVien</text>
+  <text x="84" y="408" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Cơ sở dữ liệu</text>
+  <text x="84" y="428" text-anchor="middle" font-size="13.5" font-weight="600" fill="#D8D4CC" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">SQLite 3NF</text>
+
+  <!-- Start & End -->
+  <circle cx="192" cy="82" r="14" fill="#111827" />
+  <circle cx="1220" cy="82" r="15" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+  <circle cx="1220" cy="82" r="9" fill="#111827" />
+
+  <!-- Lane 1: Librarian -->
+  
+  <rect x="232" y="46" width="204" height="72" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="334" y="78.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Chọn "Trả sách" tại</text><text x="334" y="95.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">phiếu đang mượn (ACTIVE)</text>
+  
+  <rect x="512" y="42" width="310" height="80" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="667" y="70" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Xem bảng xem trước phí phạt,</text><text x="667" y="87" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">chọn tình trạng vật lý (hoặc mất sách)</text><text x="667" y="104" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">&amp; bấm Xác nhận trả</text>
+  
+  <rect x="912" y="46" width="256" height="72" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="1040" y="78.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Hoàn tất nhận sách &amp;</text><text x="1040" y="95.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">thông báo phí phạt (nếu có)</text>
+
+  <!-- Lane 2: System -->
+  
+  <rect x="184" y="186" width="224" height="82" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="296" y="223.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Tịnh tiến hạn trả qua</text><text x="296" y="240.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Chủ nhật &amp; ngày lễ VN</text>
+  
+  <rect x="438" y="186" width="232" height="82" rx="9" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="554" y="215" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">UC-12: Tính số ngày trễ &amp;</text><text x="554" y="232" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">phạt lũy tiến 5k/10k/15k</text><text x="554" y="249" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">(trần 200.000đ)</text>
+  
+  <rect x="724" y="186" width="260" height="82" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="854" y="215" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Mở 1 transaction (UnitOfWork)</text><text x="854" y="232" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Xử lý đồng bộ trả sách,</text><text x="854" y="249" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">tạo phạt &amp; điều phối hàng đợi</text>
+  
+  <rect x="1054" y="194" width="174" height="66" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="1141" y="223.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Commit &amp; trả</text><text x="1141" y="240.5" text-anchor="middle" font-size="13" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">kết quả</text>
+
+  <!-- Lane 3: DB -->
+  
+  <rect x="178" y="336" width="224" height="78" rx="9" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+  <text x="290" y="363" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đóng phiếu (RETURNED) &amp;</text><text x="290" y="380" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">tạo fines nếu tổng phạt &gt; 0</text><text x="290" y="397" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">(mất sách cộng 150.000đ)</text>
+  
+  <polygon points="494,333 568,375 494,417 420,375" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="494" y="371.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Báo mất</text><text x="494" y="387.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">sách?</text>
+  
+  <rect x="388" y="448" width="212" height="60" rx="9" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="494" y="474.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đánh dấu bản sao:</text><text x="494" y="491.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">status = LOST</text>
+  
+  <polygon points="698,333 784,375 698,417 612,375" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="698" y="371.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có đặt trước</text><text x="698" y="387.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">PENDING?</text>
+  
+  <rect x="838" y="326" width="226" height="68" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="951" y="356.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Giữ chỗ 3 ngày (READY,</text><text x="951" y="373.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">held_copy_id) &amp; RESERVED</text>
+  
+  <rect x="838" y="422" width="226" height="68" rx="9" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+  <text x="951" y="452.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Trả bản sao về AVAILABLE</text><text x="951" y="469.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">&amp; cập nhật condition</text>
+  
+  <rect x="1106" y="370" width="140" height="74" rx="9" fill="#F6F5F1" stroke="#111827" stroke-width="1.8" />
+  <text x="1176" y="403.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Ghi nhật ký</text><text x="1176" y="420.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">audit_logs</text>
+
+  <!-- Arrows -->
+  <g stroke="#111827" stroke-width="1.7" fill="none" stroke-linejoin="round" marker-end="url(#arr2)">
+    <line x1="206" y1="82" x2="230" y2="82" />
+    <path d="M 334,118 L 334,158 L 296,158 L 296,184" />
+    <line x1="408" y1="227" x2="436" y2="227" />
+    <path d="M 554,186 L 554,154 L 620,154 L 620,124" />
+    <path d="M 744,122 L 744,154 L 840,154 L 840,184" />
+    <path d="M 854,268 L 854,294 L 290,294 L 290,334" />
+    <line x1="402" y1="375" x2="418" y2="375" />
+    <!-- Lost = Có -->
+    <line x1="494" y1="417" x2="494" y2="446" />
+    <!-- Lost = Không -->
+    <line x1="568" y1="375" x2="610" y2="375" />
+    <!-- Pending = Có -->
+    <path d="M 698,333 L 698,318 L 796,318 L 796,360 L 836,360" />
+    <!-- Pending = Không -->
+    <path d="M 698,417 L 698,456 L 836,456" />
+    <!-- Merge to Audit -->
+    <path d="M 1064,360 L 1086,360 L 1086,396 L 1104,396" />
+    <path d="M 1064,456 L 1086,456 L 1086,418 L 1104,418" />
+    <path d="M 600,504 L 1176,504 L 1176,446" />
+    <!-- Audit -> Commit -> Librarian -->
+    <line x1="1176" y1="370" x2="1176" y2="262" />
+    <path d="M 1141,194 L 1141,158 L 1040,158 L 1040,120" />
+    <line x1="1168" y1="82" x2="1203" y2="82" />
+  </g>
+
+  
+  <rect x="476" y="421" width="36" height="20" rx="4" fill="#FFFFFF" />
+  <text x="494" y="435" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="559.5" y="351" width="57" height="20" rx="4" fill="#FFFFFF" />
+  <text x="588" y="365" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+  
+  <rect x="732" y="307" width="36" height="20" rx="4" fill="#FFFFFF" />
+  <text x="750" y="321" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="729.5" y="445" width="57" height="20" rx="4" fill="#FFFFFF" />
+  <text x="758" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+</svg></div>
+          <div class="insight-bar">
+            <strong>Điểm nổi bật kỹ thuật:</strong> Hệ thống xem trước tiền phạt minh bạch (đã tịnh tiến ngày lễ/Chủ nhật) trước khi xác nhận;
+            khi sách trả về không bị mất sẽ ưu tiên giữ chỗ 3 ngày (<code>READY</code> kèm <code>held_copy_id</code>) ngay cho bạn đọc đặt trước sớm nhất trong hàng đợi.
+          </div>
+        </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>9 / 16</strong></div>
+      </section>
+
+      <!-- SLIDE 10: ACTIVITY GIA HẠN & TỰ HẾT HẠN GIỮ CHỖ -->
+      <section class="slide" data-slide="10">
+        <div class="slide-header">
+          <div><div class="slide-tag">Phần 3 · Activity Diagram (Swimlane)</div><h2>Quy trình Gia hạn trực tuyến &amp; Tự động hết hạn giữ chỗ</h2></div>
+        </div>
+        <div class="slide-body" style="justify-content:space-between;">
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;"><svg style="width:100%;height:auto;max-height:430px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520">
+  <defs>
+    <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111827" />
+    </marker>
+  </defs>
+  <rect width="1280" height="520" fill="#FFFFFF" />
+
+  <!-- LEFT PANEL: UC-03 Gia han -->
+  <rect x="16" y="14" width="606" height="492" rx="10" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <rect x="16" y="14" width="606" height="46" rx="10" fill="#1E3A5F" />
+  <rect x="16" y="46" width="606" height="14" fill="#1E3A5F" />
+  <text x="319" y="43" text-anchor="middle" font-size="15.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">
+    1. Quy trình Gia hạn trực tuyến (UC-03)
+  </text>
+
+  <!-- Swimband strip left -->
+  <rect x="16" y="60" width="606" height="96" fill="#F6F5F1" />
+  <rect x="16" y="156" width="606" height="236" fill="#FFFFFF" />
+  <rect x="16" y="392" width="606" height="114" fill="#F6F5F1" />
+  <line x1="16" y1="156" x2="622" y2="156" stroke="#D8D4CC" stroke-width="1.4" />
+  <line x1="16" y1="392" x2="622" y2="392" stroke="#D8D4CC" stroke-width="1.4" />
+
+  <text x="32" y="84" font-size="11.5" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">BẠN ĐỌC / THỦ THƯ</text>
+  <text x="32" y="176" font-size="11.5" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">HỆ THỐNG (KIỂM TRA 3 RÀO CẢN)</text>
+  <text x="32" y="414" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">CƠ SỞ DỮ LIỆU 3NF</text>
+
+  <circle cx="54" cy="116" r="11" fill="#111827" />
+  
+  <rect x="86" y="88" width="174" height="54" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="173" y="111.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Bấm "Gia hạn"</text><text x="173" y="128.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">trên phiếu đang mượn</text>
+  
+  <rect x="412" y="88" width="160" height="54" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="492" y="111.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Nhận hạn trả mới</text><text x="492" y="128.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">(cộng +7 ngày)</text>
+  <circle cx="596" cy="115" r="12" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+  <circle cx="596" cy="115" r="7" fill="#111827" />
+
+  
+  <polygon points="173,198 253,240 173,282 93,240" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="173" y="236.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đúng chủ phiếu</text><text x="173" y="252.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">hoặc Thủ thư?</text>
+  
+  <polygon points="352,198 430,240 352,282 274,240" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="352" y="236.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">ACTIVE &amp;</text><text x="352" y="252.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">chưa quá hạn?</text>
+  
+  <polygon points="514,198 584,240 514,282 444,240" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="514" y="236.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Gia hạn &lt; 2</text><text x="514" y="252.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">&amp; 0 đặt trước?</text>
+  
+  <rect x="184" y="318" width="256" height="56" rx="9" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="312" y="342.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Từ chối (403 / 400 / 409)</text><text x="312" y="359.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Ghi rõ lý do chặn để người dùng biết</text>
+
+  
+  <rect x="96" y="426" width="246" height="60" rx="9" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <text x="219" y="452.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Trong 1 transaction: cộng +7 ngày,</text><text x="219" y="469.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">tăng renew_count thêm 1</text>
+  
+  <rect x="384" y="426" width="172" height="60" rx="9" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <text x="470" y="452.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Ghi nhật ký</text><text x="470" y="469.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">audit_logs</text>
+
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linejoin="round" marker-end="url(#arr3)">
+    <line x1="65" y1="116" x2="84" y2="116" />
+    <!-- Start box -> D1 cleanly without touching HỆ THỐNG header text -->
+    <path d="M 173,142 L 173,156 L 270,156 L 270,188 L 173,188 L 173,196" />
+    <line x1="253" y1="240" x2="272" y2="240" />
+    <line x1="430" y1="240" x2="442" y2="240" />
+    <!-- Failures to Reject -->
+    <path d="M 173,282 L 173,346 L 182,346" />
+    <line x1="352" y1="282" x2="352" y2="316" />
+    <path d="M 514,282 L 514,346 L 442,346" />
+    <!-- Pass all 3 -> DB -->
+    <path d="M 562,260 L 584,260 L 584,380 L 219,380 L 219,424" />
+    <line x1="342" y1="456" x2="382" y2="456" />
+    <!-- Audit -> right corridor x=604 -> top box cleanly without crossing diamonds -->
+    <path d="M 556,456 L 604,456 L 604,174 L 492,174 L 492,144" />
+    <line x1="572" y1="115" x2="582" y2="115" />
+  </g>
+  
+  <rect x="244" y="213" width="36" height="20" rx="4" fill="#FFFFFF" />
+  <text x="262" y="227" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="418" y="213" width="36" height="20" rx="4" fill="#FFFFFF" />
+  <text x="436" y="227" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có</text>
+  
+  <rect x="541.4" y="315" width="65.19999999999999" height="20" rx="4" fill="#FFFFFF" />
+  <text x="574" y="329" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Hợp lệ</text>
+  
+  <rect x="121.5" y="303" width="57" height="20" rx="4" fill="#FFFFFF" />
+  <text x="150" y="317" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+  
+  <rect x="323.5" y="287" width="57" height="20" rx="4" fill="#FFFFFF" />
+  <text x="352" y="301" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+  
+  <rect x="457.5" y="335" width="57" height="20" rx="4" fill="#FFFFFF" />
+  <text x="486" y="349" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Không</text>
+
+  <!-- RIGHT PANEL: Lazy Expiration -->
+  <rect x="658" y="14" width="606" height="492" rx="10" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <rect x="658" y="14" width="606" height="46" rx="10" fill="#12243B" />
+  <rect x="658" y="46" width="606" height="14" fill="#12243B" />
+  <text x="961" y="43" text-anchor="middle" font-size="15.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">
+    2. Tự động Hết hạn giữ chỗ &amp; Nhường hàng đợi (Lazy Expiration)
+  </text>
+
+  <rect x="658" y="60" width="606" height="96" fill="#F6F5F1" />
+  <rect x="658" y="156" width="606" height="236" fill="#FFFFFF" />
+  <rect x="658" y="392" width="606" height="114" fill="#F6F5F1" />
+  <line x1="658" y1="156" x2="1264" y2="156" stroke="#D8D4CC" stroke-width="1.4" />
+  <line x1="658" y1="392" x2="1264" y2="392" stroke="#D8D4CC" stroke-width="1.4" />
+
+  <text x="674" y="84" font-size="11.5" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">KÍCH HOẠT TỰ ĐỘNG</text>
+  <text x="674" y="176" font-size="11.5" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">HỆ THỐNG (ĐIỀU PHỐI HÀNG ĐỢI)</text>
+  <text x="674" y="414" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">CƠ SỞ DỮ LIỆU 3NF</text>
+
+  <circle cx="696" cy="116" r="11" fill="#111827" />
+  
+  <rect x="728" y="86" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="858" y="111.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Khi khởi động &amp; trước mỗi request /api</text><text x="858" y="128.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Gọi expireStaleReservations()</text>
+  
+  <rect x="1024" y="86" width="220" height="58" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="1134" y="111.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Quét PENDING &gt; 30 ngày</text><text x="1134" y="128.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">&amp; READY &gt; 3 ngày đã hết hạn</text>
+
+  
+  <rect x="688" y="202" width="224" height="64" rx="9" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="800" y="230.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đánh dấu các phiếu hết hạn</text><text x="800" y="247.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">sang trạng thái EXPIRED</text>
+  
+  <polygon points="1038,192 1130,234 1038,276 946,234" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="1038" y="230.75" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Phiếu READY có</text><text x="1038" y="246.25" text-anchor="middle" font-size="12" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">held_copy_id?</text>
+  
+  <rect x="688" y="308" width="250" height="64" rx="9" fill="#EDF1F6" stroke="#1E3A5F" stroke-width="1.8" />
+  <text x="813" y="336.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Còn người PENDING kế tiếp?</text><text x="813" y="353.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Chuyển sang READY (+3 ngày)</text>
+  
+  <rect x="984" y="308" width="250" height="64" rx="9" fill="#F7F3EB" stroke="#7C5C32" stroke-width="1.8" />
+  <text x="1109" y="336.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Hết hàng đợi?</text><text x="1109" y="353.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Giải phóng bản sao về AVAILABLE</text>
+
+  
+  <rect x="688" y="426" width="326" height="60" rx="9" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <text x="851" y="452.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Lưu cập nhật reservations &amp; book_copies</text><text x="851" y="469.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">trong 1 transaction qua releaseOrPromoteCopy()</text>
+  
+  <rect x="1046" y="426" width="152" height="60" rx="9" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+  <text x="1122" y="452.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Ghi nhật ký</text><text x="1122" y="469.5" text-anchor="middle" font-size="12" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">audit_logs</text>
+  <circle cx="1234" cy="456" r="12" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+  <circle cx="1234" cy="456" r="7" fill="#111827" />
+
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linejoin="round" marker-end="url(#arr3)">
+    <line x1="707" y1="116" x2="726" y2="116" />
+    <line x1="988" y1="115" x2="1022" y2="115" />
+    <!-- Drop cleanly on right side x=1134, route below header text at y=184 -->
+    <path d="M 1134,144 L 1134,184 L 800,184 L 800,200" />
+    <line x1="912" y1="234" x2="944" y2="234" />
+    <!-- Có -> split branches -->
+    <path d="M 1038,276 L 1038,292 L 813,292 L 813,306" />
+    <path d="M 1038,276 L 1038,292 L 1109,292 L 1109,306" />
+    <path d="M 813,372 L 813,424" />
+    <path d="M 1109,372 L 1109,404 L 890,404 L 890,424" />
+    <line x1="1014" y1="456" x2="1044" y2="456" />
+    <line x1="1198" y1="456" x2="1220" y2="456" />
+  </g>
+  
+  <rect x="956.2" y="275" width="163.6" height="20" rx="4" fill="#FFFFFF" />
+  <text x="1038" y="289" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Có (Gọi điều phối)</text>
+</svg></div>
+          <div class="insight-bar">
+            <strong>Cơ chế chống treo bản sao:</strong> Hàm <code>expireStaleReservations()</code> chạy tự động khi khởi động và trước mọi request <code>/api</code> — phiếu <code>READY</code> quá 3 ngày lập tức chuyển sang <code>EXPIRED</code> và nhường bản sao qua <code>releaseOrPromoteCopy()</code> cho người kế tiếp hoặc trả về kệ <code>AVAILABLE</code>.
+          </div>
+        </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>10 / 16</strong></div>
+      </section>
+
+      <!-- SLIDE 11: ERD 8 BẢNG 3NF -->
+      <section class="slide" data-slide="11">
+        <div class="slide-header">
+          <div><div class="slide-tag">Phần 4 · Cơ sở dữ liệu</div><h2>Sơ đồ Thực thể – Liên kết (ERD — 8 Bảng chuẩn hóa 3NF)</h2></div>
+        </div>
+        <div class="slide-body" style="justify-content:center;align-items:center;"><svg style="width:100%;height:auto;max-height:535px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 700">
+  <rect width="1320" height="700" fill="#FFFFFF" />
+
+  <!-- Relationship lines BEHIND cards or routed cleanly in corridors -->
+  <g stroke="#111827" stroke-width="1.7" fill="none" stroke-linejoin="round">
+    <!-- categories (top1) -> books (top2) -->
+    <line x1="254" y1="184" x2="334" y2="184" />
+    <!-- books (top2) -> book_copies (top3) -->
+    <line x1="586" y1="184" x2="666" y2="184" />
+    <!-- book_copies (top3) -> reservations (top4) -->
+    <line x1="950" y1="184" x2="1030" y2="184" />
+
+    <!-- books -> reservations (top corridor y=34) -->
+    <path d="M 460,84 L 460,34 L 1162,34 L 1162,84" stroke="#1E3A5F" />
+
+    <!-- audit_logs (bot1) -> users (bot2) -->
+    <line x1="254" y1="520" x2="334" y2="520" />
+    <!-- users (bot2) -> loans (bot3) -->
+    <line x1="586" y1="520" x2="666" y2="520" />
+    <!-- loans (bot3) -> fines (bot4) -->
+    <line x1="950" y1="520" x2="1030" y2="520" stroke="#7C5C32" />
+
+    <!-- book_copies -> loans (vertical center corridor x=808) -->
+    <line x1="808" y1="284" x2="808" y2="418" stroke="#1E3A5F" />
+
+    <!-- users -> reservations (mid corridor y=344) -->
+    <path d="M 498,418 L 498,344 L 1162,344 L 1162,284" stroke="#7C5C32" />
+  </g>
+
+  <!-- Tables Row 1 -->
+  
+  <g>
+    <rect x="26" y="84" width="228" height="200" rx="8" fill="#FFFFFF" stroke="#12243B" stroke-width="1.8" />
+    <rect x="26" y="84" width="228" height="46" rx="8" fill="#12243B" />
+    <rect x="26" y="116" width="228" height="14" fill="#12243B" />
+    <text x="140" y="105" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Thể loại</text>
+    <text x="140" y="122" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">categories</text>
+    
+          <text x="38" y="150" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="62" y="150" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã thể loại)</text><text x="38" y="176" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  code (Ký hiệu duy nhất)</text><text x="38" y="202" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  name (Tên thể loại)</text><text x="38" y="228" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  description</text>
+  </g>
+
+  
+  <g>
+    <rect x="334" y="84" width="252" height="200" rx="8" fill="#FFFFFF" stroke="#12243B" stroke-width="1.8" />
+    <rect x="334" y="84" width="252" height="46" rx="8" fill="#12243B" />
+    <rect x="334" y="116" width="252" height="14" fill="#12243B" />
+    <text x="460" y="105" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đầu sách</text>
+    <text x="460" y="122" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">books</text>
+    
+          <text x="346" y="150" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="370" y="150" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã đầu sách)</text>
+          <text x="346" y="176" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="370" y="176" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">category_id</text><text x="346" y="202" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  isbn (UNIQUE), title, author</text><text x="346" y="228" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  publisher, publish_year</text><text x="346" y="254" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  shelf_location</text>
+  </g>
+
+  
+  <g>
+    <rect x="666" y="84" width="284" height="200" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+    <rect x="666" y="84" width="284" height="46" rx="8" fill="#1E3A5F" />
+    <rect x="666" y="116" width="284" height="14" fill="#1E3A5F" />
+    <text x="808" y="105" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Bản sao vật lý</text>
+    <text x="808" y="122" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">book_copies</text>
+    
+          <text x="678" y="150" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="702" y="150" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã bản sao)</text>
+          <text x="678" y="176" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="702" y="176" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">book_id (CASCADE)</text><text x="678" y="202" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  barcode (TLU-BK-NNN)</text><text x="678" y="228" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  condition (NEW/GOOD/FAIR/DAMAGED)</text><text x="678" y="254" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  status (AVAILABLE/BORROWED/RESERVED/LOST)</text>
+  </g>
+
+  
+  <g>
+    <rect x="1030" y="84" width="264" height="200" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+    <rect x="1030" y="84" width="264" height="46" rx="8" fill="#1E3A5F" />
+    <rect x="1030" y="116" width="264" height="14" fill="#1E3A5F" />
+    <text x="1162" y="105" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Đặt trước</text>
+    <text x="1162" y="122" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">reservations</text>
+    
+          <text x="1042" y="150" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="1066" y="150" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã đặt trước)</text>
+          <text x="1042" y="176" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="1066" y="176" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">reader_id, book_id</text>
+          <text x="1042" y="202" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="1066" y="202" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">held_copy_id (NULLABLE)</text><text x="1042" y="228" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  reserved_at, expires_at</text><text x="1042" y="254" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  status (PENDING/READY/EXPIRED...)</text>
+  </g>
+
+  <!-- Tables Row 2 -->
+  
+  <g>
+    <rect x="26" y="418" width="228" height="204" rx="8" fill="#FFFFFF" stroke="#2D3748" stroke-width="1.8" />
+    <rect x="26" y="418" width="228" height="46" rx="8" fill="#2D3748" />
+    <rect x="26" y="450" width="228" height="14" fill="#2D3748" />
+    <text x="140" y="439" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Nhật ký hệ thống</text>
+    <text x="140" y="456" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">audit_logs</text>
+    
+          <text x="38" y="484" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="62" y="484" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã nhật ký)</text>
+          <text x="38" y="510" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="62" y="510" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">actor_id → users.id</text><text x="38" y="536" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  action, entity_type</text><text x="38" y="562" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  entity_id, detail</text><text x="38" y="588" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  created_at</text>
+  </g>
+
+  
+  <g>
+    <rect x="334" y="418" width="252" height="204" rx="8" fill="#FFFFFF" stroke="#12243B" stroke-width="1.8" />
+    <rect x="334" y="418" width="252" height="46" rx="8" fill="#12243B" />
+    <rect x="334" y="450" width="252" height="14" fill="#12243B" />
+    <text x="460" y="439" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Người dùng</text>
+    <text x="460" y="456" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">users</text>
+    
+          <text x="346" y="484" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="370" y="484" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã người dùng)</text><text x="346" y="510" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  member_code, email (UNIQUE)</text><text x="346" y="536" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  full_name, password_hash</text><text x="346" y="562" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  role (READER/LIBRARIAN/ADMIN)</text><text x="346" y="588" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  status (ACTIVE / LOCKED)</text>
+  </g>
+
+  
+  <g>
+    <rect x="666" y="418" width="284" height="204" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.8" />
+    <rect x="666" y="418" width="284" height="46" rx="8" fill="#1E3A5F" />
+    <rect x="666" y="450" width="284" height="14" fill="#1E3A5F" />
+    <text x="808" y="439" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Phiếu mượn</text>
+    <text x="808" y="456" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">loans</text>
+    
+          <text x="678" y="484" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="702" y="484" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã phiếu mượn)</text>
+          <text x="678" y="510" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="702" y="510" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">reader_id, librarian_id, copy_id</text><text x="678" y="536" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  loan_code (PM-YYYY-NNNN)</text><text x="678" y="562" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  borrowed_at, due_date, returned_at</text><text x="678" y="588" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  renew_count (0..2), status (ACTIVE/RETURNED)</text>
+  </g>
+
+  
+  <g>
+    <rect x="1030" y="418" width="264" height="204" rx="8" fill="#FFFFFF" stroke="#7C5C32" stroke-width="1.8" />
+    <rect x="1030" y="418" width="264" height="46" rx="8" fill="#7C5C32" />
+    <rect x="1030" y="450" width="264" height="14" fill="#7C5C32" />
+    <text x="1162" y="439" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">Phí phạt (Chuẩn 3NF)</text>
+    <text x="1162" y="456" text-anchor="middle" font-size="11.5" font-style="italic" fill="#D8D4CC" font-family="'JetBrains Mono', Consolas, monospace">fines</text>
+    
+          <text x="1042" y="484" font-size="11" font-weight="700" fill="#7C5C32" font-family="'JetBrains Mono', Consolas, monospace">PK</text>
+          <text x="1066" y="484" font-size="11.5" font-weight="700" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">id (Mã phí phạt)</text>
+          <text x="1042" y="510" font-size="11" font-weight="700" fill="#1E3A5F" font-family="'JetBrains Mono', Consolas, monospace">FK</text>
+          <text x="1066" y="510" font-size="11.5" font-weight="500" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">loan_id (UNIQUE 1–0..1)</text><text x="1042" y="536" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  days_late, amount</text><text x="1042" y="562" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  reason (LATE_RETURN / LOST_BOOK)</text><text x="1042" y="588" font-size="11.2" fill="#5F6672" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">•  status (UNPAID / PAID / WAIVED)</text>
+  </g>
+
+  <!-- Clean white-backed relationship labels & cardinalities -->
+  
+  <rect x="249.1" y="155" width="89.8" height="20" rx="4" fill="#FFFFFF" />
+  <text x="294" y="169" text-anchor="middle" font-size="12" font-weight="700" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">phân loại</text>
+  <text x="266" y="203" font-size="12" font-weight="700" fill="#111827">1</text>
+  <text x="315" y="203" font-size="12" font-weight="700" fill="#111827">N</text>
+
+  
+  <rect x="577" y="155" width="98" height="20" rx="4" fill="#FFFFFF" />
+  <text x="626" y="169" text-anchor="middle" font-size="12" font-weight="700" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">có bản sao</text>
+  <text x="598" y="203" font-size="12" font-weight="700" fill="#111827">1</text>
+  <text x="646" y="203" font-size="12" font-weight="700" fill="#111827">N</text>
+
+  
+  <rect x="953.3" y="155" width="73.39999999999999" height="20" rx="4" fill="#FFFFFF" />
+  <text x="990" y="169" text-anchor="middle" font-size="12" font-weight="700" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">giữ chỗ</text>
+  <text x="960" y="203" font-size="12" font-weight="700" fill="#111827">1</text>
+  <text x="1002" y="203" font-size="12" font-weight="700" fill="#111827">0..N</text>
+
+  
+  <rect x="711.8" y="23" width="196.39999999999998" height="20" rx="4" fill="#FFFFFF" />
+  <text x="810" y="37" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">được đặt trước (1 — N)</text>
+  <text x="470" y="74" font-size="12" font-weight="700" fill="#1E3A5F">1</text>
+  <text x="1172" y="74" font-size="12" font-weight="700" fill="#1E3A5F">N</text>
+
+  
+  <rect x="249.1" y="491" width="89.8" height="20" rx="4" fill="#FFFFFF" />
+  <text x="294" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">thực hiện</text>
+  <text x="264" y="539" font-size="12" font-weight="700" fill="#111827">N</text>
+  <text x="315" y="539" font-size="12" font-weight="700" fill="#111827">1</text>
+
+  
+  <rect x="577" y="491" width="98" height="20" rx="4" fill="#FFFFFF" />
+  <text x="626" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#2D3748" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">mượn / lập</text>
+  <text x="598" y="539" font-size="12" font-weight="700" fill="#111827">1</text>
+  <text x="646" y="539" font-size="12" font-weight="700" fill="#111827">N</text>
+
+  
+  <rect x="945.1" y="491" width="89.8" height="20" rx="4" fill="#FFFFFF" />
+  <text x="990" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">phát sinh</text>
+  <text x="960" y="539" font-size="12" font-weight="700" fill="#7C5C32">1</text>
+  <text x="1002" y="539" font-size="12" font-weight="700" fill="#7C5C32">0..1</text>
+
+  
+  <rect x="763.1" y="365" width="89.8" height="20" rx="4" fill="#FFFFFF" />
+  <text x="808" y="379" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A5F" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">được mượn</text>
+  <text x="820" y="304" font-size="12" font-weight="700" fill="#1E3A5F">1</text>
+  <text x="820" y="408" font-size="12" font-weight="700" fill="#1E3A5F">N</text>
+
+  
+  <rect x="531.5" y="333" width="220.99999999999997" height="20" rx="4" fill="#FFFFFF" />
+  <text x="642" y="347" text-anchor="middle" font-size="12" font-weight="700" fill="#7C5C32" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">bạn đọc đặt trước (1 — N)</text>
+  <text x="508" y="408" font-size="12" font-weight="700" fill="#7C5C32">1</text>
+  <text x="1172" y="304" font-size="12" font-weight="700" fill="#7C5C32">N</text>
+
+  <!-- Bottom 3NF strip -->
+  <rect x="26" y="640" width="1268" height="44" rx="8" fill="#F6F5F1" stroke="#D8D4CC" stroke-width="1.2" />
+  <text x="660" y="667" text-anchor="middle" font-size="13.5" font-weight="600" fill="#111827" font-family="'Be Vietnam Pro', 'Segoe UI', Calibri, Arial, sans-serif">
+    Chuẩn hóa 3NF nghiêm ngặt: Bảng Phí phạt không lưu trùng reader_id (suy xuất qua loan_id → loans.reader_id)  ·  Trạng thái Quá hạn suy diễn động  ·  Tách Tình trạng vật lý khỏi Lưu thông
+  </text>
+</svg></div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>11 / 16</strong></div>
+      </section>
+
+      <!-- SLIDE 12: 3 QUYẾT ĐỊNH 3NF & KIẾN TRÚC 4 TẦNG PARNAS -->
+      <section class="slide" data-slide="12">
+        <div class="slide-header">
+          <div><div class="slide-tag">Phần 4 · Cơ sở dữ liệu &amp; Kiến trúc</div><h2>3 Quyết định thiết kế 3NF &amp; Kiến trúc 4 tầng Parnas</h2></div>
+        </div>
+        <div class="slide-body" style="gap:16px;">
+          <div class="grid-3">
+            <div class="card">
+              <div style="font-family:var(--serif);font-size:20px;font-weight:700;color:var(--walnut);margin-bottom:4px;">01</div>
+              <h3 style="font-size:15.5px;">Tách Đầu sách &amp; Bản sao vật lý</h3>
+              <p style="font-size:12.5px;line-height:1.45;margin:0;">Một đầu sách có nhiều cuốn vật lý với mã vạch <code>TLU-BK-NNN</code> riêng. Cách tách này giúp theo dõi chính xác cuốn nào đang mượn, đang giữ chỗ hay bị hư hỏng/mất.</p>
+            </div>
+            <div class="card">
+              <div style="font-family:var(--serif);font-size:20px;font-weight:700;color:var(--walnut);margin-bottom:4px;">02</div>
+              <h3 style="font-size:15.5px;">Chuẩn hóa 3NF nghiêm ngặt</h3>
+              <p style="font-size:12.5px;line-height:1.45;margin:0;">Bảng Phí phạt (<code>fines</code>) chỉ giữ <code>loan_id</code> (1–0..1), loại bỏ <code>reader_id</code> dư thừa (suy xuất qua <code>loans.reader_id</code>) để triệt tiêu phụ thuộc bắc cầu.</p>
+            </div>
+            <div class="card">
+              <div style="font-family:var(--serif);font-size:20px;font-weight:700;color:var(--walnut);margin-bottom:4px;">03</div>
+              <h3 style="font-size:15.5px;">Suy diễn động &amp; Tách trạng thái</h3>
+              <p style="font-size:12.5px;line-height:1.45;margin:0;">Không lưu cứng <code>OVERDUE</code> ở <code>loans.status</code> mà tính động theo ngày hiện tại. Tách rạch ròi <code>condition</code> (vật lý) khỏi <code>status</code> (lưu thông).</p>
+            </div>
+          </div>
+          <div class="card-paper" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+            <h3>Kiến trúc 4 tầng theo nguyên lý Che giấu thông tin (Parnas)</h3>
+            <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:8px;align-items:center;">
+              <div class="card-navy-head" style="border-color:var(--border);">
+                <div class="card-head-bar" style="font-size:13.5px;text-align:center;padding:8px;">Tầng 1 · Giao diện</div>
+                <div style="padding:12px;text-align:center;font-size:12px;">React 18 SPA (<code>src/client/</code>)<br />3 vai trò, Swiss Modernism 2.0</div>
+              </div>
+              <span style="font-size:20px;font-weight:700;color:var(--navy);">→</span>
+              <div class="card-navy-head" style="border-color:var(--border);">
+                <div class="card-head-bar deep" style="font-size:13.5px;text-align:center;padding:8px;">Tầng 2 · API &amp; RBAC</div>
+                <div style="padding:12px;text-align:center;font-size:12px;">Express Routes + Zod + JWT<br />Kiểm soát phân quyền 2 lớp</div>
+              </div>
+              <span style="font-size:20px;font-weight:700;color:var(--navy);">→</span>
+              <div class="card-navy-head" style="border-color:var(--border);">
+                <div class="card-head-bar" style="background:var(--walnut);font-size:13.5px;text-align:center;padding:8px;">Tầng 3 · Nghiệp vụ thuần</div>
+                <div style="padding:12px;text-align:center;font-size:12px;"><code>services/</code> &amp; <code>domain/</code> (0% SQLite)<br />Luật mượn, gia hạn, tính phạt</div>
+              </div>
+              <span style="font-size:20px;font-weight:700;color:var(--navy);">→</span>
+              <div class="card-navy-head" style="border-color:var(--border);">
+                <div class="card-head-bar charcoal" style="font-size:13.5px;text-align:center;padding:8px;">Tầng 4 · Truy cập dữ liệu</div>
+                <div style="padding:12px;text-align:center;font-size:12px;"><code>repositories/sqlite/</code> + UoW<br />Lưu trữ CSDL 3NF 8 bảng</div>
+              </div>
+            </div>
+            <p style="font-size:12.4px;margin:0;color:var(--body);">
+              <strong style="color:var(--navy);">Minh chứng tự động:</strong> <em><code>architecture.test.ts</code> quét toàn bộ <code>domain/</code> &amp; <code>services/</code> bảo đảm 0% phụ thuộc SQLite; <code>unitOfWork.test.ts</code> chứng minh rollback toàn phần khi có lỗi — đổi sang SQL Server chỉ cần viết lại Tầng 4.</em>
             </p>
           </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>12 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 12: PHAN 5 - COVERAGE & CI -->
-      <section class="slide">
+      <!-- SLIDE 13: THÁP KIỂM THỬ & HỘP ĐEN -->
+      <section class="slide" data-slide="13">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 5 · Kết quả Kiểm thử Tự động &amp; CI</div><h2>Thống kê Thực tế Vitest v8 Coverage &amp; GitHub Actions</h2></div>
-          <div class="slide-num">12 / 15</div>
+          <div><div class="slide-tag">Phần 5 · Kiểm thử phần mềm</div><h2>Chiến lược kiểm thử 3 lớp &amp; Thiết kế ca kiểm thử hộp đen</h2></div>
         </div>
-        <div class="kpi-row">
-          <div class="kpi"><strong>60 / 60</strong><span>Test Cases PASS (9 files)</span></div>
-          <div class="kpi"><strong>86.45%</strong><span>Statements toàn Server</span></div>
-          <div class="kpi"><strong>81.20%</strong><span>Branch Coverage toàn Server</span></div>
-          <div class="kpi"><strong>94.59%</strong><span>Statements tầng Services</span></div>
-        </div>
-        <div class="grid-2">
-          <div class="box">
-            <h3>Chi tiết Độ bao phủ theo Tầng (<code>vitest run --coverage</code>)</h3>
-            <div style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/domain/</strong><span>99.11% Stmts · 98.46% Branch · 100% Funcs</span></div>
-              <div class="cov-bar"><div class="cov-fill" style="width:99.11%"></div></div>
+        <div class="slide-body" style="display:grid;grid-template-columns:1fr 1.65fr;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <h3 style="margin:0;font-family:var(--serif);color:var(--navy);font-size:16px;">Tháp kiểm thử 3 lớp (60 ca · 9 files)</h3>
+            <div class="card" style="background:var(--walnut-soft);border-color:var(--walnut);">
+              <div style="font-weight:700;color:var(--ink);font-size:13.5px;margin-bottom:5px;">Lớp 3 · Kiểm thử tích hợp toàn trình (12 ca)</div>
+              <div style="font-size:12.2px;line-height:1.45;"><code>unitOfWork.test.ts</code> (2) &amp; <code>api.test.ts</code> (10): kiểm tra RBAC chặt 3 vai trò, hết hạn đặt trước, mã tuần tự <code>PM-YYYY-NNNN</code> và rollback transaction.</div>
             </div>
-            <div style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/repositories/sqlite/</strong><span>97.77% Stmts · 84.61% Branch</span></div>
-              <div class="cov-bar"><div class="cov-fill" style="width:97.77%"></div></div>
+            <div class="card-paper" style="border-color:var(--navy);">
+              <div style="font-weight:700;color:var(--ink);font-size:13.5px;margin-bottom:5px;">Lớp 2 · Kiểm thử Service với Mock Repo (17 ca)</div>
+              <div style="font-size:12.2px;line-height:1.45;"><code>loanService</code> (8), <code>reservationService</code> (7), <code>fineUserService</code> (2): giả lập repository &amp; <code>IUnitOfWork</code> kiểm tra đủ nhánh thành công và lỗi 400/403/404/409.</div>
             </div>
-            <div style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/services/ (reservation: 98.49%)</strong><span>94.59% Stmts · 79.24% Branch</span></div>
-              <div class="cov-bar"><div class="cov-fill" style="width:94.59%"></div></div>
+            <div class="card" style="background:var(--navy-soft);border-color:var(--navy-deep);">
+              <div style="font-weight:700;color:var(--ink);font-size:13.5px;margin-bottom:5px;">Lớp 1 · Unit miền nghiệp vụ &amp; Kiến trúc (31 ca)</div>
+              <div style="font-size:12.2px;line-height:1.45;"><code>fineCalculator</code> (14), <code>loanPolicy</code> (14), <code>codeFormat</code> (2), <code>architecture.test.ts</code> (1): kiểm tra luật tính phạt, điều kiện mượn/gia hạn và tách tầng Parnas.</div>
             </div>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>server/routes/</strong><span>89.40% Stmts · 64.70% Branch</span></div>
-              <div class="cov-bar"><div class="cov-fill" style="width:89.40%"></div></div>
+              <h3 style="margin:0 0 10px;font-family:var(--serif);color:var(--navy);font-size:16px;">Phân lớp tương đương &amp; Giá trị biên — Tính phí phạt quá hạn</h3>
+              <table>
+                <thead>
+                  <tr><th>Tình huống / Mốc biên</th><th>Số ngày trễ</th><th>Mức áp dụng</th><th>Kỳ vọng</th><th>KQ</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Trả trước hạn &amp; đúng hạn</td><td>≤ 0 ngày</td><td>Không phạt</td><td>0đ</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                  <tr><td>Biên bậc 1 (dưới – trên)</td><td>1 – 7 ngày</td><td>5.000đ / ngày</td><td>5.000đ – 35.000đ</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                  <tr><td>Biên bậc 2 (dưới – trên)</td><td>8 – 14 ngày</td><td>10.000đ / ngày</td><td>45.000đ – 105.000đ</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                  <tr><td>Biên bậc 3 (dưới – trên)</td><td>15 – 20 ngày</td><td>15.000đ / ngày</td><td>120.000đ – 195.000đ</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                  <tr><td>Biên vượt mức trần</td><td>≥ 21 ngày</td><td>Áp mức trần</td><td>Chặn tối đa 200.000đ</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                  <tr><td>Hạn rơi Chủ nhật / Ngày lễ</td><td>Lễ + nghỉ bù</td><td>Tịnh tiến ngày làm việc</td><td>0đ nếu trả ngày kế tiếp</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                  <tr><td>Dữ liệu ngày không hợp lệ</td><td>Sai / ngày ảo</td><td>Kiểm soát ngoại lệ</td><td>Ném lỗi, không tính sai</td><td><strong style="color:var(--navy);">Đạt</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="insight-bar">
+              <em>Ngoài tính phạt, kỹ thuật giá trị biên còn kiểm chứng cận giới hạn mượn sách (4 vs 5 cuốn) và gia hạn phiếu mượn (lần 1 vs lần 2, đúng hạn vs trễ 1 ngày).</em>
             </div>
           </div>
-          <div class="box">
-            <h3>3 Lớp Kiểm thử &amp; Đường ống CI</h3>
-            <ul>
-              <li><strong>Unit thuần &amp; Kiến trúc (31 TC):</strong> <code>fineCalculator</code> (14), <code>loanPolicy</code> (14), <code>codeFormat</code> (2), <code>architecture.test.ts</code> (1).</li>
-              <li><strong>Mock Service Tests (17 TC):</strong> <code>loanService</code> (8), <code>reservationService</code> (7), <code>fineUserService</code> (2) — bao phủ nhánh lỗi 400/403/404/409, mất sách, hủy/hết hạn hàng đợi.</li>
-              <li><strong>Integration Tests (12 TC):</strong> <code>unitOfWork.test.ts</code> (2) &amp; <code>api.test.ts</code> (10) — kiểm tra RBAC chặt, lazy expiration, mã tuần tự <code>PM-YYYY-NNNN</code>, 20 người dùng &amp; khóa tài khoản.</li>
-              <li><strong>CI (<code>.github/workflows/ci.yml</code>):</strong> Chạy <code>typecheck</code> → <code>test:coverage</code> → <code>build</code>.</li>
-            </ul>
-          </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>13 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 13: PHAN 6 - DEMO SCENARIO -->
-      <section class="slide">
+      <!-- SLIDE 14: TDD + COVERAGE + CI -->
+      <section class="slide" data-slide="14">
         <div class="slide-header">
-          <div><div class="slide-tag">Phần 6 · Demo Sản phẩm Thực tế</div><h2>Kịch bản Trình diễn Live 5 Phút (Chạy <code>npm run demo</code>)</h2></div>
-          <div class="slide-num">13 / 15</div>
+          <div><div class="slide-tag">Phần 5 · TDD, Độ bao phủ &amp; CI</div><h2>Minh chứng TDD, Thống kê Vitest Coverage &amp; GitHub Actions</h2></div>
         </div>
-        <div class="box" style="margin-bottom:12px;padding:10px 14px;background:#fef3c7;border-color:#f59e0b;font-size:13px;">
-          <strong>Lưu ý trước khi bảo vệ:</strong> Chạy <code>npm run demo</code> (nạp lại 20 người dùng, 12 đầu sách / 36 bản sao, 14 phiếu mượn theo đúng ngày bảo vệ), đảm bảo phiếu <code>PM-2026-0001</code> còn hạn gia hạn. Giao diện thiết kế chuẩn <strong>Swiss Modernism 2.0</strong> (<code>ui-ux-pro-max</code>).
+        <div class="slide-body" style="gap:16px;">
+          <div>
+            <h3 style="margin:0 0 8px;font-family:var(--serif);color:var(--navy);font-size:15.5px;">Minh chứng Phát triển hướng kiểm thử (TDD — FineCalculator)</h3>
+            <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center;">
+              <div class="card" style="background:var(--walnut-soft);border-color:var(--walnut);padding:12px 14px;">
+                <strong style="display:block;font-size:13.5px;color:var(--ink);margin-bottom:4px;">1. Pha ĐỎ (Red · <code>8cf9ed4</code>)</strong>
+                <span style="font-size:12.2px;">Viết trước 14 ca kiểm thử kèm stub. Chạy Vitest ghi nhận: <strong>12 failed | 2 passed</strong>.</span>
+              </div>
+              <span style="font-size:20px;font-weight:700;color:var(--navy);">→</span>
+              <div class="card-paper" style="border-color:var(--navy);padding:12px 14px;">
+                <strong style="display:block;font-size:13.5px;color:var(--ink);margin-bottom:4px;">2. Pha XANH (Green · <code>b12c001</code>)</strong>
+                <span style="font-size:12.2px;">Cài đặt quy tắc tính phạt lũy tiến, mức trần và tịnh tiến ngày lễ: <strong>14/14 passed</strong>.</span>
+              </div>
+              <span style="font-size:20px;font-weight:700;color:var(--navy);">→</span>
+              <div class="card" style="border-color:var(--ink);padding:12px 14px;">
+                <strong style="display:block;font-size:13.5px;color:var(--ink);margin-bottom:4px;">3. Pha TỐI ƯU (Refactor · <code>a6ad0e5</code>)</strong>
+                <span style="font-size:12.2px;">Tách <code>FINE_POLICY</code> và <code>adjustDueDateForHolidays</code> giúp mã sạch: giữ vững <strong>14/14 passed</strong>.</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:18px;flex:1;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:center;">
+              <h3 style="margin-bottom:14px;">Độ bao phủ Statements theo tầng (% — <code>vitest run --coverage</code>)</h3>
+              <div class="cov-row"><div class="cov-meta"><strong>server/domain/</strong><span>99.11% Stmts · 98.46% Branch</span></div><div class="cov-track"><div class="cov-fill" style="width:99.11%"></div></div></div>
+              <div class="cov-row"><div class="cov-meta"><strong>server/repositories/sqlite/</strong><span>97.77% Stmts · 84.61% Branch</span></div><div class="cov-track"><div class="cov-fill" style="width:97.77%"></div></div></div>
+              <div class="cov-row"><div class="cov-meta"><strong>server/services/ (reservation: 98.49%)</strong><span>94.59% Stmts · 79.24% Branch</span></div><div class="cov-track"><div class="cov-fill" style="width:94.59%"></div></div></div>
+              <div class="cov-row"><div class="cov-meta"><strong>server/routes/</strong><span>89.40% Stmts · 64.70% Branch</span></div><div class="cov-track"><div class="cov-fill" style="width:89.40%"></div></div></div>
+              <div class="cov-row"><div class="cov-meta"><strong>Toàn bộ Server (All files)</strong><span>86.45% Stmts · 81.20% Branch</span></div><div class="cov-track"><div class="cov-fill" style="width:86.45%;background:var(--walnut);"></div></div></div>
+            </div>
+            <div class="kpi-grid-2x2">
+              <div class="kpi-box"><strong>60 / 60</strong><span>Ca kiểm thử ĐẠT (9 files)</span></div>
+              <div class="kpi-box"><strong style="color:var(--ink);">86,45%</strong><span>Statements toàn Server</span></div>
+              <div class="kpi-box"><strong style="color:var(--walnut);">81,20%</strong><span>Branch Coverage Server</span></div>
+              <div class="kpi-box" style="background:var(--paper);"><strong style="color:var(--navy-deep);font-size:23px;">GitHub CI</strong><span><code>typecheck → test → build</code></span></div>
+            </div>
+          </div>
         </div>
-        <div class="grid-3" style="flex:1;">
-          <div class="box">
-            <h3>1. Vai trò Bạn đọc (1.5 phút)</h3>
-            <ul>
-              <li>Click nhanh <strong>Bạn đọc 1</strong> (vào thẳng Kho sách, không có Dashboard).</li>
-              <li>Tìm <em>Clean Architecture</em> (0/1 bản) → bấm <strong>Đặt trước (UC-02)</strong>.</li>
-              <li>Phiếu <code>PM-2026-0001</code> → <strong>Gia hạn (UC-03)</strong> thành công; <code>PM-2026-0003</code> → bị chặn (2/2 lần).</li>
-            </ul>
-          </div>
-          <div class="box">
-            <h3>2. Vai trò Thủ thư (2.5 phút)</h3>
-            <ul>
-              <li>Click nhanh <strong>Thủ thư</strong> → xem <strong>Dashboard (UC-09)</strong>.</li>
-              <li>Trả phiếu quá hạn <code>PM-2026-0002</code> (<strong>UC-06 &amp; UC-12</strong>) → lập phiếu mới (<strong>UC-05</strong>, mã tuần tự) → <strong>Thu phí (UC-07)</strong>.</li>
-              <li>Mở mục <strong>Bạn đọc &amp; Nhân sự</strong>: chế độ chỉ xem, không có nút tạo/khóa tài khoản.</li>
-            </ul>
-          </div>
-          <div class="box">
-            <h3>3. Vai trò Quản trị viên (1 phút)</h3>
-            <ul>
-              <li>Click nhanh <strong>Quản trị viên</strong>.</li>
-              <li>Vào <strong>Bạn đọc &amp; Nhân sự (UC-10)</strong>: cấp tài khoản mới và Khóa/Mở khóa tài khoản.</li>
-              <li>Quay lại <strong>Tổng quan</strong> xem <code>audit_logs</code> ghi nhận mọi thao tác vừa demo.</li>
-            </ul>
-          </div>
-        </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>14 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 14: TIEN HOA & AI -->
-      <section class="slide">
+      <!-- SLIDE 15: DEMO 5 PHÚT -->
+      <section class="slide" data-slide="15">
         <div class="slide-header">
-          <div><div class="slide-tag">Chương 8 &amp; 9 · Tiến hóa &amp; Ứng dụng AI</div><h2>Quản lý Phiên bản, Bảo trì &amp; Sử dụng AI có Trách nhiệm</h2></div>
-          <div class="slide-num">14 / 15</div>
+          <div><div class="slide-tag">Phần 6 · Demo sản phẩm thực tế</div><h2>Dữ liệu mẫu mở rộng &amp; Kịch bản trình diễn live 5 phút</h2></div>
         </div>
-        <div class="grid-2">
-          <div class="box">
-            <h3>Tiến hóa &amp; Bảo trì Phần mềm (Chương 8)</h3>
-            <ul>
-              <li><strong>Đánh số phiên bản:</strong> Semantic Versioning — <code>v1.0.0</code> → <code>v1.1.0</code> (chi tiết trong <code>CHANGELOG.md</code>).</li>
-              <li><strong>Kế hoạch bảo trì 4 loại:</strong>
+        <div class="slide-body" style="gap:14px;">
+          <div class="card-paper" style="border-color:var(--navy);padding:12px 16px;font-size:12.8px;line-height:1.5;">
+            <div><strong style="color:var(--navy);">Chuẩn bị Demo:</strong> Chạy lệnh <strong style="color:var(--walnut);"><code>npm run demo</code></strong> (nạp mới CSDL theo ngày bảo vệ &amp; mở <code>http://localhost:3000</code>).</div>
+            <div><strong style="color:var(--navy);">Dữ liệu seed v1.1.0:</strong> 20 tài khoản (2 Admin · 3 Thủ thư · 15 Bạn đọc gồm <code>sv15</code> LOCKED) · 12 đầu sách / 36 bản sao · 14 phiếu mượn · 4 đặt trước · 4 phí phạt · Giao diện Swiss Modernism 2.0.</div>
+          </div>
+          <div class="grid-3" style="flex:1;">
+            <div class="card-navy-head" style="border-color:var(--border);">
+              <div class="card-head-bar deep">01 · Vai trò Bạn đọc (1,5 phút)</div>
+              <div class="card-pad">
+                <div style="font-size:11.8px;margin-bottom:10px;">
+                  <strong style="color:var(--walnut);display:block;">sv01@thanglong.edu.vn</strong>
+                  <span style="color:var(--muted);">Lê Văn Hùng · Mã thẻ A45101</span>
+                </div>
                 <ul>
-                  <li><em>Sửa lỗi (PATCH):</em> Hotfix qua nhánh riêng + PR + hồi quy CI.</li>
-                  <li><em>Thích nghi:</em> Đổi SQLite sang SQL Server qua lớp Repository.</li>
-                  <li><em>Hoàn thiện (MINOR):</em> Gửi email nhắc hạn, xuất báo cáo Excel.</li>
-                  <li><em>Phòng ngừa:</em> Refactor giữ coverage domain ≥ 95%.</li>
+                  <li>Bấm đăng nhập nhanh Bạn đọc 1 — vào thẳng Kho sách &amp; Tra cứu (không có quyền xem Dashboard nội bộ).</li>
+                  <li>Tìm <em>"Clean Architecture"</em> (0/1 bản) → bấm <strong>Đặt trước (UC-02)</strong> để tạo phiếu chờ PENDING (30 ngày).</li>
+                  <li>Phiếu <code>PM-2026-0001</code> → bấm <strong>Gia hạn (UC-03)</strong> cộng +7 ngày thành công; <code>PM-2026-0003</code> → bị chặn vì đã đủ 2/2 lần.</li>
                 </ul>
-              </li>
-            </ul>
-          </div>
-          <div class="box">
-            <h3>5 Nguyên tắc Dùng AI (Chương 9)</h3>
-            <ul>
-              <li><strong>Con người làm chủ đặc tả &amp; oracle:</strong> Không tin mặc định đầu ra AI nếu chưa đối chiếu quy tắc nghiệp vụ.</li>
-              <li><strong>Kiểm chứng bắt buộc:</strong> Mọi mã nguồn/test đều qua <code>tsc --noEmit</code> và <code>vitest</code>.</li>
-              <li><strong>Không gửi bí mật/JWT thật</strong> vào prompt hội thoại.</li>
-              <li><strong>Giữ thiết kế gọn sạch:</strong> Chỉ dùng đúng mẫu kiến trúc cần thiết, tránh over-engineering.</li>
-              <li><strong>Minh bạch:</strong> Lưu vết lịch sử commit &amp; nhật ký xử lý lỗi trong tài liệu.</li>
-            </ul>
+              </div>
+            </div>
+            <div class="card-navy-head" style="border-color:var(--border);">
+              <div class="card-head-bar">02 · Vai trò Thủ thư (2,5 phút)</div>
+              <div class="card-pad">
+                <div style="font-size:11.8px;margin-bottom:10px;">
+                  <strong style="color:var(--walnut);display:block;">thuthu@thanglong.edu.vn</strong>
+                  <span style="color:var(--muted);">Trần Thị Lan Anh · Mã thẻ TT001</span>
+                </div>
+                <ul>
+                  <li>Mở <strong>Tổng quan (UC-09)</strong>: xem 5 KPI, biểu đồ tròn bản sao, thể loại và cảnh báo quá hạn <code>PM-2026-0002</code>.</li>
+                  <li>Trả phiếu <code>PM-2026-0002</code> (<strong>UC-06 &amp; UC-12</strong>): mở modal xem trước phí phạt (đã tịnh tiến ngày lễ/Chủ nhật) → hoàn tất.</li>
+                  <li>Lập phiếu mới tuần tự <code>PM-2026-0015</code> (<strong>UC-05</strong>), Thu phí (<strong>UC-07</strong>); mở Bạn đọc &amp; Nhân sự ở chế độ chỉ xem.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card-navy-head" style="border-color:var(--border);">
+              <div class="card-head-bar deep">03 · Vai trò Quản trị viên (1 phút)</div>
+              <div class="card-pad">
+                <div style="font-size:11.8px;margin-bottom:10px;">
+                  <strong style="color:var(--walnut);display:block;">admin@thanglong.edu.vn</strong>
+                  <span style="color:var(--muted);">Nguyễn Minh Quân · Mã thẻ AD001</span>
+                </div>
+                <ul>
+                  <li>Vào <strong>Bạn đọc &amp; Nhân sự (UC-10)</strong>: cấp tài khoản mới với 3 vai trò và thao tác Khóa / Mở khóa tài khoản.</li>
+                  <li>Thử đăng nhập nhanh <code>sv15</code> (LOCKED): hệ thống từ chối ngay (HTTP 403) và thông báo lý do.</li>
+                  <li>Quay lại Tổng quan kiểm tra bảng Nhật ký hoạt động (<code>audit_logs</code>) ghi vết đầy đủ mọi thao tác vừa demo.</li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
+        <div class="slide-footer"><span>Hệ thống Quản lý Thư viện Web (QLThuVien) · BTL Công nghệ Phần mềm (CSE1531)</span><strong>15 / 16</strong></div>
       </section>
 
-      <!-- SLIDE 15: THANK YOU -->
-      <section class="slide slide-cover">
-        <div>
-          <span style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.12);font-size:12px;">
-            KẾT THÚC PHẦN TRÌNH BÀY · SẴN SÀNG DEMO TRỰC TIẾP
-          </span>
-          <h1 style="font-family:var(--serif);font-size:40px;margin:34px 0 16px;">
-            Cảm ơn Thầy và Các bạn đã lắng nghe!
-          </h1>
-          <p style="font-size:17px;color:#cbd5e1;max-width:740px;">
-            Nhóm xin chuyển sang phần <strong>Demo sản phẩm thực tế tại <code>http://localhost:3000</code></strong>
-            và trả lời các câu hỏi phản biện của Giảng viên.
-          </p>
-        </div>
-        <div class="box" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#fff;">
-          <strong style="color:#fcd34d;">Tóm tắt điểm nhấn BTL QLThuVien v1.1.0:</strong>
-          <div style="margin-top:8px;font-size:14px;color:#e2e8f0;">
-            Kiến trúc 4 tầng Parnas (0% SQLite ở Domain/Services) · CSDL SQLite 3NF (8 bảng · 20 users · 12 đầu sách / 36 bản sao · 14 phiếu mượn) · Giao dịch UnitOfWork · Hết hạn đặt trước &amp; chuyển hàng đợi · 60/60 Test PASS (86.45% Stmts, 81.20% Branch, 99.11% Domain) · GitHub Actions CI · Giao diện Swiss Modernism 2.0 (3 vai trò).
+      <!-- SLIDE 16: TIẾN HÓA, AI & CẢM ƠN -->
+      <section class="slide slide-closing" data-slide="16">
+        <div style="border:1px solid var(--navy-border);padding:32px 38px 22px;height:100%;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;color:var(--walnut-light);margin-bottom:14px;">
+              CHƯƠNG 8 &amp; 9 · TIẾN HÓA PHẦN MỀM &amp; TỔNG KẾT
+            </div>
+            <div class="grid-2">
+              <div style="background:var(--navy);border:1px solid var(--navy-border);border-radius:8px;padding:18px 22px;">
+                <h3 style="font-family:var(--serif);font-size:19px;color:#fff;margin:0 0 12px;">Tiến hóa &amp; Kế hoạch Bảo trì (Chương 8)</h3>
+                <ul style="color:var(--border);">
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Quản lý phiên bản:</strong> Semantic Versioning v1.0.0 → v1.1.0 lưu chi tiết trong CHANGELOG.md.</li>
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Bảo trì sửa lỗi (PATCH):</strong> Hotfix qua nhánh riêng, kiểm chứng hồi quy CI trước khi hợp nhất.</li>
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Bảo trì thích nghi:</strong> Đổi sang SQL Server/PostgreSQL chỉ cần viết lại Tầng 4 Repository.</li>
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Hoàn thiện &amp; Phòng ngừa:</strong> Mở rộng email nhắc hạn/xuất báo cáo; giữ coverage domain ≥ 95%.</li>
+                </ul>
+              </div>
+              <div style="background:var(--navy);border:1px solid var(--navy-border);border-radius:8px;padding:18px 22px;">
+                <h3 style="font-family:var(--serif);font-size:19px;color:#fff;margin:0 0 12px;">Ứng dụng AI có Trách nhiệm (Chương 9)</h3>
+                <ul style="color:var(--border);">
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Con người làm chủ oracle:</strong> Phát hiện và hiệu chỉnh ca Chủ nhật 2026-12-13 khi tính trễ 5 ngày theo đúng đặc tả.</li>
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Kiểm chứng bắt buộc:</strong> Mọi mã và test đều qua tsc --noEmit, vitest và chạy thử server thực tế.</li>
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">An toàn thông tin:</strong> Không đưa bí mật hệ thống hay khóa JWT thật vào hội thoại AI.</li>
+                  <li style="color:var(--border);"><strong style="color:var(--walnut-light);">Giữ kiến trúc gọn sạch:</strong> Chỉ dùng mẫu thiết kế cần thiết (Parnas + UnitOfWork), tránh dư thừa.</li>
+                </ul>
+              </div>
+            </div>
           </div>
-        </div>
-        <div style="font-size:13px;color:#94a3b8;">
-          Kho lưu trữ tài liệu: <code>docs/01-phan-tich-de-tai.md</code> … <code>docs/06-kich-ban-demo.md</code> &amp; <code>docs/diagrams/*.puml</code>
+          <div style="text-align:center;">
+            <div style="width:220px;height:1.5px;background:var(--walnut-light);margin:0 auto 18px;"></div>
+            <h1 style="font-family:var(--serif);font-size:36px;color:#fff;margin:0 0 10px;">
+              Cảm ơn Hội đồng và Các bạn đã lắng nghe!
+            </h1>
+            <p style="font-size:14.5px;color:var(--walnut-light);margin:0;">
+              Sẵn sàng Demo trực tiếp tại http://localhost:3000 · QLThuVien v1.1.0 (60/60 Test PASS · 86,45% Stmts · 81,20% Branch)
+            </p>
+          </div>
+          <div style="text-align:right;font-size:11px;font-weight:700;color:var(--border);">16 / 16</div>
         </div>
       </section>
     </main>
@@ -963,10 +1654,10 @@
       <div class="ctrl-group">
         <button class="ctrl-btn" id="prevBtn">← Trước</button>
         <button class="ctrl-btn" id="nextBtn">Tiếp →</button>
-        <span id="counter" style="margin-left:6px;">Slide 1 / 15</span>
+        <span id="counter" style="margin-left:6px;">Slide 1 / 16</span>
       </div>
       <div class="ctrl-group">
-        <div class="progress-track"><div class="progress-fill" id="progressBar" style="width:6.6%"></div></div>
+        <div class="progress-track"><div class="progress-fill" id="progressBar" style="width:6.25%"></div></div>
         <button class="ctrl-btn" onclick="document.documentElement.requestFullscreen?.()">Toàn màn hình</button>
         <button class="ctrl-btn" onclick="window.print()">In / Xuất PDF</button>
       </div>
@@ -999,6 +1690,11 @@
           show(slides.length - 1);
         }
       });
+
+      const hashMatch = window.location.hash.match(/slide=(\d+)/i);
+      if (hashMatch) {
+        show(parseInt(hashMatch[1], 10) - 1);
+      }
     </script>
   </body>
 </html>

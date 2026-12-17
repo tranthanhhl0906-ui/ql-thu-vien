@@ -14,7 +14,7 @@ npm run demo
 ```
 Sau khi màn hình hiện `[QLThuVien] Máy chủ đang chạy tại http://localhost:3000`:
 - Mở trình duyệt truy cập **`http://localhost:3000`** để vào ứng dụng Web.
-- Mở file **`docs/presentation.html`** trực tiếp trên trình duyệt để trình chiếu 15 slide thuyết trình bảo vệ (hỗ trợ chạy 100% offline).
+- Mở file **`docs/QLThuVien-Bao-ve-BTL.pptx`** (PowerPoint 16 slide) hoặc **`docs/presentation.html`** (trình duyệt 16 slide, chạy 100% offline) để trình chiếu thuyết trình bảo vệ.
 
 ### Bộ dữ liệu mẫu (Seed) & Tài khoản Demo (1-click trên màn hình đăng nhập)
 CSDL được nạp sẵn **20 người dùng** (2 Admin, 3 Thủ thư, 15 Bạn đọc — có tài khoản `sv15` ở trạng thái `LOCKED`), **12 đầu sách / 36 bản sao**, **14 phiếu mượn**, **4 đặt trước**, **4 phí phạt** và **10 nhật ký thao tác**; giao diện áp dụng thiết kế **Swiss Modernism 2.0** (`design-system/qlthuvien/`).
