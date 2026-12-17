@@ -18,6 +18,12 @@ function findDueDateExactlyDaysLate(today: string, targetDaysLate: number): stri
       return candidate;
     }
   }
+  for (let offset = targetDaysLate; offset <= targetDaysLate + 7; offset++) {
+    const candidate = addDaysIso(today, -offset);
+    if (calculateLateFine(candidate, today).daysLate >= targetDaysLate) {
+      return candidate;
+    }
+  }
   return addDaysIso(today, -targetDaysLate);
 }
 

@@ -1,0 +1,280 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AppError } from '../../src/server/domain/errors.js';
+import {
+  IAuditLogRepository,
+  IBookRepository,
+  IFineRepository,
+  ILoanRepository,
+  IReservationRepository,
+  IUserRepository,
+} from '../../src/server/repositories/interfaces.js';
+import { LoanService } from '../../src/server/services/loanService.js';
+
+function createMockRepos() {
+  const userRepo: IUserRepository = {
+    findByEmail: vi.fn(),
+    findById: vi.fn().mockReturnValue({
+      id: 3,
+      member_code: 'A45101',
+      full_name: 'Lê Văn Hùng',
+      email: 'sv01@thanglong.edu.vn',
+      password_hash: 'hash',
+      role: 'READER',
+      phone: '0912345601',
+      status: 'ACTIVE',
+      created_at: '2026-01-01',
+    }),
+    findAll: vi.fn().mockReturnValue([]),
+    create: vi.fn(),
+    updateStatus: vi.fn(),
+  };
+
+  const bookRepo: IBookRepository = {
+    listCategories: vi.fn().mockReturnValue([]),
+    searchBooks: vi.fn().mockReturnValue([]),
+    findBookById: vi.fn(),
+    findBookByIsbn: vi.fn(),
+    createBook: vi.fn(),
+    updateBook: vi.fn(),
+    listCopiesByBookId: vi.fn().mockReturnValue([]),
+    findCopyById: vi.fn().mockReturnValue({
+      id: 10,
+      book_id: 2,
+      barcode: 'TLU-BK-010',
+      condition: 'GOOD',
+      status: 'AVAILABLE',
+      acquired_at: '2026-01-01',
+      book_title: 'Clean Code',
+    }),
+    findCopyByBarcode: vi.fn(),
+    createCopy: vi.fn(),
+    updateCopyStatus: vi.fn(),
+  };
+
+  const loanRepo: ILoanRepository = {
+    listLoans: vi.fn().mockReturnValue([]),
+    findById: vi.fn(),
+    countActiveByReader: vi.fn().mockReturnValue(1),
+    countOverdueByReader: vi.fn().mockReturnValue(0),
+    hasActiveLoanForBook: vi.fn().mockReturnValue(false),
+    create: vi.fn().mockImplementation((input) => ({
+      id: 99,
+      ...input,
+      returned_at: null,
+      renew_count: 0,
+      status: 'ACTIVE',
+      note: input.note ?? '',
+    })),
+    updateRenewal: vi.fn().mockImplementation((id, newDueDate, newRenewCount) => ({
+      id,
+      loan_code: 'PM-TEST',
+      reader_id: 3,
+      copy_id: 10,
+      librarian_id: 2,
+      borrowed_at: '2026-06-01',
+      due_date: newDueDate,
+      returned_at: null,
+      renew_count: newRenewCount,
+      status: 'ACTIVE',
+      note: '',
+    })),
+    markReturned: vi.fn().mockImplementation((id, returnedAt) => ({
+      id,
+      loan_code: 'PM-TEST',
+      reader_id: 3,
+      copy_id: 10,
+      librarian_id: 2,
+      borrowed_at: '2026-06-01',
+      due_date: '2026-06-15',
+      returned_at: returnedAt,
+      renew_count: 0,
+      status: 'RETURNED',
+      note: '',
+    })),
+    countTopBorrowedBooks: vi.fn().mockReturnValue([]),
+  };
+
+  const reservationRepo: IReservationRepository = {
+    listReservations: vi.fn().mockReturnValue([]),
+    findById: vi.fn(),
+    countActiveByReader: vi.fn().mockReturnValue(0),
+    hasActiveReservationForBook: vi.fn().mockReturnValue(false),
+    hasReaderActiveReservationForBook: vi.fn().mockReturnValue(false),
+    findOldestPendingByBook: vi.fn().mockReturnValue(undefined),
+    findReadyByReaderAndBook: vi.fn().mockReturnValue(undefined),
+    create: vi.fn(),
+    updateStatus: vi.fn(),
+  };
+
+  const fineRepo: IFineRepository = {
+    listFines: vi.fn().mockReturnValue([]),
+    findById: vi.fn(),
+    countUnpaidByReader: vi.fn().mockReturnValue(0),
+    create: vi.fn().mockImplementation((input) => ({
+      id: 50,
+      ...input,
+      status: 'UNPAID',
+      created_at: '2026-06-20',
+      paid_at: null,
+    })),
+    updateStatus: vi.fn(),
+  };
+
+  const auditRepo: IAuditLogRepository = {
+    create: vi.fn().mockImplementation((input) => ({ id: 1, ...input, created_at: '2026-06-20' })),
+    listRecent: vi.fn().mockReturnValue([]),
+  };
+
+  return { userRepo, bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo };
+}
+
+describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL thật)', () => {
+  it('issueLoan thành công: tạo phiếu hạn +14 ngày và chuyển bản sao sang BORROWED', () => {
+    const repos = createMockRepos();
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo
+    );
+
+    const loan = service.issueLoan(2, 3, 10, '2026-06-01');
+    expect(loan.due_date).toBe('2026-06-15');
+    expect(repos.bookRepo.updateCopyStatus).toHaveBeenCalledWith(10, 'BORROWED');
+    expect(repos.auditRepo.create).toHaveBeenCalled();
+  });
+
+  it('issueLoan bị chặn khi bạn đọc đang mượn đủ 5 cuốn', () => {
+    const repos = createMockRepos();
+    vi.mocked(repos.loanRepo.countActiveByReader).mockReturnValue(5);
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo
+    );
+
+    expect(() => service.issueLoan(2, 3, 10, '2026-06-01')).toThrow(AppError);
+  });
+
+  it('issueLoan bị chặn khi bạn đọc còn phí phạt chưa đóng', () => {
+    const repos = createMockRepos();
+    vi.mocked(repos.fineRepo.countUnpaidByReader).mockReturnValue(1);
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo
+    );
+
+    expect(() => service.issueLoan(2, 3, 10, '2026-06-01')).toThrow('phí phạt');
+  });
+
+  it('renewLoan bị chặn khi có người đặt trước đầu sách', () => {
+    const repos = createMockRepos();
+    vi.mocked(repos.loanRepo.findById).mockReturnValue({
+      id: 1,
+      loan_code: 'PM-01',
+      reader_id: 3,
+      copy_id: 10,
+      librarian_id: 2,
+      borrowed_at: '2026-06-01',
+      due_date: '2026-06-15',
+      returned_at: null,
+      renew_count: 0,
+      status: 'ACTIVE',
+      note: '',
+      book_id: 2,
+    });
+    vi.mocked(repos.reservationRepo.hasActiveReservationForBook).mockReturnValue(true);
+
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo
+    );
+
+    expect(() => service.renewLoan(1, 3, 'READER', '2026-06-10')).toThrow('đặt trước');
+  });
+
+  it('renewLoan bị chặn khi sinh viên gia hạn hộ phiếu của sinh viên khác (403)', () => {
+    const repos = createMockRepos();
+    vi.mocked(repos.loanRepo.findById).mockReturnValue({
+      id: 1,
+      loan_code: 'PM-01',
+      reader_id: 4,
+      copy_id: 10,
+      librarian_id: 2,
+      borrowed_at: '2026-06-01',
+      due_date: '2026-06-15',
+      returned_at: null,
+      renew_count: 0,
+      status: 'ACTIVE',
+      note: '',
+      book_id: 2,
+    });
+
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo
+    );
+
+    expect(() => service.renewLoan(1, 3, 'READER', '2026-06-10')).toThrow('không có quyền');
+  });
+
+  it('returnLoan trễ hạn + có người đặt trước -> tạo Fine + chuyển copy sang RESERVED và reservation sang READY', () => {
+    const repos = createMockRepos();
+    vi.mocked(repos.loanRepo.findById).mockReturnValue({
+      id: 7,
+      loan_code: 'PM-07',
+      reader_id: 3,
+      copy_id: 10,
+      librarian_id: 2,
+      borrowed_at: '2026-06-01',
+      due_date: '2026-06-15',
+      returned_at: null,
+      renew_count: 0,
+      status: 'ACTIVE',
+      note: '',
+      book_id: 2,
+    });
+    vi.mocked(repos.reservationRepo.findOldestPendingByBook).mockReturnValue({
+      id: 12,
+      reader_id: 4,
+      book_id: 2,
+      reserved_at: '2026-06-10',
+      expires_at: '2026-06-17',
+      status: 'PENDING',
+    });
+
+    const service = new LoanService(
+      repos.userRepo,
+      repos.bookRepo,
+      repos.loanRepo,
+      repos.reservationRepo,
+      repos.fineRepo,
+      repos.auditRepo
+    );
+
+    // Trả 2026-06-18 -> trễ 3 ngày -> 15,000đ
+    const res = service.returnLoan(7, 2, '2026-06-18', 'GOOD');
+    expect(res.fine).not.toBeNull();
+    expect(res.fine!.amount).toBe(15_000);
+    expect(res.fulfilledReservationId).toBe(12);
+    expect(repos.bookRepo.updateCopyStatus).toHaveBeenCalledWith(10, 'RESERVED', 'GOOD');
+    expect(repos.reservationRepo.updateStatus).toHaveBeenCalledWith(12, 'READY', '2026-06-21');
+  });
+});
