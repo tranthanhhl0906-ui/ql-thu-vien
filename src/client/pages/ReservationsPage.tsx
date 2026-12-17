@@ -42,6 +42,11 @@ export function ReservationsPage({ user }: { user: User }) {
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
+      <div className="card" style={{ marginBottom: 14, padding: '12px 16px', fontSize: 13, color: '#4b5563' }}>
+        <strong>Quy tắc hàng đợi:</strong> PENDING: hiệu lực 30 ngày · READY: giữ chỗ 3 ngày, quá hạn
+        tự chuyển <code>EXPIRED</code> và nhường bản sao cho người kế tiếp.
+      </div>
+
       <div className="card">
         <div className="table-wrap">
           <table>
@@ -51,7 +56,7 @@ export function ReservationsPage({ user }: { user: User }) {
                 {user.role !== 'READER' && <th>Bạn đọc</th>}
                 <th>Đầu sách</th>
                 <th>Ngày đặt</th>
-                <th>Hạn giữ chỗ</th>
+                <th>Hạn hiệu lực / Giữ chỗ</th>
                 <th>Trạng thái</th>
                 <th style={{ textAlign: 'right' }}>Thao tác</th>
               </tr>

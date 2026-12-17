@@ -83,6 +83,18 @@ export class SqliteReservationRepository implements IReservationRepository {
       .get(readerId, bookId) as ReservationRecord | undefined;
   }
 
+  findExpired(today: string): ReservationRecord[] {
+    return this.db
+      .prepare(
+        `SELECT r.*, b.title AS book_title
+         FROM reservations r
+         JOIN books b ON b.id = r.book_id
+         WHERE r.status IN ('PENDING', 'READY') AND r.expires_at < ?
+         ORDER BY r.id ASC`
+      )
+      .all(today) as unknown as ReservationRecord[];
+  }
+
   create(input: {
     reader_id: number;
     book_id: number;
@@ -91,25 +103,22 @@ export class SqliteReservationRepository implements IReservationRepository {
   }): ReservationRecord {
     const res = this.db
       .prepare(
-        `INSERT INTO reservations (reader_id, book_id, reserved_at, expires_at, status)
-         VALUES (?, ?, ?, ?, 'PENDING')`
+        `INSERT INTO reservations (reader_id, book_id, held_copy_id, reserved_at, expires_at, status)
+         VALUES (?, ?, NULL, ?, ?, 'PENDING')`
       )
       .run(input.reader_id, input.book_id, input.reserved_at, input.expires_at);
     return this.findById(Number(res.lastInsertRowid))!;
   }
 
-  updateStatus(
-    id: number,
-    status: ReservationStatus,
-    expiresAt?: string
-  ): ReservationRecord | undefined {
-    if (expiresAt) {
-      this.db
-        .prepare('UPDATE reservations SET status = ?, expires_at = ? WHERE id = ?')
-        .run(status, expiresAt, id);
-    } else {
-      this.db.prepare('UPDATE reservations SET status = ? WHERE id = ?').run(status, id);
-    }
+  markReady(id: number, heldCopyId: number, expiresAt: string): ReservationRecord | undefined {
+    this.db
+      .prepare("UPDATE reservations SET status = 'READY', held_copy_id = ?, expires_at = ? WHERE id = ?")
+      .run(heldCopyId, expiresAt, id);
+    return this.findById(id);
+  }
+
+  updateStatus(id: number, status: ReservationStatus): ReservationRecord | undefined {
+    this.db.prepare('UPDATE reservations SET status = ? WHERE id = ?').run(status, id);
     return this.findById(id);
   }
 }

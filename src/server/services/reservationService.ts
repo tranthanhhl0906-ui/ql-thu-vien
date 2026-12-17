@@ -1,15 +1,17 @@
 import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
-import { addDaysIso, canReserveBook } from '../domain/loanPolicy.js';
+import { addDaysIso, canReserveBook, LOAN_POLICY } from '../domain/loanPolicy.js';
 import {
   IAuditLogRepository,
   IBookRepository,
   ILoanRepository,
   IReservationRepository,
   IUnitOfWork,
+  IUserRepository,
   ReservationRecord,
   UserRole,
 } from '../repositories/interfaces.js';
+import { releaseOrPromoteCopy } from './reservationQueue.js';
 
 export class ReservationService {
   constructor(
@@ -17,7 +19,8 @@ export class ReservationService {
     private readonly loanRepo: ILoanRepository,
     private readonly reservationRepo: IReservationRepository,
     private readonly auditRepo: IAuditLogRepository,
-    private readonly uow: IUnitOfWork
+    private readonly uow: IUnitOfWork,
+    private readonly userRepo?: IUserRepository
   ) {}
 
   listReservations(actorId: number, actorRole: UserRole): ReservationRecord[] {
@@ -53,7 +56,7 @@ export class ReservationService {
         reader_id: readerId,
         book_id: bookId,
         reserved_at: today,
-        expires_at: addDaysIso(today, 7),
+        expires_at: addDaysIso(today, LOAN_POLICY.RESERVATION_REQUEST_VALID_DAYS),
       });
 
       this.auditRepo.create({
@@ -71,7 +74,8 @@ export class ReservationService {
   cancelReservation(
     reservationId: number,
     actorId: number,
-    actorRole: UserRole
+    actorRole: UserRole,
+    today: string = getTodayIso()
   ): ReservationRecord {
     return this.uow.runInTransaction(() => {
       const res = this.reservationRepo.findById(reservationId);
@@ -85,16 +89,22 @@ export class ReservationService {
         throw new AppError('Chỉ có thể hủy phiếu đặt trước đang chờ hoặc sẵn sàng.', 400);
       }
 
-      // Nếu bản sao đang được giữ chỗ riêng cho phiếu READY này thì trả về AVAILABLE
+      const updated = this.reservationRepo.updateStatus(reservationId, 'CANCELLED')!;
+
       if (res.status === 'READY') {
-        const copies = this.bookRepo.listCopiesByBookId(res.book_id);
-        const reservedCopy = copies.find((c) => c.status === 'RESERVED');
-        if (reservedCopy) {
-          this.bookRepo.updateCopyStatus(reservedCopy.id, 'AVAILABLE');
+        const copyId =
+          res.held_copy_id ??
+          this.bookRepo.listCopiesByBookId(res.book_id).find((c) => c.status === 'RESERVED')?.id;
+        if (copyId) {
+          releaseOrPromoteCopy(
+            { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+            copyId,
+            res.book_id,
+            today
+          );
         }
       }
 
-      const updated = this.reservationRepo.updateStatus(reservationId, 'CANCELLED')!;
       this.auditRepo.create({
         actor_id: actorId,
         action: 'CANCEL_RESERVATION',
@@ -103,6 +113,53 @@ export class ReservationService {
         detail: `Hủy đặt trước sách "${res.book_title ?? res.book_id}"`,
       });
       return updated;
+    });
+  }
+
+  expireStaleReservations(today: string = getTodayIso()): number {
+    return this.uow.runInTransaction(() => {
+      const expiredList = this.reservationRepo.findExpired(today);
+      if (expiredList.length === 0) {
+        return 0;
+      }
+
+      // Bước 1: đánh dấu EXPIRED cho toàn bộ PENDING quá hạn trước để tránh tự động nhấc lên khi xử lý READY
+      for (const item of expiredList) {
+        if (item.status === 'PENDING') {
+          this.reservationRepo.updateStatus(item.id, 'EXPIRED');
+        }
+      }
+
+      // Bước 2: đánh dấu EXPIRED cho READY quá hạn và chuyển bản sao cho người kế tiếp (hoặc AVAILABLE)
+      for (const item of expiredList) {
+        if (item.status === 'READY') {
+          this.reservationRepo.updateStatus(item.id, 'EXPIRED');
+          const copyId =
+            item.held_copy_id ??
+            this.bookRepo.listCopiesByBookId(item.book_id).find((c) => c.status === 'RESERVED')?.id;
+          if (copyId) {
+            releaseOrPromoteCopy(
+              { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+              copyId,
+              item.book_id,
+              today
+            );
+          }
+        }
+      }
+
+      const systemAdmin = this.userRepo?.findAll('ADMIN')[0];
+      if (systemAdmin) {
+        this.auditRepo.create({
+          actor_id: systemAdmin.id,
+          action: 'EXPIRE_RESERVATION',
+          entity_type: 'reservation',
+          entity_id: expiredList[0].id,
+          detail: `Tự động hết hạn ${expiredList.length} phiếu đặt trước quá hạn (${today})`,
+        });
+      }
+
+      return expiredList.length;
     });
   }
 }

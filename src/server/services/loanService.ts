@@ -3,12 +3,10 @@ import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
 import { calculateLateFine, FINE_POLICY } from '../domain/fineCalculator.js';
 import {
-  addDaysIso,
   canBorrowBook,
   canRenewLoan,
   computeInitialDueDate,
   computeNewDueDate,
-  LOAN_POLICY,
 } from '../domain/loanPolicy.js';
 import {
   CopyCondition,
@@ -24,6 +22,7 @@ import {
   LoanStatus,
   UserRole,
 } from '../repositories/interfaces.js';
+import { releaseOrPromoteCopy } from './reservationQueue.js';
 
 export interface ReturnPreviewResult {
   loan: LoanRecord;
@@ -79,13 +78,17 @@ export class LoanService {
       const unpaidFinesCount = this.fineRepo.countUnpaidByReader(readerId);
       const overdueLoansCount = this.loanRepo.countOverdueByReader(readerId, borrowDate);
 
+      const reservedForReader = Boolean(
+        readyReservation && (readyReservation.held_copy_id == null || readyReservation.held_copy_id === copyId)
+      );
+
       const decision = canBorrowBook({
         readerStatus: reader.status,
         activeLoansCount,
         unpaidFinesCount,
         overdueLoansCount,
         copyStatus: copy.status,
-        reservedForReader: Boolean(readyReservation),
+        reservedForReader,
       });
 
       if (!decision.allowed) {
@@ -109,6 +112,14 @@ export class LoanService {
 
       if (readyReservation) {
         this.reservationRepo.updateStatus(readyReservation.id, 'FULFILLED');
+        if (readyReservation.held_copy_id != null && readyReservation.held_copy_id !== copyId) {
+          releaseOrPromoteCopy(
+            { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+            readyReservation.held_copy_id,
+            copy.book_id,
+            borrowDate
+          );
+        }
       }
 
       this.auditRepo.create({
@@ -237,18 +248,13 @@ export class LoanService {
         this.bookRepo.updateCopyStatus(loan.copy_id, 'LOST', 'LOST');
       } else {
         const copy = this.bookRepo.findCopyById(loan.copy_id)!;
-        const nextReservation = this.reservationRepo.findOldestPendingByBook(copy.book_id);
-        if (nextReservation) {
-          this.bookRepo.updateCopyStatus(loan.copy_id, 'RESERVED', condition);
-          this.reservationRepo.updateStatus(
-            nextReservation.id,
-            'READY',
-            addDaysIso(returnDate, LOAN_POLICY.RESERVATION_HOLD_DAYS)
-          );
-          fulfilledReservationId = nextReservation.id;
-        } else {
-          this.bookRepo.updateCopyStatus(loan.copy_id, 'AVAILABLE', condition);
-        }
+        fulfilledReservationId = releaseOrPromoteCopy(
+          { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+          loan.copy_id,
+          copy.book_id,
+          returnDate,
+          condition
+        );
       }
 
       this.auditRepo.create({

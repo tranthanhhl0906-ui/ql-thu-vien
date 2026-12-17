@@ -55,12 +55,29 @@ export function createApp(
     auditRepo,
     uow
   );
-  const reservationService = new ReservationService(bookRepo, loanRepo, reservationRepo, auditRepo, uow);
+  const reservationService = new ReservationService(
+    bookRepo,
+    loanRepo,
+    reservationRepo,
+    auditRepo,
+    uow,
+    userRepo
+  );
   const fineService = new FineService(fineRepo, auditRepo);
   const userService = new UserService(userRepo, auditRepo);
   const reportService = new ReportService(bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo);
 
   const authMiddleware = authenticate(jwtSecret);
+
+  // Hết hạn đặt trước lười (lazy expiration) trước khi xử lý các request API
+  app.use('/api', (_req, _res, next) => {
+    try {
+      reservationService.expireStaleReservations();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'QLThuVien', timestamp: new Date().toISOString() });

@@ -78,6 +78,7 @@ export interface Reservation {
   id: number;
   reader_id: number;
   book_id: number;
+  held_copy_id: number | null;
   reserved_at: string;
   expires_at: string;
   status: 'PENDING' | 'READY' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';

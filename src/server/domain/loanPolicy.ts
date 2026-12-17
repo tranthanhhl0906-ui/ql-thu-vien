@@ -7,6 +7,7 @@ export const LOAN_POLICY = {
   DEFAULT_LOAN_DAYS: 14,
   RENEW_EXTRA_DAYS: 7,
   RESERVATION_HOLD_DAYS: 3,
+  RESERVATION_REQUEST_VALID_DAYS: 30,
 } as const;
 
 export interface PolicyDecision {

@@ -105,7 +105,9 @@ function createMockRepos() {
     hasReaderActiveReservationForBook: vi.fn().mockReturnValue(false),
     findOldestPendingByBook: vi.fn().mockReturnValue(undefined),
     findReadyByReaderAndBook: vi.fn().mockReturnValue(undefined),
+    findExpired: vi.fn().mockReturnValue([]),
     create: vi.fn(),
+    markReady: vi.fn(),
     updateStatus: vi.fn(),
   };
 
@@ -267,8 +269,9 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
       id: 12,
       reader_id: 4,
       book_id: 2,
+      held_copy_id: null,
       reserved_at: '2026-06-10',
-      expires_at: '2026-06-17',
+      expires_at: '2026-07-10',
       status: 'PENDING',
     });
 
@@ -288,6 +291,6 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
     expect(res.fine!.amount).toBe(15_000);
     expect(res.fulfilledReservationId).toBe(12);
     expect(repos.bookRepo.updateCopyStatus).toHaveBeenCalledWith(10, 'RESERVED', 'GOOD');
-    expect(repos.reservationRepo.updateStatus).toHaveBeenCalledWith(12, 'READY', '2026-06-21');
+    expect(repos.reservationRepo.markReady).toHaveBeenCalledWith(12, 10, '2026-06-21');
   });
 });

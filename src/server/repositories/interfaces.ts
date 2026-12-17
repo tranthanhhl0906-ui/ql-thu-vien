@@ -76,6 +76,7 @@ export interface ReservationRecord {
   id: number;
   reader_id: number;
   book_id: number;
+  held_copy_id: number | null;
   reserved_at: string;
   expires_at: string;
   status: ReservationStatus;
@@ -194,13 +195,15 @@ export interface IReservationRepository {
   hasReaderActiveReservationForBook(readerId: number, bookId: number): boolean;
   findOldestPendingByBook(bookId: number): ReservationRecord | undefined;
   findReadyByReaderAndBook(readerId: number, bookId: number): ReservationRecord | undefined;
+  findExpired(today: string): ReservationRecord[];
   create(input: {
     reader_id: number;
     book_id: number;
     reserved_at: string;
     expires_at: string;
   }): ReservationRecord;
-  updateStatus(id: number, status: ReservationStatus, expiresAt?: string): ReservationRecord | undefined;
+  markReady(id: number, heldCopyId: number, expiresAt: string): ReservationRecord | undefined;
+  updateStatus(id: number, status: ReservationStatus): ReservationRecord | undefined;
 }
 
 export interface IFineRepository {
