@@ -1,10 +1,26 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Lock, Unlock, UserPlus } from 'lucide-react';
+import { Lock, Search, ShieldAlert, Unlock, UserCheck, UserPlus, Users, X } from 'lucide-react';
 import { apiRequest } from '../api';
+import { Modal } from '../components/Modal';
 import { User, UserRole, UserStatus } from '../types';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  ADMIN: 'Quản trị viên',
+  LIBRARIAN: 'Thủ thư',
+  READER: 'Bạn đọc',
+};
 
 export function UsersPage({ currentUser }: { currentUser: User }) {
   const [users, setUsers] = useState<User[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | UserStatus>('ALL');
   const [showModal, setShowModal] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -67,26 +83,155 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
     }
   }
 
+  const readerCount = users.filter((u) => u.role === 'READER').length;
+  const librarianCount = users.filter((u) => u.role === 'LIBRARIAN').length;
+  const adminCount = users.filter((u) => u.role === 'ADMIN').length;
+  const lockedCount = users.filter((u) => u.status === 'LOCKED').length;
+
+  const filteredUsers = users.filter((u) => {
+    if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+    if (statusFilter !== 'ALL' && u.status !== statusFilter) return false;
+    if (!searchTerm.trim()) return true;
+    const kw = searchTerm.trim().toLowerCase();
+    return (
+      u.full_name.toLowerCase().includes(kw) ||
+      u.member_code.toLowerCase().includes(kw) ||
+      u.email.toLowerCase().includes(kw) ||
+      (u.phone ?? '').toLowerCase().includes(kw)
+    );
+  });
+
   return (
     <div>
-      {message && <div className="alert alert-success">{message}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {message && (
+        <div className="alert alert-success" role="status">
+          <span>{message}</span>
+        </div>
+      )}
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+        </div>
+      )}
 
-      <div className="toolbar">
-        <div style={{ color: '#5b6472', fontSize: 13 }}>
-          Tổng số tài khoản: {users.length}
-          {currentUser.role !== 'ADMIN' && (
-            <span style={{ marginLeft: 12, color: '#b45309', fontWeight: 500 }}>
-              · Chế độ chỉ xem — chỉ Quản trị viên được cấp/khóa tài khoản
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Tổng tài khoản</span>
+            <span className="kpi-icon">
+              <Users size={16} aria-hidden="true" />
+            </span>
+          </div>
+          <div className="kpi-value tabular">{users.length}</div>
+          <div className="kpi-sub">Đang hiển thị: {filteredUsers.length}</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Bạn đọc (READER)</span>
+            <span className="kpi-icon ok">
+              <UserCheck size={16} aria-hidden="true" />
+            </span>
+          </div>
+          <div className="kpi-value tabular">{readerCount}</div>
+          <div className="kpi-sub">Sinh viên &amp; độc giả</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Thủ thư (LIBRARIAN)</span>
+            <span className="kpi-icon">
+              <Users size={16} aria-hidden="true" />
+            </span>
+          </div>
+          <div className="kpi-value tabular">{librarianCount}</div>
+          <div className="kpi-sub">Vận hành quầy mượn trả</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Quản trị viên (ADMIN)</span>
+            <span className="kpi-icon gold">
+              <ShieldAlert size={16} aria-hidden="true" />
+            </span>
+          </div>
+          <div className="kpi-value tabular">{adminCount}</div>
+          <div className="kpi-sub">Quản trị phân quyền</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Đang bị khóa</span>
+            <span className={`kpi-icon ${lockedCount > 0 ? 'warn' : 'ok'}`}>
+              <Lock size={16} aria-hidden="true" />
+            </span>
+          </div>
+          <div
+            className="kpi-value tabular"
+            style={{ color: lockedCount > 0 ? 'var(--color-destructive)' : 'var(--color-success)' }}
+          >
+            {lockedCount}
+          </div>
+          <div className="kpi-sub">Không thể đăng nhập</div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 18 }}>
+        <div className="toolbar" style={{ marginBottom: 0 }}>
+          <div className="toolbar-group" style={{ flex: 1 }}>
+            <div className="search-box">
+              <Search size={16} className="search-icon" aria-hidden="true" />
+              <input
+                className="input"
+                style={{ width: '100%', paddingLeft: 36, paddingRight: searchTerm ? 34 : 12 }}
+                placeholder="Tìm theo tên, mã thẻ, email, số điện thoại..."
+                aria-label="Tìm kiếm tài khoản"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => setSearchTerm('')}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <select
+              className="select"
+              aria-label="Lọc theo vai trò"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value as 'ALL' | UserRole)}
+            >
+              <option value="ALL">Tất cả vai trò ({users.length})</option>
+              <option value="READER">Bạn đọc ({readerCount})</option>
+              <option value="LIBRARIAN">Thủ thư ({librarianCount})</option>
+              <option value="ADMIN">Quản trị viên ({adminCount})</option>
+            </select>
+
+            <select
+              className="select"
+              aria-label="Lọc theo trạng thái"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | UserStatus)}
+            >
+              <option value="ALL">Mọi trạng thái</option>
+              <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
+              <option value="LOCKED">Đã khóa (LOCKED)</option>
+            </select>
+          </div>
+
+          {currentUser.role === 'ADMIN' ? (
+            <button type="button" className="btn btn-accent" onClick={() => setShowModal(true)}>
+              <UserPlus size={16} aria-hidden="true" />
+              Thêm tài khoản
+            </button>
+          ) : (
+            <span className="badge badge-amber">
+              Chế độ chỉ xem — chỉ Quản trị viên được cấp/khóa tài khoản
             </span>
           )}
         </div>
-        {currentUser.role === 'ADMIN' && (
-          <button className="btn btn-accent" onClick={() => setShowModal(true)}>
-            <UserPlus size={16} />
-            Thêm tài khoản
-          </button>
-        )}
       </div>
 
       <div className="card">
@@ -94,8 +239,8 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
           <table>
             <thead>
               <tr>
+                <th>Thành viên</th>
                 <th>Mã thẻ</th>
-                <th>Họ và tên</th>
                 <th>Email</th>
                 <th>Vai trò</th>
                 <th>Điện thoại</th>
@@ -104,13 +249,34 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {filteredUsers.map((u) => (
                 <tr key={u.id}>
-                  <td><code>{u.member_code}</code></td>
-                  <td><strong>{u.full_name}</strong></td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className={`avatar-circle avatar-${u.role}`} aria-hidden="true">
+                        {getInitials(u.full_name)}
+                      </span>
+                      <strong>{u.full_name}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    <code className="mono">{u.member_code}</code>
+                  </td>
                   <td>{u.email}</td>
-                  <td><span className="badge badge-blue">{u.role}</span></td>
-                  <td>{u.phone || '—'}</td>
+                  <td>
+                    <span
+                      className={`badge ${
+                        u.role === 'ADMIN'
+                          ? 'badge-amber'
+                          : u.role === 'LIBRARIAN'
+                            ? 'badge-blue'
+                            : 'badge-gray'
+                      }`}
+                    >
+                      {ROLE_LABELS[u.role]}
+                    </span>
+                  </td>
+                  <td className="tabular">{u.phone || '—'}</td>
                   <td>
                     <span className={`badge ${u.status === 'ACTIVE' ? 'badge-green' : 'badge-red'}`}>
                       {u.status}
@@ -120,10 +286,15 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                     <td style={{ textAlign: 'right' }}>
                       {u.id !== currentUser.id && (
                         <button
-                          className="btn btn-outline btn-sm"
+                          type="button"
+                          className={`btn btn-sm ${u.status === 'ACTIVE' ? 'btn-danger' : 'btn-outline'}`}
                           onClick={() => void toggleStatus(u)}
                         >
-                          {u.status === 'ACTIVE' ? <Lock size={13} /> : <Unlock size={13} />}
+                          {u.status === 'ACTIVE' ? (
+                            <Lock size={13} aria-hidden="true" />
+                          ) : (
+                            <Unlock size={13} aria-hidden="true" />
+                          )}
                           {u.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}
                         </button>
                       )}
@@ -131,95 +302,101 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                   )}
                 </tr>
               ))}
+              {filteredUsers.length === 0 && (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', color: 'var(--color-muted-foreground)', padding: 28 }}>
+                    Không tìm thấy tài khoản nào khớp bộ lọc.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
       {showModal && currentUser.role === 'ADMIN' && (
-        <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Cấp tài khoản thư viện mới</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setShowModal(false)}>
-                Hủy
-              </button>
+        <Modal
+          title="Cấp tài khoản thư viện mới"
+          onClose={() => setShowModal(false)}
+          footer={
+            <button className="btn btn-primary" form="create-user-form" type="submit">
+              Tạo tài khoản
+            </button>
+          }
+        >
+          <form id="create-user-form" onSubmit={handleCreate} className="form-grid">
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="u-code">Mã thẻ / Mã SV</label>
+                <input
+                  id="u-code"
+                  className="input"
+                  required
+                  value={form.member_code}
+                  onChange={(e) => setForm({ ...form, member_code: e.target.value })}
+                  placeholder="A45120"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="u-role">Vai trò</label>
+                <select
+                  id="u-role"
+                  className="select"
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
+                >
+                  <option value="READER">READER (Bạn đọc)</option>
+                  <option value="LIBRARIAN">LIBRARIAN (Thủ thư)</option>
+                  <option value="ADMIN">ADMIN (Quản trị viên)</option>
+                </select>
+              </div>
             </div>
-            <form onSubmit={handleCreate}>
-              <div className="modal-body form-grid">
-                <div className="form-row-2">
-                  <div className="field">
-                    <label>Mã thẻ / Mã SV</label>
-                    <input
-                      className="input"
-                      required
-                      value={form.member_code}
-                      onChange={(e) => setForm({ ...form, member_code: e.target.value })}
-                      placeholder="A45105"
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Vai trò</label>
-                    <select
-                      className="select"
-                      value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
-                    >
-                      <option value="READER">READER (Bạn đọc)</option>
-                      <option value="LIBRARIAN">LIBRARIAN (Thủ thư)</option>
-                      <option value="ADMIN">ADMIN (Quản trị viên)</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="field">
-                  <label>Họ và tên</label>
-                  <input
-                    className="input"
-                    required
-                    value={form.full_name}
-                    onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  />
-                </div>
-                <div className="form-row-2">
-                  <div className="field">
-                    <label>Email</label>
-                    <input
-                      className="input"
-                      type="email"
-                      required
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Số điện thoại</label>
-                    <input
-                      className="input"
-                      value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div className="field">
-                  <label>Mật khẩu khởi tạo</label>
-                  <input
-                    className="input"
-                    type="password"
-                    required
-                    minLength={6}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  />
-                </div>
+            <div className="field">
+              <label htmlFor="u-name">Họ và tên</label>
+              <input
+                id="u-name"
+                className="input"
+                required
+                value={form.full_name}
+                onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+              />
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="u-email">Email</label>
+                <input
+                  id="u-email"
+                  className="input"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
               </div>
-              <div className="modal-footer">
-                <button className="btn btn-primary" type="submit">
-                  Tạo tài khoản
-                </button>
+              <div className="field">
+                <label htmlFor="u-phone">Số điện thoại</label>
+                <input
+                  id="u-phone"
+                  className="input"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                />
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div className="field">
+              <label htmlFor="u-pass">Mật khẩu khởi tạo</label>
+              <input
+                id="u-pass"
+                className="input"
+                type="password"
+                required
+                minLength={6}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

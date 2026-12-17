@@ -1,16 +1,19 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { CheckCircle2, Plus, RefreshCw, Undo2 } from 'lucide-react';
+import { CheckCircle2, Plus, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import { apiRequest, formatMoney } from '../api';
+import { Modal } from '../components/Modal';
 import { Book, BookCopy, Loan, ReturnPreview, User } from '../types';
+
+type LoanFilter = 'ALL' | 'ACTIVE' | 'OVERDUE' | 'RETURNED';
 
 export function LoansPage({ user }: { user: User }) {
   const isStaff = user.role === 'LIBRARIAN' || user.role === 'ADMIN';
   const [loans, setLoans] = useState<Loan[]>([]);
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<LoanFilter>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // Modal Lập phiếu mượn
   const [showIssueModal, setShowIssueModal] = useState(false);
   const [readers, setReaders] = useState<User[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
@@ -18,18 +21,16 @@ export function LoansPage({ user }: { user: User }) {
   const [copies, setCopies] = useState<BookCopy[]>([]);
   const [issueForm, setIssueForm] = useState({ readerId: 0, copyId: 0, note: '' });
 
-  // Modal Xem trước trả sách & tính phí phạt
   const [returnPreview, setReturnPreview] = useState<ReturnPreview | null>(null);
   const [returnCondition, setReturnCondition] = useState<'GOOD' | 'FAIR' | 'DAMAGED' | 'LOST'>('GOOD');
 
-  async function loadLoans(status = statusFilter) {
-    const q = status ? `?status=${status}` : '';
-    const res = await apiRequest<{ loans: Loan[] }>(`/api/loans${q}`);
+  async function loadLoans() {
+    const res = await apiRequest<{ loans: Loan[] }>('/api/loans');
     setLoans(res.loans);
   }
 
   useEffect(() => {
-    void loadLoans('');
+    void loadLoans();
   }, []);
 
   async function openIssueModal() {
@@ -39,10 +40,11 @@ export function LoansPage({ user }: { user: User }) {
         apiRequest<{ users: User[] }>('/api/users?role=READER'),
         apiRequest<{ books: Book[] }>('/api/books'),
       ]);
-      setReaders(uRes.users);
+      const activeReaders = uRes.users.filter((u) => u.status === 'ACTIVE');
+      setReaders(activeReaders);
       const availableBooks = bRes.books.filter((b) => Number(b.available_copies) > 0);
       setBooks(availableBooks);
-      const defaultReaderId = uRes.users[0]?.id || 0;
+      const defaultReaderId = activeReaders[0]?.id || 0;
       const defaultBookId = availableBooks[0]?.id || 0;
       setSelectedBookId(defaultBookId);
       if (defaultBookId) {
@@ -73,12 +75,12 @@ export function LoansPage({ user }: { user: User }) {
     setError('');
     setMessage('');
     try {
-      await apiRequest('/api/loans', {
+      const res = await apiRequest<{ loan: Loan }>('/api/loans', {
         method: 'POST',
         body: JSON.stringify(issueForm),
       });
       setShowIssueModal(false);
-      setMessage('Đã lập phiếu mượn mới thành công (thời hạn 14 ngày).');
+      setMessage(`Đã lập phiếu mượn ${res.loan.loan_code} thành công (hạn trả ${res.loan.due_date}).`);
       await loadLoans();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể lập phiếu mượn');
@@ -118,8 +120,7 @@ export function LoansPage({ user }: { user: User }) {
     setError('');
     setMessage('');
     try {
-      const payload =
-        returnCondition === 'LOST' ? { lost: true } : { condition: returnCondition };
+      const payload = returnCondition === 'LOST' ? { lost: true } : { condition: returnCondition };
       const res = await apiRequest<{
         loan: Loan;
         fine: { amount: number } | null;
@@ -140,35 +141,138 @@ export function LoansPage({ user }: { user: User }) {
   }
 
   const todayIso = new Date().toISOString().slice(0, 10);
+  const activeCount = loans.filter((l) => l.status === 'ACTIVE').length;
+  const overdueCount = loans.filter((l) => l.status === 'ACTIVE' && l.due_date < todayIso).length;
+  const returnedCount = loans.filter((l) => l.status === 'RETURNED').length;
+
+  const filteredLoans = loans.filter((l) => {
+    const isOverdue = l.status === 'ACTIVE' && l.due_date < todayIso;
+    if (statusFilter === 'ACTIVE' && l.status !== 'ACTIVE') return false;
+    if (statusFilter === 'OVERDUE' && !isOverdue) return false;
+    if (statusFilter === 'RETURNED' && l.status !== 'RETURNED') return false;
+    if (!searchTerm.trim()) return true;
+    const kw = searchTerm.trim().toLowerCase();
+    return (
+      l.loan_code.toLowerCase().includes(kw) ||
+      (l.reader_name ?? '').toLowerCase().includes(kw) ||
+      (l.reader_code ?? '').toLowerCase().includes(kw) ||
+      (l.book_title ?? '').toLowerCase().includes(kw) ||
+      (l.barcode ?? '').toLowerCase().includes(kw)
+    );
+  });
+
+  const conditionChoices: Array<{
+    value: 'GOOD' | 'FAIR' | 'DAMAGED' | 'LOST';
+    title: string;
+    desc: string;
+  }> = [
+    { value: 'GOOD', title: 'Tốt (GOOD)', desc: 'Sách nguyên vẹn, sạch đẹp' },
+    { value: 'FAIR', title: 'Bình thường (FAIR)', desc: 'Có dấu hiệu sử dụng nhẹ' },
+    { value: 'DAMAGED', title: 'Hư hỏng nhẹ (DAMAGED)', desc: 'Quăn mép, rách bìa nhẹ' },
+    { value: 'LOST', title: 'Mất sách (+150.000đ)', desc: 'Đánh dấu bản sao LOST & thu bồi thường' },
+  ];
 
   return (
     <div>
-      {message && <div className="alert alert-success">{message}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {message && (
+        <div className="alert alert-success" role="status">
+          <span>{message}</span>
+        </div>
+      )}
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+        <div className="kpi-card">
+          <div className="kpi-label">Tổng số phiếu</div>
+          <div className="kpi-value tabular">{loans.length}</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Đang mượn</div>
+          <div className="kpi-value tabular" style={{ color: 'var(--color-info)' }}>
+            {activeCount}
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Đang quá hạn</div>
+          <div
+            className="kpi-value tabular"
+            style={{ color: overdueCount > 0 ? 'var(--color-destructive)' : 'var(--color-success)' }}
+          >
+            {overdueCount}
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Đã hoàn tất trả</div>
+          <div className="kpi-value tabular" style={{ color: 'var(--color-success)' }}>
+            {returnedCount}
+          </div>
+        </div>
+      </div>
 
       <div className="card" style={{ marginBottom: 18 }}>
         <div className="toolbar" style={{ marginBottom: 0 }}>
-          <div className="toolbar-group">
-            <select
-              className="select"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                void loadLoans(e.target.value);
-              }}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang mượn</option>
-              <option value="RETURNED">Đã trả</option>
-            </select>
-            <span style={{ fontSize: 12.5, color: '#5b6472' }}>
-              Quy tắc: Mượn tối đa 5 cuốn · Gia hạn +7 ngày (tối đa 2 lần, không quá hạn, không có người đặt trước)
-            </span>
+          <div className="toolbar-group" style={{ flex: 1 }}>
+            <div className="search-box">
+              <Search size={16} className="search-icon" aria-hidden="true" />
+              <input
+                className="input"
+                style={{ width: '100%', paddingLeft: 36, paddingRight: searchTerm ? 34 : 12 }}
+                placeholder="Tìm mã phiếu, bạn đọc, tên sách, mã vạch..."
+                aria-label="Tìm kiếm phiếu mượn"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => setSearchTerm('')}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="seg-tabs" role="tablist" aria-label="Lọc trạng thái phiếu mượn">
+              <button
+                type="button"
+                className={`seg-tab ${statusFilter === 'ALL' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('ALL')}
+              >
+                Tất cả ({loans.length})
+              </button>
+              <button
+                type="button"
+                className={`seg-tab ${statusFilter === 'ACTIVE' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('ACTIVE')}
+              >
+                Đang mượn ({activeCount})
+              </button>
+              <button
+                type="button"
+                className={`seg-tab ${statusFilter === 'OVERDUE' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('OVERDUE')}
+              >
+                Quá hạn ({overdueCount})
+              </button>
+              <button
+                type="button"
+                className={`seg-tab ${statusFilter === 'RETURNED' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('RETURNED')}
+              >
+                Đã trả ({returnedCount})
+              </button>
+            </div>
           </div>
 
           {isStaff && (
-            <button className="btn btn-accent" onClick={() => void openIssueModal()}>
-              <Plus size={16} />
+            <button type="button" className="btn btn-accent" onClick={() => void openIssueModal()}>
+              <Plus size={16} aria-hidden="true" />
               Lập phiếu mượn
             </button>
           )}
@@ -191,24 +295,32 @@ export function LoansPage({ user }: { user: User }) {
               </tr>
             </thead>
             <tbody>
-              {loans.map((l) => {
+              {filteredLoans.map((l) => {
                 const isOverdue = l.status === 'ACTIVE' && l.due_date < todayIso;
                 return (
                   <tr key={l.id}>
-                    <td><code>{l.loan_code}</code></td>
+                    <td>
+                      <code className="mono">{l.loan_code}</code>
+                    </td>
                     <td>
                       <div style={{ fontWeight: 600 }}>{l.reader_name}</div>
-                      <div style={{ fontSize: 12, color: '#5b6472' }}>{l.reader_code}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-foreground)' }}>
+                        <span className="mono">{l.reader_code}</span>
+                      </div>
                     </td>
                     <td>
                       <div style={{ fontWeight: 500 }}>{l.book_title}</div>
-                      <div style={{ fontSize: 12, color: '#5b6472' }}><code>{l.barcode}</code></div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-foreground)' }}>
+                        <code className="mono">{l.barcode}</code>
+                      </div>
                     </td>
-                    <td>{l.borrowed_at}</td>
-                    <td>
-                      <strong style={{ color: isOverdue ? '#b91c1c' : 'inherit' }}>{l.due_date}</strong>
+                    <td className="tabular">{l.borrowed_at}</td>
+                    <td className="tabular">
+                      <strong style={{ color: isOverdue ? 'var(--color-destructive)' : 'inherit' }}>
+                        {l.due_date}
+                      </strong>
                     </td>
-                    <td>{l.renew_count}/2</td>
+                    <td className="tabular">{l.renew_count}/2</td>
                     <td>
                       {l.status === 'RETURNED' ? (
                         <span className="badge badge-green">Đã trả ({l.returned_at})</span>
@@ -222,18 +334,20 @@ export function LoansPage({ user }: { user: User }) {
                       {l.status === 'ACTIVE' && (
                         <div style={{ display: 'inline-flex', gap: 6 }}>
                           <button
+                            type="button"
                             className="btn btn-outline btn-sm"
                             onClick={() => void handleRenew(l.id)}
                           >
-                            <RefreshCw size={13} />
+                            <RefreshCw size={13} aria-hidden="true" />
                             Gia hạn
                           </button>
                           {isStaff && (
                             <button
+                              type="button"
                               className="btn btn-primary btn-sm"
                               onClick={() => void openReturnModal(l.id)}
                             >
-                              <Undo2 size={13} />
+                              <Undo2 size={13} aria-hidden="true" />
                               Trả sách
                             </button>
                           )}
@@ -243,143 +357,211 @@ export function LoansPage({ user }: { user: User }) {
                   </tr>
                 );
               })}
+              {filteredLoans.length === 0 && (
+                <tr>
+                  <td colSpan={8} style={{ textAlign: 'center', color: 'var(--color-muted-foreground)', padding: 28 }}>
+                    Không tìm thấy phiếu mượn nào phù hợp bộ lọc.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
       {showIssueModal && (
-        <div className="modal-backdrop" onClick={() => setShowIssueModal(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Lập phiếu mượn sách mới</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setShowIssueModal(false)}>
-                Hủy
-              </button>
+        <Modal
+          title="Lập phiếu mượn sách mới"
+          onClose={() => setShowIssueModal(false)}
+          footer={
+            <button
+              className="btn btn-primary"
+              form="issue-loan-form"
+              type="submit"
+              disabled={!issueForm.copyId}
+            >
+              Xác nhận cho mượn (14 ngày)
+            </button>
+          }
+        >
+          <form id="issue-loan-form" onSubmit={handleIssueLoan} className="form-grid">
+            <div className="field">
+              <label htmlFor="issue-reader">Chọn bạn đọc (đang ACTIVE)</label>
+              <select
+                id="issue-reader"
+                className="select"
+                value={issueForm.readerId}
+                onChange={(e) => setIssueForm({ ...issueForm, readerId: Number(e.target.value) })}
+              >
+                {readers.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.member_code} — {r.full_name} ({r.email})
+                  </option>
+                ))}
+              </select>
             </div>
-            <form onSubmit={handleIssueLoan}>
-              <div className="modal-body form-grid">
-                <div className="field">
-                  <label>Chọn bạn đọc</label>
-                  <select
-                    className="select"
-                    value={issueForm.readerId}
-                    onChange={(e) => setIssueForm({ ...issueForm, readerId: Number(e.target.value) })}
-                  >
-                    {readers.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.member_code} — {r.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
-                <div className="field">
-                  <label>Chọn đầu sách còn trên kệ</label>
-                  <select
-                    className="select"
-                    value={selectedBookId}
-                    onChange={(e) => void handleSelectBook(Number(e.target.value))}
-                  >
-                    {books.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.title} (Còn {b.available_copies} bản)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="field">
+              <label htmlFor="issue-book">Chọn đầu sách còn trên kệ</label>
+              <select
+                id="issue-book"
+                className="select"
+                value={selectedBookId}
+                onChange={(e) => void handleSelectBook(Number(e.target.value))}
+              >
+                {books.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.title} (Còn {b.available_copies} bản)
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <div className="field">
-                  <label>Chọn bản sao vật lý (Mã vạch)</label>
-                  <select
-                    className="select"
-                    value={issueForm.copyId}
-                    onChange={(e) => setIssueForm({ ...issueForm, copyId: Number(e.target.value) })}
-                  >
-                    {copies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.barcode} ({c.status})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="field">
+              <label htmlFor="issue-copy">Chọn bản sao vật lý (Mã vạch)</label>
+              <select
+                id="issue-copy"
+                className="select"
+                value={issueForm.copyId}
+                onChange={(e) => setIssueForm({ ...issueForm, copyId: Number(e.target.value) })}
+              >
+                {copies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.barcode} ({c.status})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <div className="field">
-                  <label>Ghi chú</label>
-                  <input
-                    className="input"
-                    value={issueForm.note}
-                    onChange={(e) => setIssueForm({ ...issueForm, note: e.target.value })}
-                    placeholder="Ghi chú tình trạng lúc giao..."
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button className="btn btn-primary" type="submit" disabled={!issueForm.copyId}>
-                  Xác nhận cho mượn (14 ngày)
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="field">
+              <label htmlFor="issue-note">Ghi chú</label>
+              <input
+                id="issue-note"
+                className="input"
+                value={issueForm.note}
+                onChange={(e) => setIssueForm({ ...issueForm, note: e.target.value })}
+                placeholder="Ghi chú tình trạng lúc giao..."
+              />
+            </div>
+          </form>
+        </Modal>
       )}
 
       {returnPreview && (
-        <div className="modal-backdrop" onClick={() => setReturnPreview(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Xác nhận trả sách & Tính phí phạt</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setReturnPreview(null)}>
-                Đóng
-              </button>
-            </div>
-            <div className="modal-body form-grid">
-              <div style={{ background: 'var(--bg-paper)', padding: 14, borderRadius: 10, border: '1px solid var(--border)' }}>
-                <div><strong>Phiếu:</strong> {returnPreview.loan.loan_code} · <strong>{returnPreview.loan.book_title}</strong></div>
-                <div><strong>Bạn đọc:</strong> {returnPreview.loan.reader_name}</div>
-                <div><strong>Hạn trả gốc:</strong> {returnPreview.loan.due_date} → <strong>Hạn hiệu lực (sau lễ/CN):</strong> {returnPreview.effectiveDueDate}</div>
-                <div><strong>Ngày trả thực tế:</strong> {returnPreview.returnDate}</div>
-                <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed #d4cec2' }}>
-                  <strong>Số ngày quá hạn:</strong>{' '}
-                  <span style={{ color: returnPreview.daysLate > 0 ? '#b91c1c' : '#15803d', fontWeight: 700 }}>
+        <Modal
+          title="Xác nhận trả sách & Tính phí phạt"
+          onClose={() => setReturnPreview(null)}
+          footer={
+            <button type="button" className="btn btn-accent" onClick={() => void confirmReturn()}>
+              <CheckCircle2 size={16} aria-hidden="true" />
+              Hoàn tất trả sách
+            </button>
+          }
+        >
+          <div className="form-grid">
+            <div
+              style={{
+                background: 'var(--color-background)',
+                padding: 16,
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border-subtle)',
+                display: 'grid',
+                gap: 6,
+                fontSize: '0.86rem',
+              }}
+            >
+              <div>
+                <strong>Phiếu:</strong> <code className="mono">{returnPreview.loan.loan_code}</code> ·{' '}
+                <strong>{returnPreview.loan.book_title}</strong>
+              </div>
+              <div>
+                <strong>Bạn đọc:</strong> {returnPreview.loan.reader_name}
+              </div>
+              <div className="tabular">
+                <strong>Hạn trả gốc:</strong> {returnPreview.loan.due_date} →{' '}
+                <strong>Hạn hiệu lực (sau lễ/CN):</strong> {returnPreview.effectiveDueDate}
+              </div>
+              <div className="tabular">
+                <strong>Ngày trả thực tế:</strong> {returnPreview.returnDate}
+              </div>
+              <div
+                style={{
+                  marginTop: 6,
+                  paddingTop: 10,
+                  borderTop: '1px dashed var(--color-border)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <div>
+                  <span style={{ color: 'var(--color-muted-foreground)' }}>Số ngày trễ: </span>
+                  <strong
+                    className="tabular"
+                    style={{
+                      color:
+                        returnPreview.daysLate > 0
+                          ? 'var(--color-destructive)'
+                          : 'var(--color-success)',
+                    }}
+                  >
                     {returnPreview.daysLate} ngày
-                  </span>
-                  <br />
-                  <strong>Phí phạt dự kiến:</strong>{' '}
-                  <span style={{ fontSize: 16, fontWeight: 700, color: returnPreview.lateFineAmount > 0 ? '#b91c1c' : '#15803d' }}>
-                    {formatMoney(returnPreview.lateFineAmount)}
-                  </span>
-                  <div style={{ fontSize: 12, color: '#5b6472' }}>Chi tiết: {returnPreview.breakdown}</div>
-                </div>
-                {returnPreview.hasPendingReservation && (
-                  <div style={{ marginTop: 8, color: '#1d4ed8', fontSize: 12.5, fontWeight: 600 }}>
-                    Lưu ý: Sách đang có bạn đọc đặt trước — sau khi trả sẽ tự động chuyển sang trạng thái GIỮ CHỖ (RESERVED).
+                  </strong>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--color-muted-foreground)' }}>
+                    {returnPreview.breakdown}
                   </div>
-                )}
-              </div>
-
-              <div className="field">
-                <label>Tình trạng sách khi nhận lại</label>
-                <select
-                  className="select"
-                  value={returnCondition}
-                  onChange={(e) => setReturnCondition(e.target.value as typeof returnCondition)}
+                </div>
+                <div
+                  className="tabular"
+                  style={{
+                    fontSize: '1.2rem',
+                    fontWeight: 700,
+                    color:
+                      returnPreview.lateFineAmount > 0
+                        ? 'var(--color-destructive)'
+                        : 'var(--color-success)',
+                  }}
                 >
-                  <option value="GOOD">Tốt (GOOD)</option>
-                  <option value="FAIR">Bình thường (FAIR)</option>
-                  <option value="DAMAGED">Hư hỏng nhẹ (DAMAGED)</option>
-                  <option value="LOST">Mất sách (+150.000đ bồi thường)</option>
-                </select>
+                  {formatMoney(returnPreview.lateFineAmount)}
+                </div>
               </div>
+              {returnPreview.hasPendingReservation && (
+                <div className="alert alert-info" style={{ margin: '6px 0 0', padding: '8px 10px' }}>
+                  Sách đang có người đặt trước — sau khi trả sẽ tự động giữ chỗ (RESERVED) 3 ngày.
+                </div>
+              )}
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-accent" onClick={() => void confirmReturn()}>
-                <CheckCircle2 size={16} />
-                Hoàn tất trả sách
-              </button>
+
+            <div className="field">
+              <label>Tình trạng sách khi nhận lại</label>
+              <div className="condition-grid" role="radiogroup" aria-label="Tình trạng sách khi nhận lại">
+                {conditionChoices.map((ch) => {
+                  const selected = returnCondition === ch.value;
+                  const cls = selected
+                    ? ch.value === 'LOST'
+                      ? 'condition-option selected-danger'
+                      : 'condition-option selected'
+                    : 'condition-option';
+                  return (
+                    <button
+                      key={ch.value}
+                      type="button"
+                      className={cls}
+                      onClick={() => setReturnCondition(ch.value)}
+                    >
+                      <strong style={{ fontSize: '0.82rem', color: ch.value === 'LOST' ? 'var(--color-destructive)' : 'var(--color-foreground)' }}>
+                        {ch.title}
+                      </strong>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--color-muted-foreground)' }}>
+                        {ch.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -1,6 +1,17 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { BookPlus, BookmarkCheck, Eye, Plus, Search } from 'lucide-react';
+import {
+  BookPlus,
+  BookmarkCheck,
+  Edit3,
+  Eye,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react';
 import { apiRequest } from '../api';
+import { Modal } from '../components/Modal';
 import { Book, BookCopy, Category, User } from '../types';
 
 export function BooksPage({ user }: { user: User }) {
@@ -9,10 +20,13 @@ export function BooksPage({ user }: { user: User }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [stockFilter, setStockFilter] = useState<'ALL' | 'AVAILABLE' | 'OUT'>('ALL');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const [detailModal, setDetailModal] = useState<{ book: Book; copies: BookCopy[] } | null>(null);
+  const [editBook, setEditBook] = useState<Book | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newBarcode, setNewBarcode] = useState('');
 
@@ -26,6 +40,16 @@ export function BooksPage({ user }: { user: User }) {
     shelf_location: 'Kệ A1-08',
     description: '',
     initial_copies: 2,
+  });
+
+  const [editForm, setEditForm] = useState({
+    title: '',
+    author: '',
+    publisher: '',
+    publish_year: 2024,
+    category_id: 1,
+    shelf_location: '',
+    description: '',
   });
 
   async function loadBooks(q = query, cat = categoryId) {
@@ -54,6 +78,19 @@ export function BooksPage({ user }: { user: User }) {
     }
   }
 
+  function openEditModal(book: Book) {
+    setEditBook(book);
+    setEditForm({
+      title: book.title,
+      author: book.author,
+      publisher: book.publisher,
+      publish_year: book.publish_year,
+      category_id: book.category_id,
+      shelf_location: book.shelf_location,
+      description: book.description,
+    });
+  }
+
   async function handleReserve(bookId: number) {
     setError('');
     setMessage('');
@@ -62,7 +99,7 @@ export function BooksPage({ user }: { user: User }) {
         method: 'POST',
         body: JSON.stringify({ bookId }),
       });
-      setMessage('Đã tạo phiếu đặt trước sách thành công! Kiểm tra ở mục Đặt trước sách.');
+      setMessage('Đã tạo phiếu đặt trước sách thành công (hiệu lực 30 ngày). Kiểm tra ở mục Đặt trước sách.');
       setDetailModal(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể đặt trước sách');
@@ -97,6 +134,24 @@ export function BooksPage({ user }: { user: User }) {
     }
   }
 
+  async function handleUpdateBook(e: FormEvent) {
+    e.preventDefault();
+    if (!editBook) return;
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/api/books/${editBook.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(editForm),
+      });
+      setEditBook(null);
+      setMessage(`Đã cập nhật thông tin đầu sách "${editForm.title}".`);
+      await loadBooks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lỗi cập nhật đầu sách');
+    }
+  }
+
   async function handleAddCopy(e: FormEvent) {
     e.preventDefault();
     if (!detailModal) return;
@@ -114,33 +169,60 @@ export function BooksPage({ user }: { user: User }) {
     }
   }
 
+  const filteredBooks = books.filter((b) => {
+    const avail = Number(b.available_copies);
+    if (stockFilter === 'AVAILABLE') return avail > 0;
+    if (stockFilter === 'OUT') return avail === 0;
+    return true;
+  });
+
   return (
     <div>
-      {message && <div className="alert alert-success">{message}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {message && (
+        <div className="alert alert-success" role="status">
+          <span>{message}</span>
+        </div>
+      )}
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+        </div>
+      )}
 
       <div className="card" style={{ marginBottom: 18 }}>
-        <div className="toolbar" style={{ marginBottom: 0 }}>
+        <div className="toolbar" style={{ marginBottom: 10 }}>
           <div className="toolbar-group" style={{ flex: 1 }}>
-            <div style={{ position: 'relative', minWidth: 260, flex: 1, maxWidth: 380 }}>
+            <div className="search-box">
+              <Search size={16} className="search-icon" aria-hidden="true" />
               <input
                 className="input"
-                style={{ width: '100%', paddingLeft: 34 }}
+                style={{ width: '100%', paddingLeft: 36, paddingRight: query ? 34 : 12 }}
                 placeholder="Tìm theo tên sách, tác giả, ISBN..."
+                aria-label="Tìm kiếm đầu sách"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void loadBooks(query, categoryId);
                 }}
               />
-              <Search
-                size={16}
-                style={{ position: 'absolute', left: 10, top: 10, color: '#5b6472' }}
-              />
+              {query && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  onClick={() => {
+                    setQuery('');
+                    void loadBooks('', categoryId);
+                  }}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             <select
               className="select"
+              aria-label="Lọc theo thể loại"
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
@@ -155,241 +237,491 @@ export function BooksPage({ user }: { user: User }) {
               ))}
             </select>
 
-            <button className="btn btn-outline" onClick={() => void loadBooks(query, categoryId)}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => void loadBooks(query, categoryId)}
+            >
               Tìm kiếm
             </button>
           </div>
 
-          {isStaff && (
-            <button className="btn btn-accent" onClick={() => setShowCreateModal(true)}>
-              <BookPlus size={16} />
-              Thêm đầu sách
+          <div className="toolbar-group">
+            <div className="seg-tabs" role="tablist" aria-label="Chế độ hiển thị">
+              <button
+                type="button"
+                className={`seg-tab ${viewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                aria-label="Hiển thị dạng thẻ"
+              >
+                <LayoutGrid size={14} style={{ verticalAlign: 'middle' }} aria-hidden="true" /> Thẻ
+              </button>
+              <button
+                type="button"
+                className={`seg-tab ${viewMode === 'table' ? 'active' : ''}`}
+                onClick={() => setViewMode('table')}
+                aria-label="Hiển thị dạng bảng"
+              >
+                <List size={14} style={{ verticalAlign: 'middle' }} aria-hidden="true" /> Bảng
+              </button>
+            </div>
+
+            {isStaff && (
+              <button type="button" className="btn btn-accent" onClick={() => setShowCreateModal(true)}>
+                <BookPlus size={16} aria-hidden="true" />
+                Thêm đầu sách
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="toolbar" style={{ marginBottom: 0, paddingTop: 10, borderTop: '1px solid var(--color-border-subtle)' }}>
+          <div className="seg-tabs" role="tablist" aria-label="Lọc tình trạng trên kệ">
+            <button
+              type="button"
+              className={`seg-tab ${stockFilter === 'ALL' ? 'active' : ''}`}
+              onClick={() => setStockFilter('ALL')}
+            >
+              Tất cả ({books.length})
             </button>
-          )}
+            <button
+              type="button"
+              className={`seg-tab ${stockFilter === 'AVAILABLE' ? 'active' : ''}`}
+              onClick={() => setStockFilter('AVAILABLE')}
+            >
+              Còn trên kệ ({books.filter((b) => Number(b.available_copies) > 0).length})
+            </button>
+            <button
+              type="button"
+              className={`seg-tab ${stockFilter === 'OUT' ? 'active' : ''}`}
+              onClick={() => setStockFilter('OUT')}
+            >
+              Hết trên kệ ({books.filter((b) => Number(b.available_copies) === 0).length})
+            </button>
+          </div>
+          <span style={{ fontSize: '0.8rem', color: 'var(--color-muted-foreground)' }}>
+            Hiển thị {filteredBooks.length} đầu sách
+          </span>
         </div>
       </div>
 
-      <div className="books-grid">
-        {books.map((book) => {
-          const avail = Number(book.available_copies);
-          const total = Number(book.total_copies);
-          return (
-            <article key={book.id} className="book-card">
-              <div className="book-spine" style={{ backgroundColor: book.cover_color || '#132238' }} />
-              <div className="book-body">
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span className="badge badge-blue">{book.category_name}</span>
-                  <span className={`badge ${avail > 0 ? 'badge-green' : 'badge-amber'}`}>
-                    {avail > 0 ? `Còn ${avail}/${total} bản` : `Hết trên kệ (0/${total})`}
-                  </span>
+      {viewMode === 'grid' ? (
+        <div className="books-grid">
+          {filteredBooks.map((book) => {
+            const avail = Number(book.available_copies);
+            const total = Number(book.total_copies);
+            const pct = total > 0 ? Math.round((avail / total) * 100) : 0;
+            return (
+              <article key={book.id} className="book-card">
+                <div className="book-spine" style={{ backgroundColor: book.cover_color || '#1E3A5F' }} />
+                <div className="book-body">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span className="badge badge-blue">{book.category_name}</span>
+                    <span className={`badge ${avail > 0 ? 'badge-green' : 'badge-amber'} tabular`}>
+                      {avail > 0 ? `Còn ${avail}/${total} bản` : `Hết trên kệ (0/${total})`}
+                    </span>
+                  </div>
+                  <h2 className="book-title">{book.title}</h2>
+                  <div className="book-meta">
+                    <div>
+                      Tác giả: <strong>{book.author}</strong>
+                    </div>
+                    <div>
+                      <code className="mono">{book.isbn}</code> · {book.publish_year} · {book.shelf_location}
+                    </div>
+                  </div>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.81rem', color: 'var(--color-muted-foreground)' }}>
+                    {book.description}
+                  </p>
+                  <div className="stock-bar-wrap">
+                    <div className="stock-bar-track">
+                      <div
+                        className="stock-bar-fill"
+                        style={{
+                          width: `${pct}%`,
+                          background: avail > 0 ? 'var(--color-primary)' : 'var(--color-accent)',
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <h3 className="book-title">{book.title}</h3>
-                <div className="book-meta">
-                  <div>Tác giả: <strong>{book.author}</strong></div>
-                  <div>ISBN: <code>{book.isbn}</code> · {book.publish_year} · {book.shelf_location}</div>
+                <div className="book-footer">
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => void openDetail(book.id)}
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                      Bản sao
+                    </button>
+                    {isStaff && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => openEditModal(book)}
+                        aria-label={`Chỉnh sửa ${book.title}`}
+                      >
+                        <Edit3 size={14} aria-hidden="true" />
+                        Sửa
+                      </button>
+                    )}
+                  </div>
+                  {user.role === 'READER' && avail === 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-accent btn-sm"
+                      onClick={() => void handleReserve(book.id)}
+                    >
+                      <BookmarkCheck size={14} aria-hidden="true" />
+                      Đặt trước
+                    </button>
+                  )}
                 </div>
-                <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#4b5563' }}>
-                  {book.description}
-                </p>
-              </div>
-              <div className="book-footer">
-                <button className="btn btn-outline btn-sm" onClick={() => void openDetail(book.id)}>
-                  <Eye size={14} />
-                  Xem bản sao
-                </button>
-                {user.role === 'READER' && avail === 0 && (
-                  <button
-                    className="btn btn-accent btn-sm"
-                    onClick={() => void handleReserve(book.id)}
-                  >
-                    <BookmarkCheck size={14} />
-                    Đặt trước
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {detailModal && (
-        <div className="modal-backdrop" onClick={() => setDetailModal(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{detailModal.book.title}</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setDetailModal(null)}>
-                Đóng
-              </button>
-            </div>
-            <div className="modal-body">
-              <p style={{ marginTop: 0, color: '#5b6472', fontSize: 13 }}>
-                Tác giả: <strong>{detailModal.book.author}</strong> · Vị trí:{' '}
-                <strong>{detailModal.book.shelf_location}</strong>
-              </p>
-
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Mã vạch</th>
-                      <th>Tình trạng</th>
-                      <th>Trạng thái</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detailModal.copies.map((cp) => (
-                      <tr key={cp.id}>
-                        <td><code>{cp.barcode}</code></td>
-                        <td>{cp.condition}</td>
-                        <td>
-                          <span
-                            className={`badge ${
-                              cp.status === 'AVAILABLE'
-                                ? 'badge-green'
-                                : cp.status === 'BORROWED'
-                                  ? 'badge-amber'
-                                  : cp.status === 'RESERVED'
-                                    ? 'badge-blue'
-                                    : 'badge-red'
-                            }`}
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="card">
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Đầu sách</th>
+                  <th>Tác giả</th>
+                  <th>Thể loại</th>
+                  <th>ISBN / Kệ</th>
+                  <th>Tồn kho</th>
+                  <th style={{ textAlign: 'right' }}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBooks.map((book) => {
+                  const avail = Number(book.available_copies);
+                  const total = Number(book.total_copies);
+                  return (
+                    <tr key={book.id}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{book.title}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-foreground)' }}>
+                          {book.publisher} ({book.publish_year})
+                        </div>
+                      </td>
+                      <td>{book.author}</td>
+                      <td>
+                        <span className="badge badge-blue">{book.category_name}</span>
+                      </td>
+                      <td>
+                        <code className="mono">{book.isbn}</code>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-foreground)' }}>
+                          {book.shelf_location}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${avail > 0 ? 'badge-green' : 'badge-amber'} tabular`}>
+                          {avail}/{total} sẵn sàng
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => void openDetail(book.id)}
                           >
-                            {cp.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {isStaff && (
-                <form
-                  onSubmit={handleAddCopy}
-                  style={{ display: 'flex', gap: 8, marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}
-                >
-                  <input
-                    className="input"
-                    style={{ flex: 1 }}
-                    value={newBarcode}
-                    onChange={(e) => setNewBarcode(e.target.value)}
-                    placeholder="Để trống để hệ thống tự sinh TLU-BK-xxx"
-                  />
-                  <button className="btn btn-primary btn-sm" type="submit">
-                    <Plus size={14} /> Thêm bản sao
-                  </button>
-                </form>
-              )}
-            </div>
+                            <Eye size={13} aria-hidden="true" /> Bản sao
+                          </button>
+                          {isStaff && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => openEditModal(book)}
+                            >
+                              <Edit3 size={13} aria-hidden="true" /> Sửa
+                            </button>
+                          )}
+                          {user.role === 'READER' && avail === 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-accent btn-sm"
+                              onClick={() => void handleReserve(book.id)}
+                            >
+                              Đặt trước
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {showCreateModal && (
-        <div className="modal-backdrop" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Thêm đầu sách mới</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setShowCreateModal(false)}>
-                Hủy
-              </button>
-            </div>
-            <form onSubmit={handleCreateBook}>
-              <div className="modal-body form-grid">
-                <div className="form-row-2">
-                  <div className="field">
-                    <label>ISBN</label>
-                    <input
-                      className="input"
-                      required
-                      value={form.isbn}
-                      onChange={(e) => setForm({ ...form, isbn: e.target.value })}
-                      placeholder="978-..."
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Thể loại</label>
-                    <select
-                      className="select"
-                      value={form.category_id}
-                      onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}
-                    >
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="field">
-                  <label>Tên đầu sách</label>
-                  <input
-                    className="input"
-                    required
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  />
-                </div>
-                <div className="form-row-2">
-                  <div className="field">
-                    <label>Tác giả</label>
-                    <input
-                      className="input"
-                      required
-                      value={form.author}
-                      onChange={(e) => setForm({ ...form, author: e.target.value })}
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Năm xuất bản</label>
-                    <input
-                      className="input"
-                      type="number"
-                      required
-                      value={form.publish_year}
-                      onChange={(e) => setForm({ ...form, publish_year: Number(e.target.value) })}
-                    />
-                  </div>
-                </div>
-                <div className="form-row-2">
-                  <div className="field">
-                    <label>Vị trí kệ</label>
-                    <input
-                      className="input"
-                      value={form.shelf_location}
-                      onChange={(e) => setForm({ ...form, shelf_location: e.target.value })}
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Số bản sao khởi tạo</label>
-                    <input
-                      className="input"
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={form.initial_copies}
-                      onChange={(e) => setForm({ ...form, initial_copies: Number(e.target.value) })}
-                    />
-                  </div>
-                </div>
-                <div className="field">
-                  <label>Mô tả ngắn</label>
-                  <textarea
-                    className="textarea"
-                    rows={2}
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button className="btn btn-primary" type="submit">
-                  Lưu đầu sách
-                </button>
-              </div>
-            </form>
+      {detailModal && (
+        <Modal title={detailModal.book.title} onClose={() => setDetailModal(null)}>
+          <p style={{ marginTop: 0, color: 'var(--color-muted-foreground)', fontSize: '0.86rem' }}>
+            Tác giả: <strong>{detailModal.book.author}</strong> · Vị trí:{' '}
+            <strong>{detailModal.book.shelf_location}</strong>
+          </p>
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã vạch</th>
+                  <th>Tình trạng vật lý</th>
+                  <th>Trạng thái lưu thông</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detailModal.copies.map((cp) => (
+                  <tr key={cp.id}>
+                    <td>
+                      <code className="mono">{cp.barcode}</code>
+                    </td>
+                    <td>{cp.condition}</td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          cp.status === 'AVAILABLE'
+                            ? 'badge-green'
+                            : cp.status === 'BORROWED'
+                              ? 'badge-amber'
+                              : cp.status === 'RESERVED'
+                                ? 'badge-blue'
+                                : 'badge-red'
+                        }`}
+                      >
+                        {cp.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+
+          {isStaff && (
+            <form
+              onSubmit={handleAddCopy}
+              style={{
+                display: 'flex',
+                gap: 8,
+                marginTop: 16,
+                paddingTop: 14,
+                borderTop: '1px solid var(--color-border-subtle)',
+              }}
+            >
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                value={newBarcode}
+                onChange={(e) => setNewBarcode(e.target.value)}
+                placeholder="Để trống để hệ thống tự sinh TLU-BK-xxx"
+                aria-label="Mã vạch bản sao mới"
+              />
+              <button className="btn btn-primary btn-sm" type="submit">
+                <Plus size={14} aria-hidden="true" /> Thêm bản sao
+              </button>
+            </form>
+          )}
+        </Modal>
+      )}
+
+      {editBook && (
+        <Modal
+          title={`Chỉnh sửa: ${editBook.title}`}
+          onClose={() => setEditBook(null)}
+          footer={
+            <button className="btn btn-primary" form="edit-book-form" type="submit">
+              Lưu thay đổi
+            </button>
+          }
+        >
+          <form id="edit-book-form" onSubmit={handleUpdateBook} className="form-grid">
+            <div className="field">
+              <label htmlFor="edit-title">Tên đầu sách</label>
+              <input
+                id="edit-title"
+                className="input"
+                required
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+              />
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="edit-author">Tác giả</label>
+                <input
+                  id="edit-author"
+                  className="input"
+                  required
+                  value={editForm.author}
+                  onChange={(e) => setEditForm({ ...editForm, author: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="edit-category">Thể loại</label>
+                <select
+                  id="edit-category"
+                  className="select"
+                  value={editForm.category_id}
+                  onChange={(e) => setEditForm({ ...editForm, category_id: Number(e.target.value) })}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="edit-shelf">Vị trí kệ</label>
+                <input
+                  id="edit-shelf"
+                  className="input"
+                  value={editForm.shelf_location}
+                  onChange={(e) => setEditForm({ ...editForm, shelf_location: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="edit-year">Năm xuất bản</label>
+                <input
+                  id="edit-year"
+                  className="input"
+                  type="number"
+                  value={editForm.publish_year}
+                  onChange={(e) => setEditForm({ ...editForm, publish_year: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="edit-desc">Mô tả</label>
+              <textarea
+                id="edit-desc"
+                className="textarea"
+                rows={3}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+              />
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {showCreateModal && (
+        <Modal
+          title="Thêm đầu sách mới"
+          onClose={() => setShowCreateModal(false)}
+          footer={
+            <button className="btn btn-primary" form="create-book-form" type="submit">
+              Lưu đầu sách
+            </button>
+          }
+        >
+          <form id="create-book-form" onSubmit={handleCreateBook} className="form-grid">
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="create-isbn">ISBN</label>
+                <input
+                  id="create-isbn"
+                  className="input"
+                  required
+                  value={form.isbn}
+                  onChange={(e) => setForm({ ...form, isbn: e.target.value })}
+                  placeholder="978-..."
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="create-cat">Thể loại</label>
+                <select
+                  id="create-cat"
+                  className="select"
+                  value={form.category_id}
+                  onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="create-title">Tên đầu sách</label>
+              <input
+                id="create-title"
+                className="input"
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="create-author">Tác giả</label>
+                <input
+                  id="create-author"
+                  className="input"
+                  required
+                  value={form.author}
+                  onChange={(e) => setForm({ ...form, author: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="create-year">Năm xuất bản</label>
+                <input
+                  id="create-year"
+                  className="input"
+                  type="number"
+                  required
+                  value={form.publish_year}
+                  onChange={(e) => setForm({ ...form, publish_year: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="create-shelf">Vị trí kệ</label>
+                <input
+                  id="create-shelf"
+                  className="input"
+                  value={form.shelf_location}
+                  onChange={(e) => setForm({ ...form, shelf_location: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="create-copies">Số bản sao khởi tạo</label>
+                <input
+                  id="create-copies"
+                  className="input"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={form.initial_copies}
+                  onChange={(e) => setForm({ ...form, initial_copies: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="create-desc">Mô tả ngắn</label>
+              <textarea
+                id="create-desc"
+                className="textarea"
+                rows={2}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );
