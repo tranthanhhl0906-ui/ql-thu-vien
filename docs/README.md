@@ -6,6 +6,7 @@
 ---
 
 ## 1. Tài liệu Bảo vệ (Đầy đủ Chuyên đề + Sơ đồ + Test Plan + Slide)
+- **Bản đồ đầy đủ Chức năng ↔ Vị trí Mã nguồn (4 tầng + CSDL + Test):** [README.md](../README.md)
 - **Bộ Slide thuyết trình PowerPoint (18 slide chuẩn bảo vệ):** [docs/QLThuVien-Bao-ve-BTL.pptx](QLThuVien-Bao-ve-BTL.pptx)
 - **Bộ Slide thuyết trình HTML 18 trang (chạy offline trên trình duyệt):** [docs/presentation.html](presentation.html)
 - **Nhật ký phiên bản & Lộ trình phát triển:** [docs/CHANGELOG.md](CHANGELOG.md)
