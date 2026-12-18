@@ -2,7 +2,12 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Plus, QrCode, RefreshCw, ScanLine, Search, Undo2, X, XCircle } from 'lucide-react';
 import { apiRequest, formatMoney } from '../api';
 import { Modal } from '../components/Modal';
-import { Book, BookCopy, Loan, ReturnPreview, User } from '../types';
+import { Book, BookCopy, Loan, ReturnPreview, SystemPolicySettings, User } from '../types';
+
+/** Bản sao cho mượn được: trên kệ hoặc đang giữ chỗ, và không hư hỏng. */
+function isLendableCopy(c: BookCopy): boolean {
+  return (c.status === 'AVAILABLE' || c.status === 'RESERVED') && c.condition !== 'DAMAGED';
+}
 
 type LoanFilter = 'ALL' | 'REQUESTED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED';
 
@@ -30,13 +35,21 @@ export function LoansPage({ user }: { user: User }) {
   const [scanReturnCode, setScanReturnCode] = useState('');
   const [readerSearch, setReaderSearch] = useState('');
 
+  const [maxRenewCount, setMaxRenewCount] = useState<number>(2);
+
   async function loadLoans() {
     const res = await apiRequest<{ loans: Loan[] }>('/api/loans');
     setLoans(res.loans);
   }
 
   useEffect(() => {
-    void loadLoans();
+    loadLoans().catch((err: unknown) =>
+      setError(err instanceof Error ? err.message : 'Không tải được dữ liệu')
+    );
+    // Số lần gia hạn tối đa do Quản trị viên cấu hình (không cố định 2 lần)
+    apiRequest<{ settings: SystemPolicySettings }>('/api/settings')
+      .then((res) => setMaxRenewCount(res.settings.max_renew_count))
+      .catch(() => {});
   }, []);
 
   async function openIssueModal() {
@@ -56,7 +69,7 @@ export function LoansPage({ user }: { user: User }) {
       setSelectedBookId(defaultBookId);
       if (defaultBookId) {
         const detail = await apiRequest<{ copies: BookCopy[] }>(`/api/books/${defaultBookId}`);
-        const availCopies = detail.copies.filter((c) => c.status === 'AVAILABLE' || c.status === 'RESERVED');
+        const availCopies = detail.copies.filter(isLendableCopy);
         setCopies(availCopies);
         setIssueForm({ readerId: defaultReaderId, copyId: availCopies[0]?.id || 0, note: '' });
       } else {
@@ -72,7 +85,7 @@ export function LoansPage({ user }: { user: User }) {
   async function handleSelectBook(bookId: number) {
     setSelectedBookId(bookId);
     const detail = await apiRequest<{ copies: BookCopy[] }>(`/api/books/${bookId}`);
-    const availCopies = detail.copies.filter((c) => c.status === 'AVAILABLE' || c.status === 'RESERVED');
+    const availCopies = detail.copies.filter(isLendableCopy);
     setCopies(availCopies);
     setIssueForm((prev) => ({ ...prev, copyId: availCopies[0]?.id || 0 }));
   }
@@ -103,7 +116,7 @@ export function LoansPage({ user }: { user: User }) {
         body: JSON.stringify({}),
       });
       setMessage(
-        `Gia hạn thành công phiếu ${res.loan.loan_code}! Hạn trả mới: ${res.loan.due_date} (lần ${res.loan.renew_count}/2).`
+        `Gia hạn thành công phiếu ${res.loan.loan_code}! Hạn trả mới: ${res.loan.due_date} (lần ${res.loan.renew_count}/${maxRenewCount}).`
       );
       await loadLoans();
     } catch (err) {
@@ -465,7 +478,7 @@ export function LoansPage({ user }: { user: User }) {
                         {l.due_date}
                       </strong>
                     </td>
-                    <td className="tabular">{l.renew_count}/2</td>
+                    <td className="tabular">{l.renew_count}/{maxRenewCount}</td>
                     <td>
                       {l.status === 'REQUESTED' ? (
                         <span className="badge badge-amber">Chờ duyệt</span>

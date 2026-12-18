@@ -8,6 +8,8 @@ export const LOAN_POLICY = {
   RENEW_EXTRA_DAYS: 7,
   RESERVATION_HOLD_DAYS: 3,
   RESERVATION_REQUEST_VALID_DAYS: 30,
+  /** Số ngày tối đa một yêu cầu mượn online được chờ thủ thư duyệt trước khi tự động hủy. */
+  LOAN_REQUEST_VALID_DAYS: 3,
 } as const;
 
 export interface PolicyDecision {
@@ -21,6 +23,7 @@ export interface CanBorrowInput {
   unpaidFinesCount: number;
   overdueLoansCount: number;
   copyStatus: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST' | 'DISPOSED';
+  copyCondition?: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
   reservedForReader?: boolean;
   cardExpiresAt?: string;
   today?: string;
@@ -97,6 +100,12 @@ export function canBorrowBook(input: CanBorrowInput): PolicyDecision {
   }
   if (input.copyStatus === 'DISPOSED') {
     return { allowed: false, reason: 'Bản sao đã thanh lý, không thể cho mượn.' };
+  }
+  if (input.copyCondition === 'DAMAGED') {
+    return {
+      allowed: false,
+      reason: 'Bản sao đang hư hỏng (DAMAGED), cần sửa chữa hoặc thanh lý trước khi cho mượn.',
+    };
   }
   if (input.copyStatus === 'RESERVED' && !input.reservedForReader) {
     return { allowed: false, reason: 'Bản sao này đang được giữ chỗ cho bạn đọc khác.' };

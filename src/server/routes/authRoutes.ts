@@ -5,7 +5,9 @@ import {
   getRolePermissionMatrix,
   PERMISSION_CATALOG,
 } from '../domain/permissions.js';
+import { AppError } from '../domain/errors.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
+import { FailureLimiter, rateLimit } from '../middleware/rateLimit.js';
 import { AuthService } from '../services/authService.js';
 
 const registerSchema = z.object({
@@ -45,8 +47,12 @@ export function createAuthRouter(
   authMiddleware: ReturnType<typeof import('../middleware/auth.js').authenticate>
 ): Router {
   const router = Router();
+  // Chống dò mật khẩu: tối đa 5 lần đăng nhập sai / 15 phút cho mỗi cặp (IP, tài khoản)
+  const loginLimiter = new FailureLimiter(5, 15 * 60_000);
+  // Chống spam đăng ký: tối đa 10 lượt / giờ cho mỗi IP
+  const registerLimiter = rateLimit(10, 60 * 60_000, 'Quá nhiều lượt đăng ký từ địa chỉ này, vui lòng thử lại sau.');
 
-  router.post('/register', (req, res, next) => {
+  router.post('/register', registerLimiter, (req, res, next) => {
     try {
       const parsed = registerSchema.parse(req.body);
       const result = authService.register(parsed);
@@ -60,8 +66,18 @@ export function createAuthRouter(
     try {
       const parsed = loginSchema.parse(req.body);
       const identifier = (parsed.identifier || parsed.username || parsed.email || '').trim();
-      const result = authService.login(identifier, parsed.password);
-      res.json(result);
+      const key = `${req.ip ?? 'unknown'}|${identifier.toLowerCase()}`;
+      loginLimiter.assertAllowed(key);
+      try {
+        const result = authService.login(identifier, parsed.password);
+        loginLimiter.reset(key);
+        res.json(result);
+      } catch (err) {
+        if (err instanceof AppError && err.statusCode === 401) {
+          loginLimiter.recordFailure(key);
+        }
+        throw err;
+      }
     } catch (err) {
       next(err);
     }
@@ -89,8 +105,8 @@ export function createAuthRouter(
   router.post('/change-password', authMiddleware, (req: AuthenticatedRequest, res, next) => {
     try {
       const parsed = changePasswordSchema.parse(req.body);
-      authService.changePassword(req.user!.userId, parsed);
-      res.json({ ok: true, message: 'Đổi mật khẩu thành công.' });
+      const { token } = authService.changePassword(req.user!.userId, parsed);
+      res.json({ ok: true, token, message: 'Đổi mật khẩu thành công. Các phiên đăng nhập khác đã bị đăng xuất.' });
     } catch (err) {
       next(err);
     }

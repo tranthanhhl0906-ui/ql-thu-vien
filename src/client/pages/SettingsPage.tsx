@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { DatabaseBackup, Download, Save, SlidersHorizontal } from 'lucide-react';
-import { apiRequest, downloadWithAuth } from '../api';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
+import { DatabaseBackup, Download, Save, SlidersHorizontal, Upload } from 'lucide-react';
+import { apiRequest, downloadWithAuth, SESSION_EXPIRED_EVENT, setToken } from '../api';
 import { SystemPolicySettings } from '../types';
 
 export function SettingsPage() {
@@ -8,6 +8,8 @@ export function SettingsPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
 
   async function loadSettings() {
     const res = await apiRequest<{ settings: SystemPolicySettings }>('/api/settings');
@@ -49,6 +51,46 @@ export function SettingsPage() {
       setMessage('Đã xuất bản sao lưu toàn bộ dữ liệu hệ thống (.JSON) an toàn.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi sao lưu dữ liệu');
+    }
+  }
+
+  async function handleRestoreFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setMessage('');
+    let payload: unknown;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch {
+      setError('File đã chọn không phải JSON hợp lệ.');
+      return;
+    }
+    const confirmed = window.confirm(
+      `Khôi phục dữ liệu từ "${file.name}"?\n\nToàn bộ dữ liệu hiện tại (sách, bạn đọc, phiếu mượn, đặt trước, phí phạt, nhật ký, quy định) sẽ bị THAY THẾ và mọi người dùng phải đăng nhập lại. Thao tác này không thể hoàn tác.`
+    );
+    if (!confirmed) return;
+
+    setRestoring(true);
+    try {
+      const res = await apiRequest<{ message: string; usersNeedingPasswordReset: string[] }>(
+        '/api/settings/restore',
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+      const resetNote =
+        res.usersNeedingPasswordReset.length > 0
+          ? ` Có ${res.usersNeedingPasswordReset.length} tài khoản cần Quản trị viên đặt lại mật khẩu: ${res.usersNeedingPasswordReset.slice(0, 10).join(', ')}${res.usersNeedingPasswordReset.length > 10 ? '…' : ''}.`
+          : '';
+      // Máy chủ đã thu hồi mọi phiên đăng nhập: chuyển về màn hình đăng nhập
+      setToken(null);
+      window.dispatchEvent(
+        new CustomEvent(SESSION_EXPIRED_EVENT, { detail: `${res.message}${resetNote}` })
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lỗi khôi phục dữ liệu');
+    } finally {
+      setRestoring(false);
     }
   }
 
@@ -257,13 +299,32 @@ export function SettingsPage() {
               Sao lưu Dữ liệu Hệ thống
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--color-muted-foreground)' }}>
-              Xuất bản sao lưu JSON gồm danh mục sách, bản sao, hồ sơ bạn đọc (đã loại bỏ mật khẩu), phiếu mượn, đặt trước, phí phạt và nhật ký.
+              Xuất bản sao lưu JSON đầy đủ 9 bảng (danh mục, sách, bản sao, tài khoản — đã loại bỏ mật khẩu, phiếu mượn, đặt trước, phí phạt, nhật ký, quy định) và khôi phục lại từ file đó. Khi khôi phục, tài khoản hiện có giữ nguyên mật khẩu.
             </p>
           </div>
-          <button type="button" className="btn btn-outline" onClick={() => void handleBackup()}>
-            <Download size={16} aria-hidden="true" />
-            Tải bản sao lưu (.JSON)
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-outline" onClick={() => void handleBackup()}>
+              <Download size={16} aria-hidden="true" />
+              Tải bản sao lưu (.JSON)
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={restoring}
+              onClick={() => restoreInputRef.current?.click()}
+            >
+              <Upload size={16} aria-hidden="true" />
+              {restoring ? 'Đang khôi phục...' : 'Khôi phục từ file'}
+            </button>
+            <input
+              ref={restoreInputRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              aria-label="Chọn file sao lưu JSON để khôi phục"
+              onChange={(e) => void handleRestoreFile(e)}
+            />
+          </div>
         </div>
       </div>
     </div>

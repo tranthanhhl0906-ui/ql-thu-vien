@@ -13,9 +13,11 @@ interface LoginPageProps {
   onLoggedIn: (user: User, token: string, remember: boolean) => void;
   initialMode?: 'login' | 'register';
   onBrowseAsGuest?: () => void;
+  /** Thông báo hiển thị sẵn (ví dụ: phiên đăng nhập đã hết hạn). */
+  sessionNotice?: string;
 }
 
-export function LoginPage({ onLoggedIn, initialMode = 'login', onBrowseAsGuest }: LoginPageProps) {
+export function LoginPage({ onLoggedIn, initialMode = 'login', onBrowseAsGuest, sessionNotice }: LoginPageProps) {
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
 
   // Login state — tuyệt đối không hardcode tài khoản hay mật khẩu mặc định
@@ -32,7 +34,7 @@ export function LoginPage({ onLoggedIn, initialMode = 'login', onBrowseAsGuest }
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
 
   const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(sessionNotice ?? '');
   const [loading, setLoading] = useState(false);
 
   function switchMode(nextMode: 'login' | 'register') {

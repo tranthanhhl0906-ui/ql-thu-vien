@@ -4,6 +4,7 @@ import { addDaysIso, canReserveBook, LOAN_POLICY } from '../domain/loanPolicy.js
 import {
   IAuditLogRepository,
   IBookRepository,
+  IFineRepository,
   ILoanRepository,
   IReservationRepository,
   IUnitOfWork,
@@ -22,7 +23,8 @@ export class ReservationService {
     private readonly auditRepo: IAuditLogRepository,
     private readonly uow: IUnitOfWork,
     private readonly userRepo?: IUserRepository,
-    private readonly settingsService?: SettingsService
+    private readonly settingsService?: SettingsService,
+    private readonly fineRepo?: IFineRepository
   ) {}
 
   listReservations(actorId: number, actorRole: UserRole): ReservationRecord[] {
@@ -38,6 +40,25 @@ export class ReservationService {
     today: string = getTodayIso()
   ): ReservationRecord {
     return this.uow.runInTransaction(() => {
+      if (this.userRepo) {
+        const reader = this.userRepo.findById(readerId);
+        if (!reader) {
+          throw new AppError('Không tìm thấy tài khoản bạn đọc.', 404);
+        }
+        if (reader.role !== 'READER') {
+          throw new AppError('Chỉ tài khoản Bạn đọc mới được đặt trước sách.', 403);
+        }
+        if (reader.status !== 'ACTIVE') {
+          throw new AppError('Tài khoản bạn đọc đang bị khóa.', 403);
+        }
+        if (reader.card_expires_at && reader.card_expires_at < today) {
+          throw new AppError('Thẻ bạn đọc đã hết hạn sử dụng, vui lòng gia hạn thẻ.', 400);
+        }
+      }
+      if (this.fineRepo && this.fineRepo.countUnpaidByReader(readerId) > 0) {
+        throw new AppError('Bạn đọc còn phí phạt chưa thanh toán, chưa thể đặt trước sách.', 400);
+      }
+
       const book = this.bookRepo.findBookById(bookId);
       if (!book) {
         throw new AppError('Không tìm thấy đầu sách cần đặt trước.', 404);
@@ -121,11 +142,13 @@ export class ReservationService {
   }
 
   expireStaleReservations(today: string = getTodayIso()): number {
+    // Chỉ đọc trước: không mở giao dịch ghi cho mỗi request khi không có phiếu nào hết hạn
+    // (node:sqlite chạy đồng bộ nên danh sách đọc được không đổi trước khi giao dịch bắt đầu)
+    const expiredList = this.reservationRepo.findExpired(today);
+    if (expiredList.length === 0) {
+      return 0;
+    }
     return this.uow.runInTransaction(() => {
-      const expiredList = this.reservationRepo.findExpired(today);
-      if (expiredList.length === 0) {
-        return 0;
-      }
 
       // Bước 1: đánh dấu EXPIRED cho toàn bộ PENDING quá hạn trước để tránh tự động nhấc lên khi xử lý READY
       for (const item of expiredList) {

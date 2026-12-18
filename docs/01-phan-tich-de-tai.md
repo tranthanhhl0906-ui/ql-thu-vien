@@ -80,7 +80,7 @@ Nhóm lựa chọn mô hình **Lặp & Tăng trưởng kết hợp Agile/Scrum v
 ---
 
 ## 1.6. Kế hoạch Tiến hóa, Quản lý Phiên bản & Ứng dụng AI (Chương 8–9)
-- **Quản lý phiên bản:** Áp dụng Semantic Versioning `MAJOR.MINOR.PATCH`: `v1.0.0` → `v1.1.0` → `v1.2.0` → **`v1.3.0`** (chi tiết tại [CHANGELOG.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/CHANGELOG.md)).
+- **Quản lý phiên bản:** Áp dụng Semantic Versioning `MAJOR.MINOR.PATCH`: `v1.0.0` → `v1.1.0` → `v1.2.0` → **`v1.3.0`** (chi tiết tại [CHANGELOG.md](CHANGELOG.md)).
 - **Ứng dụng công cụ AI có trách nhiệm (5 nguyên tắc):**
   1. Con người xác định đặc tả, oracle kiểm thử và chịu trách nhiệm cuối cùng với mọi dòng mã.
   2. Không đưa dữ liệu nhạy cảm hay bí mật hệ thống vào prompt; tách sạch mật khẩu khỏi UI & phản hồi API.

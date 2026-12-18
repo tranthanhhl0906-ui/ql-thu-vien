@@ -60,5 +60,23 @@ export function createSettingsRouter(
     }
   );
 
+  router.post(
+    '/restore',
+    requirePermission('SYSTEM_BACKUP'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const result = settingsService.restoreBackup(req.user!.userId, req.user!.role, req.body);
+        res.json({
+          ok: true,
+          ...result,
+          message:
+            'Khôi phục dữ liệu thành công. Mọi phiên đăng nhập đã bị thu hồi, vui lòng đăng nhập lại.',
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   return router;
 }

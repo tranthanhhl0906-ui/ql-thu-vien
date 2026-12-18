@@ -3,10 +3,12 @@ import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
 import { calculateLateFine, FINE_POLICY } from '../domain/fineCalculator.js';
 import {
+  addDaysIso,
   canBorrowBook,
   canRenewLoan,
   computeInitialDueDate,
   computeNewDueDate,
+  LOAN_POLICY,
 } from '../domain/loanPolicy.js';
 import {
   CopyCondition,
@@ -54,6 +56,13 @@ export class LoanService {
     return this.settingsService?.getPolicySettings();
   }
 
+  /** Ngày nghiệp vụ không được vượt quá ngày hiện tại của máy chủ. */
+  private assertNotFuture(date: string, label: string): void {
+    if (date > getTodayIso()) {
+      throw new AppError(`${label} không được sau ngày hiện tại (${getTodayIso()}).`, 400);
+    }
+  }
+
   listLoans(actorId: number, actorRole: UserRole, status?: LoanStatus): LoanRecord[] {
     if (actorRole === 'READER') {
       return this.loanRepo.listLoans({ readerId: actorId, status });
@@ -68,6 +77,7 @@ export class LoanService {
     borrowDate: string = getTodayIso(),
     note = ''
   ): LoanRecord {
+    this.assertNotFuture(borrowDate, 'Ngày mượn');
     return this.uow.runInTransaction(() => {
       const reader = this.userRepo.findById(readerId);
       if (!reader) {
@@ -85,7 +95,12 @@ export class LoanService {
       const readyReservation = this.reservationRepo.findReadyByReaderAndBook(readerId, copy.book_id);
       const activeLoansCount = this.loanRepo.countActiveByReader(readerId);
       const unpaidFinesCount = this.fineRepo.countUnpaidByReader(readerId);
-      const overdueLoansCount = this.loanRepo.countOverdueByReader(readerId, borrowDate);
+      // Dùng ngày muộn hơn giữa ngày mượn và hôm nay: lùi ngày mượn không che được sách đang quá hạn
+      const today = getTodayIso();
+      const overdueLoansCount = this.loanRepo.countOverdueByReader(
+        readerId,
+        borrowDate > today ? borrowDate : today
+      );
 
       const reservedForReader = Boolean(
         readyReservation && (readyReservation.held_copy_id == null || readyReservation.held_copy_id === copyId)
@@ -98,6 +113,7 @@ export class LoanService {
         unpaidFinesCount,
         overdueLoansCount,
         copyStatus: copy.status,
+        copyCondition: copy.condition,
         reservedForReader,
         cardExpiresAt: reader.card_expires_at,
         today: borrowDate,
@@ -176,7 +192,7 @@ export class LoanService {
       const selectedCopy =
         (readyReservation?.held_copy_id
           ? copies.find((c) => c.id === readyReservation.held_copy_id && c.status === 'RESERVED')
-          : undefined) ?? copies.find((c) => c.status === 'AVAILABLE');
+          : undefined) ?? copies.find((c) => c.status === 'AVAILABLE' && c.condition !== 'DAMAGED');
 
       if (!selectedCopy) {
         throw new AppError('Đầu sách hiện đã hết bản sao khả dụng trên kệ, vui lòng chọn Đặt trước.', 400);
@@ -189,6 +205,7 @@ export class LoanService {
         unpaidFinesCount: this.fineRepo.countUnpaidByReader(readerId),
         overdueLoansCount: this.loanRepo.countOverdueByReader(readerId, requestDate),
         copyStatus: selectedCopy.status,
+        copyCondition: selectedCopy.condition,
         reservedForReader: Boolean(readyReservation),
         cardExpiresAt: reader.card_expires_at,
         today: requestDate,
@@ -253,6 +270,16 @@ export class LoanService {
       const reader = this.userRepo.findById(loan.reader_id);
       if (!reader || reader.status !== 'ACTIVE') {
         throw new AppError('Tài khoản bạn đọc đang bị khóa hoặc không tồn tại.', 400);
+      }
+      // Kiểm tra lại điều kiện mượn tại thời điểm duyệt (có thể đã thay đổi kể từ lúc gửi yêu cầu)
+      if (reader.card_expires_at && reader.card_expires_at < approveDate) {
+        throw new AppError('Thẻ bạn đọc đã hết hạn sử dụng, cần gia hạn thẻ trước khi duyệt.', 400);
+      }
+      if (this.fineRepo.countUnpaidByReader(reader.id) > 0) {
+        throw new AppError('Bạn đọc còn phí phạt chưa thanh toán, chưa thể duyệt yêu cầu mượn.', 400);
+      }
+      if (this.loanRepo.countOverdueByReader(reader.id, approveDate) > 0) {
+        throw new AppError('Bạn đọc đang có sách quá hạn chưa trả, chưa thể duyệt yêu cầu mượn.', 400);
       }
       const policy = this.getPolicy();
       const dueDate = computeInitialDueDate(approveDate, policy?.default_loan_days);
@@ -426,6 +453,10 @@ export class LoanService {
     if (loan.status !== 'ACTIVE') {
       throw new AppError('Chỉ có thể trả phiếu đang mượn (ACTIVE).', 400);
     }
+    if (returnDate < loan.borrowed_at) {
+      throw new AppError(`Ngày trả không được trước ngày mượn (${loan.borrowed_at}).`, 400);
+    }
+    this.assertNotFuture(returnDate, 'Ngày trả');
 
     const policy = this.getPolicy();
     const calc = calculateLateFine(
@@ -538,6 +569,49 @@ export class LoanService {
       });
 
       return { loan, fine, fulfilledReservationId };
+    });
+  }
+
+  /**
+   * Tự động hủy các yêu cầu mượn online (REQUESTED) quá hạn chờ duyệt để giải phóng bản sao
+   * cho bạn đọc kế tiếp. Chỉ mở giao dịch ghi khi thực sự có phiếu cần hủy.
+   */
+  expireStaleRequests(today: string = getTodayIso()): number {
+    if (!this.loanRepo.findStaleRequests) return 0;
+    const validDays = LOAN_POLICY.LOAN_REQUEST_VALID_DAYS;
+    const cutoff = addDaysIso(today, -validDays);
+    const stale = this.loanRepo.findStaleRequests(cutoff);
+    if (stale.length === 0) return 0;
+
+    return this.uow.runInTransaction(() => {
+      const policy = this.getPolicy();
+      for (const loan of stale) {
+        this.loanRepo.rejectRequest?.(
+          loan.id,
+          null,
+          today,
+          `Tự động hủy: quá ${validDays} ngày chưa được thủ thư duyệt`
+        );
+        const copy = this.bookRepo.findCopyById(loan.copy_id);
+        if (copy) {
+          releaseOrPromoteCopy(
+            { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+            copy.id,
+            copy.book_id,
+            today,
+            undefined,
+            policy?.reservation_hold_days
+          );
+        }
+        this.auditRepo.create({
+          actor_id: loan.reader_id,
+          action: 'EXPIRE_LOAN_REQUEST',
+          entity_type: 'loan',
+          entity_id: loan.id,
+          detail: `Tự động hủy yêu cầu mượn ${loan.loan_code} quá ${validDays} ngày chưa duyệt`,
+        });
+      }
+      return stale.length;
     });
   }
 }

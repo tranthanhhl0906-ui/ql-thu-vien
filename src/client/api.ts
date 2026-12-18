@@ -19,6 +19,21 @@ export function setToken(token: string | null, remember = true): void {
   }
 }
 
+/** Thay token hiện tại bằng token mới, giữ nguyên lựa chọn "ghi nhớ đăng nhập". */
+export function replaceToken(token: string): void {
+  setToken(token, localStorage.getItem(TOKEN_KEY) !== null);
+}
+
+/** Sự kiện phát ra khi phiên đăng nhập không còn hợp lệ (token hết hạn / bị thu hồi). */
+export const SESSION_EXPIRED_EVENT = 'qlthuvien:session-expired';
+
+function handleUnauthorized(hadToken: boolean, status: number, message: string): void {
+  if (hadToken && status === 401) {
+    setToken(null);
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: message }));
+  }
+}
+
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(options.headers);
@@ -32,7 +47,9 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
+    const message = data.error || `Lỗi máy chủ (${res.status})`;
+    handleUnauthorized(Boolean(token), res.status, message);
+    throw new Error(message);
   }
   return data as T;
 }
@@ -46,7 +63,9 @@ export async function downloadWithAuth(path: string, filename: string): Promise<
   const res = await fetch(path, { headers });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.error || `Không thể tải xuống (${res.status})`);
+    const message = errData.error || `Không thể tải xuống (${res.status})`;
+    handleUnauthorized(Boolean(token), res.status, message);
+    throw new Error(message);
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

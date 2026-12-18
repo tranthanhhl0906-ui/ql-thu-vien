@@ -1,7 +1,8 @@
 import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
-import { AuthenticatedRequest } from '../middleware/auth.js';
+import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { ReservationService } from '../services/reservationService.js';
+import { idParamSchema } from './validators.js';
 
 const createReservationSchema = z.object({
   bookId: z.coerce.number().int().positive(),
@@ -19,7 +20,7 @@ export function createReservationRouter(
     res.json({ reservations });
   });
 
-  router.post('/', (req: AuthenticatedRequest, res, next) => {
+  router.post('/', requirePermission('RESERVATION_CREATE'), (req: AuthenticatedRequest, res, next) => {
     try {
       const parsed = createReservationSchema.parse(req.body);
       const reservation = reservationService.createReservation(req.user!.userId, parsed.bookId);
@@ -32,7 +33,7 @@ export function createReservationRouter(
   router.post('/:id/cancel', (req: AuthenticatedRequest, res, next) => {
     try {
       const reservation = reservationService.cancelReservation(
-        Number(req.params.id),
+        idParamSchema.parse(req.params.id),
         req.user!.userId,
         req.user!.role
       );

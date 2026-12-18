@@ -21,7 +21,9 @@ export function FinesPage({ user }: { user: User }) {
   }
 
   useEffect(() => {
-    void load();
+    load().catch((err: unknown) =>
+      setError(err instanceof Error ? err.message : 'Không tải được dữ liệu')
+    );
   }, []);
 
   async function handleAction(fineId: number, action: 'pay' | 'waive') {

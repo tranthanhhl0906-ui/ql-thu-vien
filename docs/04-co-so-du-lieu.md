@@ -11,10 +11,10 @@ flowchart TB
 ```
 
 ### Trả lời câu hỏi thiết kế Chương 5–6: *"Nếu đổi hệ quản trị CSDL từ SQLite sang SQL Server/PostgreSQL thì phải sửa ở đâu?"*
-- Nhờ áp dụng **nguyên lý che giấu thông tin (Parnas)** và đảo ngược phụ thuộc qua [interfaces.ts](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/src/server/repositories/interfaces.ts):
+- Nhờ áp dụng **nguyên lý che giấu thông tin (Parnas)** và đảo ngược phụ thuộc qua [interfaces.ts](../src/server/repositories/interfaces.ts):
   - Toàn bộ tầng **Domain** (`fineCalculator.ts`, `loanPolicy.ts`, `dateUtils.ts`, `codeFormat.ts`, `permissions.ts`, `bookCoverSvg.ts`, `errors.ts`) và **Services** (`authService.ts`, `bookService.ts`, `loanService.ts`, `reservationService.ts`, `fineService.ts`, `userService.ts`, `reportService.ts`, `settingsService.ts`, `notificationService.ts`) **không hề import `node:sqlite` hay bất kỳ file nào trong `repositories/sqlite/`**.
   - Cơ chế giao dịch nguyên tử được trừu tượng hóa qua `IUnitOfWork` (`runInTransaction`), cài đặt cụ thể bằng `SqliteUnitOfWork` (`BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK`).
-  - **Minh chứng tự động:** Bài kiểm thử kiến trúc [architecture.test.ts](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/tests/unit/architecture.test.ts) quét mọi file `.ts` trong `domain/` và `services/` để bảo đảm `0%` phụ thuộc `sqlite`, và [unitOfWork.test.ts](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/tests/integration/unitOfWork.test.ts) chứng minh transaction rollback toàn phần khi có lỗi.
+  - **Minh chứng tự động:** Bài kiểm thử kiến trúc [architecture.test.ts](../tests/unit/architecture.test.ts) quét mọi file `.ts` trong `domain/` và `services/` để bảo đảm `0%` phụ thuộc `sqlite`, và [unitOfWork.test.ts](../tests/integration/unitOfWork.test.ts) chứng minh transaction rollback toàn phần khi có lỗi.
   - Khi đổi sang SQL Server/PostgreSQL, nhóm **chỉ cần viết lại phần cài đặt trong `src/server/repositories/`** và đấu nối ở `app.ts`; tầng Domain, Services, Routes và React UI giữ nguyên.
 
 ---
@@ -149,4 +149,4 @@ erDiagram
 8. **`audit_logs`** (`10+` bản ghi): Nhật ký kiểm toán mọi thao tác nghiệp vụ (`actor_id`, `action`, `entity_type`, `entity_id`, `detail`).
 9. **`system_settings`** (`10` tham số): Lưu cấu hình động của thư viện (`max_active_loans = 5`, `default_loan_days = 14`, `renew_extra_days = 7`, `max_renew_count = 2`, `reservation_hold_days = 3`, `fine_tier1_rate = 5000`, `fine_tier2_rate = 10000`, `fine_tier3_rate = 15000`, `max_fine_cap = 200000`, `lost_compensation_pct = 100`).
 
-File định nghĩa SQL đầy đủ nằm tại [database/schema.sql](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/database/schema.sql).
+File định nghĩa SQL đầy đủ nằm tại [database/schema.sql](../database/schema.sql).

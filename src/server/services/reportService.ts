@@ -66,7 +66,11 @@ export class ReportService {
   exportCsv(today: string = getTodayIso()): string {
     const summary = this.getSummary(today);
     const esc = (v: string | number | null | undefined) => {
-      const s = String(v ?? '');
+      let s = String(v ?? '');
+      // Chống CSV/Formula injection: ô bắt đầu bằng = + - @ tab CR sẽ bị Excel hiểu là công thức
+      if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`;
+      }
       return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
 

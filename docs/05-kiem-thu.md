@@ -1,7 +1,7 @@
 # Phần 5: Kiểm thử Phần mềm & Đảm bảo Chất lượng (Chương 7)
 
 ## 5.1. Chiến lược Kiểm thử
-Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vitest `2.1.9` + `@vitest/coverage-v8` + `Supertest`**, được đặc tả chi tiết kèm **Master Test Plan & 111 Test Cases (`TC-001`..`TC-111`)** tại [docs/07-test-plan-va-100-testcase.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/07-test-plan-va-100-testcase.md) và file Excel tổng hợp kết quả thực thi tại [docs/QLThuVien-TestPlan-100-TestCases.xlsx](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/QLThuVien-TestPlan-100-TestCases.xlsx):
+Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vitest `2.1.9` + `@vitest/coverage-v8` + `Supertest`**, được đặc tả chi tiết kèm **Master Test Plan & 111 Test Cases (`TC-001`..`TC-111`)** tại [docs/07-test-plan-va-100-testcase.md](07-test-plan-va-100-testcase.md) và file Excel tổng hợp kết quả thực thi tại [docs/QLThuVien-TestPlan-100-TestCases.xlsx](QLThuVien-TestPlan-100-TestCases.xlsx):
 
 1. **Lớp 1 — Kiểm thử Đơn vị Miền nghiệp vụ & Kiến trúc (39 TC — 5 file):**
    - `fineCalculator.test.ts` (14 TC): kiểm thử hàm thuần tính phạt, mức trần `200.000đ`, tịnh tiến ngày lễ/Chủ nhật.
@@ -64,7 +64,7 @@ Quy trình TDD cho `FineCalculator` được lưu vết trực tiếp trên lị
 
 Kết quả đo trực tiếp từ lệnh `npm run test:coverage`:
 - **Tổng số bộ test:** **13/13 test files PASS**
-- **Tổng số test cases:** **111/111 tests PASS** (0 skipped, 0 failed — chi tiết tại [docs/07-test-plan-va-100-testcase.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/07-test-plan-va-100-testcase.md))
+- **Tổng số test cases:** **111/111 tests PASS** (0 skipped, 0 failed — chi tiết tại [docs/07-test-plan-va-100-testcase.md](07-test-plan-va-100-testcase.md))
   - `tests/unit/fineCalculator.test.ts`: **14 tests PASS**
   - `tests/unit/loanPolicy.test.ts`: **14 tests PASS**
   - `tests/unit/codeFormat.test.ts`: **5 tests PASS**
@@ -90,7 +90,7 @@ Kết quả đo trực tiếp từ lệnh `npm run test:coverage`:
 | `server/routes/` | **89.85%** | **67.64%** | **100%** | **89.85%** |
 
 ## 5.5. Tích hợp Liên tục (CI — GitHub Actions)
-Cấu hình tại [`.github/workflows/ci.yml`](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/.github/workflows/ci.yml) tự động chạy trên mỗi `push` và `pull_request` nhánh `main`:
+Cấu hình tại [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) tự động chạy trên mỗi `push` và `pull_request` nhánh `main`:
 1. `npm ci`
 2. `npm run typecheck` (`tsc --noEmit`)
 3. `npm run test:coverage` (`vitest run --coverage`)

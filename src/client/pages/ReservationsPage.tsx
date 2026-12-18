@@ -18,7 +18,9 @@ export function ReservationsPage({ user }: { user: User }) {
   }
 
   useEffect(() => {
-    void load();
+    load().catch((err: unknown) =>
+      setError(err instanceof Error ? err.message : 'Không tải được dữ liệu')
+    );
   }, []);
 
   async function handleCancel(id: number) {

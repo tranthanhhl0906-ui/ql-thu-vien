@@ -103,6 +103,12 @@ export class SqliteLoanRepository implements ILoanRepository {
     return Number(row.cnt);
   }
 
+  findStaleRequests(cutoffDate: string): LoanRecord[] {
+    return this.db
+      .prepare("SELECT * FROM loans WHERE status = 'REQUESTED' AND borrowed_at < ? ORDER BY id ASC")
+      .all(cutoffDate) as unknown as LoanRecord[];
+  }
+
   hasActiveLoanForBook(readerId: number, bookId: number): boolean {
     const row = this.db
       .prepare(

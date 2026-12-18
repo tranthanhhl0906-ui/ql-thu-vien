@@ -17,6 +17,14 @@ export function releaseOrPromoteCopy(
   condition?: CopyCondition,
   holdDays: number = LOAN_POLICY.RESERVATION_HOLD_DAYS
 ): number | null {
+  // Bản sao hư hỏng không được giao cho người đặt trước: giữ trên kệ chờ sửa chữa/thanh lý
+  // (bản sao DAMAGED không được tính là khả dụng và không thể cho mượn).
+  const effectiveCondition = condition ?? deps.bookRepo.findCopyById(copyId)?.condition;
+  if (effectiveCondition === 'DAMAGED') {
+    deps.bookRepo.updateCopyStatus(copyId, 'AVAILABLE', condition);
+    return null;
+  }
+
   const nextReservation = deps.reservationRepo.findOldestPendingByBook(bookId);
   if (nextReservation) {
     deps.bookRepo.updateCopyStatus(copyId, 'RESERVED', condition);

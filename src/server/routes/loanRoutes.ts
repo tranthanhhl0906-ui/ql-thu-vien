@@ -1,18 +1,18 @@
 import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
 import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
-import { LoanStatus } from '../repositories/interfaces.js';
 import { LoanService } from '../services/loanService.js';
+import { idParamSchema, isoDateSchema, loanStatusSchema, parseOptionalQuery } from './validators.js';
 
 const issueLoanSchema = z.object({
   readerId: z.coerce.number().int().positive(),
   copyId: z.coerce.number().int().positive(),
-  borrowDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  note: z.string().optional(),
+  borrowDate: isoDateSchema.optional(),
+  note: z.string().trim().max(300).optional(),
 });
 
 const returnLoanSchema = z.object({
-  returnDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  returnDate: isoDateSchema.optional(),
   condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
   lost: z.boolean().optional(),
   damageCompensationPct: z.coerce.number().int().min(0).max(100).optional(),
@@ -26,18 +26,26 @@ const requestLoanSchema = z.object({
 const quickIssueSchema = z.object({
   readerIdentifier: z.string().trim().min(2, 'Vui lòng nhập mã thẻ hoặc username bạn đọc'),
   barcode: z.string().trim().min(3, 'Vui lòng nhập mã vạch bản sao'),
-  borrowDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  borrowDate: isoDateSchema.optional(),
   note: z.string().trim().max(300).optional(),
+});
+
+const rejectSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
 });
 
 export function createLoanRouter(loanService: LoanService, authMiddleware: RequestHandler): Router {
   const router = Router();
   router.use(authMiddleware);
 
-  router.get('/', (req: AuthenticatedRequest, res) => {
-    const status = req.query.status as LoanStatus | undefined;
-    const loans = loanService.listLoans(req.user!.userId, req.user!.role, status);
-    res.json({ loans });
+  router.get('/', (req: AuthenticatedRequest, res, next) => {
+    try {
+      const status = parseOptionalQuery(loanStatusSchema, req.query.status);
+      const loans = loanService.listLoans(req.user!.userId, req.user!.role, status);
+      res.json({ loans });
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.post('/', requirePermission('LOAN_ISSUE'), (req: AuthenticatedRequest, res, next) => {
@@ -59,7 +67,7 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
   router.get('/scan-return-preview', requirePermission('LOAN_RETURN'), (req, res, next) => {
     try {
       const code = typeof req.query.code === 'string' ? req.query.code : '';
-      const returnDate = typeof req.query.returnDate === 'string' ? req.query.returnDate : undefined;
+      const returnDate = parseOptionalQuery(isoDateSchema, req.query.returnDate);
       const preview = loanService.previewReturnByScan(code, returnDate);
       res.json(preview);
     } catch (err) {
@@ -111,7 +119,7 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
     requirePermission('LOAN_ISSUE'),
     (req: AuthenticatedRequest, res, next) => {
       try {
-        const loan = loanService.approveLoanRequest(Number(req.params.id), req.user!.userId);
+        const loan = loanService.approveLoanRequest(idParamSchema.parse(req.params.id), req.user!.userId);
         res.json({ loan });
       } catch (err) {
         next(err);
@@ -121,12 +129,12 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
 
   router.post('/:id/reject', (req: AuthenticatedRequest, res, next) => {
     try {
-      const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
+      const parsed = rejectSchema.parse(req.body ?? {});
       const loan = loanService.rejectLoanRequest(
-        Number(req.params.id),
+        idParamSchema.parse(req.params.id),
         req.user!.userId,
         req.user!.role,
-        reason
+        parsed.reason ?? ''
       );
       res.json({ loan });
     } catch (err) {
@@ -134,17 +142,13 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
     }
   });
 
+  // Ngày gia hạn luôn do máy chủ quyết định (không nhận "today" từ client để tránh vượt kiểm tra quá hạn)
   router.post('/:id/renew', (req: AuthenticatedRequest, res, next) => {
     try {
-      const today =
-        typeof req.body?.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.today)
-          ? req.body.today
-          : undefined;
       const loan = loanService.renewLoan(
-        Number(req.params.id),
+        idParamSchema.parse(req.params.id),
         req.user!.userId,
-        req.user!.role,
-        today
+        req.user!.role
       );
       res.json({ loan });
     } catch (err) {
@@ -154,8 +158,8 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
 
   router.get('/:id/return-preview', requirePermission('LOAN_RETURN'), (req, res, next) => {
     try {
-      const returnDate = typeof req.query.returnDate === 'string' ? req.query.returnDate : undefined;
-      const preview = loanService.previewReturn(Number(req.params.id), returnDate);
+      const returnDate = parseOptionalQuery(isoDateSchema, req.query.returnDate);
+      const preview = loanService.previewReturn(idParamSchema.parse(req.params.id), returnDate);
       res.json(preview);
     } catch (err) {
       next(err);
@@ -169,7 +173,7 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
       try {
         const parsed = returnLoanSchema.parse(req.body ?? {});
         const result = loanService.returnLoan(
-          Number(req.params.id),
+          idParamSchema.parse(req.params.id),
           req.user!.userId,
           parsed.returnDate,
           parsed.condition,

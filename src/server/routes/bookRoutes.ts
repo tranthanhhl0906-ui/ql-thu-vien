@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { BookService } from '../services/bookService.js';
 import { renderBookCoverSvg } from '../domain/bookCoverSvg.js';
+import { idParamSchema } from './validators.js';
 
 const createCategorySchema = z.object({
   code: z.string().trim().min(2).max(12),
@@ -95,7 +96,7 @@ export function createBookRouter(
     (req: AuthenticatedRequest, res, next) => {
       try {
         const parsed = updateCopySchema.parse(req.body);
-        const copy = bookService.updateCopy(req.user!.userId, Number(req.params.copyId), parsed);
+        const copy = bookService.updateCopy(req.user!.userId, idParamSchema.parse(req.params.copyId), parsed);
         res.json({ copy });
       } catch (err) {
         next(err);
@@ -103,15 +104,19 @@ export function createBookRouter(
     }
   );
 
-  router.get('/', (req, res) => {
-    const q = typeof req.query.q === 'string' ? req.query.q : undefined;
-    const categoryId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
-    res.json({ books: bookService.searchBooks(q, categoryId) });
+  router.get('/', (req, res, next) => {
+    try {
+      const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+      const categoryId = req.query.categoryId ? idParamSchema.parse(req.query.categoryId) : undefined;
+      res.json({ books: bookService.searchBooks(q, categoryId) });
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.get('/:id/cover.svg', (req, res, next) => {
     try {
-      const detail = bookService.getBookDetail(Number(req.params.id));
+      const detail = bookService.getBookDetail(idParamSchema.parse(req.params.id));
       const svg = renderBookCoverSvg(detail.book);
       res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -123,7 +128,7 @@ export function createBookRouter(
 
   router.get('/:id', (req, res, next) => {
     try {
-      const detail = bookService.getBookDetail(Number(req.params.id));
+      const detail = bookService.getBookDetail(idParamSchema.parse(req.params.id));
       res.json(detail);
     } catch (err) {
       next(err);
@@ -152,7 +157,7 @@ export function createBookRouter(
     (req: AuthenticatedRequest, res, next) => {
       try {
         const parsed = updateBookSchema.parse(req.body);
-        const book = bookService.updateBook(req.user!.userId, Number(req.params.id), parsed);
+        const book = bookService.updateBook(req.user!.userId, idParamSchema.parse(req.params.id), parsed);
         res.json({ book });
       } catch (err) {
         next(err);
@@ -166,7 +171,7 @@ export function createBookRouter(
     requirePermission('BOOK_DELETE'),
     (req: AuthenticatedRequest, res, next) => {
       try {
-        bookService.deleteBook(req.user!.userId, req.user!.role, Number(req.params.id));
+        bookService.deleteBook(req.user!.userId, req.user!.role, idParamSchema.parse(req.params.id));
         res.json({ ok: true });
       } catch (err) {
         next(err);
@@ -183,7 +188,7 @@ export function createBookRouter(
         const parsed = createCopySchema.parse(req.body);
         const copy = bookService.addCopy(
           req.user!.userId,
-          Number(req.params.id),
+          idParamSchema.parse(req.params.id),
           parsed.barcode,
           parsed.condition
         );

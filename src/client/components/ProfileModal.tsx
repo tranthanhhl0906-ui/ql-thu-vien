@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { KeyRound, Save, UserCheck } from 'lucide-react';
-import { apiRequest } from '../api';
+import { apiRequest, replaceToken } from '../api';
 import { Modal } from './Modal';
 import { User } from '../types';
 
@@ -59,7 +59,7 @@ export function ProfileModal({ user, onClose, onUserUpdated }: ProfileModalProps
     }
     setSaving(true);
     try {
-      await apiRequest('/api/auth/change-password', {
+      const res = await apiRequest<{ token?: string }>('/api/auth/change-password', {
         method: 'POST',
         body: JSON.stringify({
           current_password: currentPassword,
@@ -70,7 +70,9 @@ export function ProfileModal({ user, onClose, onUserUpdated }: ProfileModalProps
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setMessage('Đã đổi mật khẩu thành công.');
+      // Máy chủ thu hồi mọi phiên cũ và cấp token mới cho phiên hiện tại
+      if (res.token) replaceToken(res.token);
+      setMessage('Đã đổi mật khẩu thành công. Các thiết bị khác đã bị đăng xuất.');
     } catch (err) {
       setCurrentPassword('');
       setNewPassword('');

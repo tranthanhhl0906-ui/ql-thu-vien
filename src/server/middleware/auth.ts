@@ -30,6 +30,10 @@ export function authenticate(jwtSecret: string, userRepo?: IUserRepository) {
           next(new AppError('Tài khoản đang bị khóa, vui lòng liên hệ quản trị viên.', 403));
           return;
         }
+        if ((decoded.tokenVersion ?? 0) !== (current.token_version ?? 0)) {
+          next(new AppError('Mật khẩu đã thay đổi, vui lòng đăng nhập lại.', 401));
+          return;
+        }
         req.user = {
           userId: current.id,
           username: current.username,
@@ -37,6 +41,7 @@ export function authenticate(jwtSecret: string, userRepo?: IUserRepository) {
           role: current.role,
           fullName: current.full_name,
           memberCode: current.member_code,
+          tokenVersion: current.token_version ?? 0,
         };
       } else {
         req.user = decoded;

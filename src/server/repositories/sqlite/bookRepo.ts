@@ -53,7 +53,7 @@ export class SqliteBookRepository implements IBookRepository {
         b.*,
         c.name AS category_name,
         COUNT(bc.id) AS total_copies,
-        COALESCE(SUM(CASE WHEN bc.status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS available_copies
+        COALESCE(SUM(CASE WHEN bc.status = 'AVAILABLE' AND bc.condition <> 'DAMAGED' THEN 1 ELSE 0 END), 0) AS available_copies
       FROM books b
       JOIN categories c ON c.id = b.category_id
       LEFT JOIN book_copies bc ON bc.book_id = b.id
@@ -71,7 +71,7 @@ export class SqliteBookRepository implements IBookRepository {
         b.*,
         c.name AS category_name,
         COUNT(bc.id) AS total_copies,
-        COALESCE(SUM(CASE WHEN bc.status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS available_copies
+        COALESCE(SUM(CASE WHEN bc.status = 'AVAILABLE' AND bc.condition <> 'DAMAGED' THEN 1 ELSE 0 END), 0) AS available_copies
       FROM books b
       JOIN categories c ON c.id = b.category_id
       LEFT JOIN book_copies bc ON bc.book_id = b.id

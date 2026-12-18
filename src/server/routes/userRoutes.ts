@@ -1,8 +1,8 @@
 import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
 import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
-import { UserRole } from '../repositories/interfaces.js';
 import { UserService } from '../services/userService.js';
+import { idParamSchema, parseOptionalQuery, userRoleSchema } from './validators.js';
 
 const createUserSchema = z.object({
   username: z.string().trim().min(3).max(50).optional(),
@@ -36,9 +36,13 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
   const router = Router();
   router.use(authMiddleware);
 
-  router.get('/', requirePermission('USER_VIEW_LIST'), (req, res) => {
-    const role = req.query.role as UserRole | undefined;
-    res.json({ users: userService.listUsers(role) });
+  router.get('/', requirePermission('USER_VIEW_LIST'), (req, res, next) => {
+    try {
+      const role = parseOptionalQuery(userRoleSchema, req.query.role);
+      res.json({ users: userService.listUsers(role) });
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.post('/', requirePermission('USER_CREATE'), (req: AuthenticatedRequest, res, next) => {
@@ -57,7 +61,7 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
       const user = userService.updateUser(
         req.user!.userId,
         req.user!.role,
-        Number(req.params.id),
+        idParamSchema.parse(req.params.id),
         parsed
       );
       res.json({ user });
@@ -75,7 +79,7 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
         const user = userService.updateStatus(
           req.user!.userId,
           req.user!.role,
-          Number(req.params.id),
+          idParamSchema.parse(req.params.id),
           parsed.status
         );
         res.json({ user });
@@ -94,7 +98,7 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
         const user = userService.renewReaderCard(
           req.user!.userId,
           req.user!.role,
-          Number(req.params.id),
+          idParamSchema.parse(req.params.id),
           parsed.days
         );
         res.json({ user });
@@ -113,7 +117,7 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
         userService.resetPassword(
           req.user!.userId,
           req.user!.role,
-          Number(req.params.id),
+          idParamSchema.parse(req.params.id),
           parsed.password
         );
         res.json({ ok: true, message: 'Đã đặt lại mật khẩu thành công.' });

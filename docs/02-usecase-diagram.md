@@ -88,7 +88,7 @@ flowchart LR
 ```
 
 ### Mã nguồn PlantUML chuẩn UML
-Tệp nguồn độc lập: [docs/diagrams/usecase.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/usecase.puml)
+Tệp nguồn độc lập: [docs/diagrams/usecase.puml](diagrams/usecase.puml)
 
 ```plantuml
 @startuml

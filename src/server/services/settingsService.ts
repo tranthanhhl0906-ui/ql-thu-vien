@@ -1,15 +1,16 @@
+import bcrypt from 'bcryptjs';
+import { randomUUID } from 'node:crypto';
 import { AppError } from '../domain/errors.js';
 import { FINE_POLICY } from '../domain/fineCalculator.js';
 import { LOAN_POLICY } from '../domain/loanPolicy.js';
 import {
+  BACKUP_TABLES,
+  BackupTableName,
+  BackupTables,
   IAuditLogRepository,
-  IBookRepository,
-  IFineRepository,
-  ILoanRepository,
-  IReservationRepository,
+  IBackupRepository,
   ISettingsRepository,
   IUnitOfWork,
-  IUserRepository,
   SystemPolicySettings,
   UserRole,
 } from '../repositories/interfaces.js';
@@ -41,13 +42,7 @@ export class SettingsService {
     private readonly settingsRepo: ISettingsRepository,
     private readonly auditRepo: IAuditLogRepository,
     private readonly uow: IUnitOfWork,
-    private readonly backupDeps?: {
-      userRepo: IUserRepository;
-      bookRepo: IBookRepository;
-      loanRepo: ILoanRepository;
-      reservationRepo: IReservationRepository;
-      fineRepo: IFineRepository;
-    }
+    private readonly backupRepo?: IBackupRepository
   ) {}
 
   getPolicySettings(): SystemPolicySettings {
@@ -115,29 +110,17 @@ export class SettingsService {
     if (actorRole !== 'ADMIN') {
       throw new AppError('Chỉ Quản trị viên mới được phép sao lưu dữ liệu hệ thống.', 403);
     }
-    if (!this.backupDeps) {
+    if (!this.backupRepo) {
       throw new AppError('Chức năng sao lưu chưa được cấu hình đầy đủ.', 500);
     }
 
-    const { userRepo, bookRepo, loanRepo, reservationRepo, fineRepo } = this.backupDeps;
-    const books = bookRepo.searchBooks();
-    const copiesByBook = books.map((b) => ({
-      book_id: b.id,
-      copies: bookRepo.listCopiesByBookId(b.id),
-    }));
-
+    const tables = this.backupRepo.exportTables();
     const payload = {
+      format_version: BACKUP_FORMAT_VERSION,
       exported_at: new Date().toISOString(),
       service: 'QLThuVien',
       settings: this.getPolicySettings(),
-      categories: bookRepo.listCategories(),
-      books,
-      book_copies: copiesByBook.flatMap((x) => x.copies),
-      users: userRepo.findAll(),
-      loans: loanRepo.listLoans(),
-      reservations: reservationRepo.listReservations(),
-      fines: fineRepo.listFines(),
-      audit_logs: this.auditRepo.listRecent(100),
+      ...tables,
     };
 
     this.auditRepo.create({
@@ -145,9 +128,118 @@ export class SettingsService {
       action: 'BACKUP_SYSTEM',
       entity_type: 'system',
       entity_id: 0,
-      detail: `Sao lưu toàn bộ dữ liệu (${payload.users.length} tài khoản, ${payload.books.length} đầu sách, ${payload.loans.length} phiếu mượn)`,
+      detail: `Sao lưu toàn bộ dữ liệu (${tables.users.length} tài khoản, ${tables.books.length} đầu sách, ${tables.loans.length} phiếu mượn)`,
     });
 
     return payload;
   }
+
+  /**
+   * Khôi phục toàn bộ dữ liệu từ file sao lưu JSON (format_version 2) trong MỘT giao dịch.
+   * - Tài khoản còn tồn tại giữ nguyên mật khẩu hiện tại (file sao lưu không chứa mật khẩu).
+   * - Tài khoản chỉ có trong file sao lưu nhận mật khẩu ngẫu nhiên: Quản trị viên cần đặt lại.
+   * - Mọi phiên đăng nhập bị thu hồi sau khi khôi phục.
+   */
+  restoreBackup(
+    actorId: number,
+    actorRole: UserRole,
+    raw: unknown
+  ): { restored: Record<BackupTableName, number>; usersNeedingPasswordReset: string[] } {
+    if (actorRole !== 'ADMIN') {
+      throw new AppError('Chỉ Quản trị viên mới được phép khôi phục dữ liệu hệ thống.', 403);
+    }
+    if (!this.backupRepo) {
+      throw new AppError('Chức năng khôi phục chưa được cấu hình đầy đủ.', 500);
+    }
+    const backupRepo = this.backupRepo;
+    const tables = parseBackupPayload(raw);
+
+    return this.uow.runInTransaction(() => {
+      const current = new Map(backupRepo.listPasswordState().map((u) => [u.id, u]));
+      const unusableHash = bcrypt.hashSync(randomUUID(), 10);
+      const usersNeedingPasswordReset: string[] = [];
+
+      backupRepo.replaceAll(tables, (userId) => {
+        const existing = current.get(userId);
+        if (existing) {
+          return { password_hash: existing.password_hash, token_version: existing.token_version + 1 };
+        }
+        const row = tables.users.find((u) => Number(u.id) === userId);
+        usersNeedingPasswordReset.push(String(row?.member_code ?? userId));
+        return { password_hash: unusableHash, token_version: 1 };
+      });
+
+      const activeAdmins = tables.users.filter((u) => u.role === 'ADMIN' && u.status === 'ACTIVE');
+      if (
+        activeAdmins.length === 0 ||
+        !activeAdmins.some((u) => current.has(Number(u.id)))
+      ) {
+        throw new AppError(
+          'File sao lưu không có Quản trị viên đang hoạt động nào đăng nhập được sau khi khôi phục — đã hủy thao tác.',
+          400
+        );
+      }
+
+      const auditActor = tables.users.some((u) => Number(u.id) === actorId)
+        ? actorId
+        : Number(activeAdmins[0].id);
+      this.auditRepo.create({
+        actor_id: auditActor,
+        action: 'RESTORE_SYSTEM',
+        entity_type: 'system',
+        entity_id: 0,
+        detail: `Khôi phục dữ liệu từ bản sao lưu (${tables.users.length} tài khoản, ${tables.books.length} đầu sách, ${tables.loans.length} phiếu mượn)`,
+      });
+
+      const restored = Object.fromEntries(
+        BACKUP_TABLES.map((t) => [t, tables[t].length])
+      ) as Record<BackupTableName, number>;
+      return { restored, usersNeedingPasswordReset };
+    });
+  }
+}
+
+export const BACKUP_FORMAT_VERSION = 2;
+
+function parseBackupPayload(raw: unknown): BackupTables {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new AppError('File sao lưu không hợp lệ.', 400);
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.service !== 'QLThuVien') {
+    throw new AppError('File sao lưu không phải của hệ thống QLThuVien.', 400);
+  }
+  if (obj.format_version !== BACKUP_FORMAT_VERSION) {
+    throw new AppError(
+      `Định dạng sao lưu không được hỗ trợ (cần format_version = ${BACKUP_FORMAT_VERSION}). Vui lòng dùng bản sao lưu xuất từ phiên bản hiện tại.`,
+      400
+    );
+  }
+  const tables = {} as BackupTables;
+  for (const table of BACKUP_TABLES) {
+    const rows = obj[table];
+    if (!Array.isArray(rows)) {
+      throw new AppError(`File sao lưu thiếu bảng "${table}".`, 400);
+    }
+    tables[table] = rows.map((row, idx) => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new AppError(`Dòng ${idx + 1} của bảng "${table}" không hợp lệ.`, 400);
+      }
+      const clean: Record<string, string | number | null> = {};
+      for (const [key, value] of Object.entries(row as Record<string, unknown>)) {
+        if (!/^[a-z_]+$/.test(key)) {
+          throw new AppError(`Tên cột "${key}" trong bảng "${table}" không hợp lệ.`, 400);
+        }
+        if (value !== null && typeof value !== 'string' && typeof value !== 'number') {
+          throw new AppError(`Giá trị cột "${key}" trong bảng "${table}" không hợp lệ.`, 400);
+        }
+        clean[key] = value as string | number | null;
+      }
+      return clean;
+    });
+  }
+  if (tables.users.length === 0) {
+    throw new AppError('File sao lưu không có tài khoản nào.', 400);
+  }
+  return tables;
 }

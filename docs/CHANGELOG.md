@@ -1,9 +1,29 @@
 # Nhật ký Phiên bản (CHANGELOG) — QLThuVien
 
+## [v1.3.1] — Sửa lỗi nghiệp vụ, bảo mật và bổ sung Khôi phục dữ liệu
+- **Lưu thông:**
+  - Gia hạn không còn nhận ngày `today` do client gửi (trước đây bạn đọc gửi ngày giả để gia hạn phiếu đã quá hạn).
+  - Bỏ ràng buộc cứng `renew_count <= 2` trong CSDL (tự nâng cấp DB cũ), nên số lần gia hạn tối đa do `system_settings` quyết định mà không còn lỗi 500; giao diện hiển thị `x/<tối đa>` theo cấu hình.
+  - Kiểm tra ngày nghiệp vụ: ngày phải tồn tại trên lịch, không ở tương lai, ngày trả không trước ngày mượn; tham số lọc `status`/`role` và id trên URL được kiểm tra (400).
+  - Yêu cầu mượn online quá **3 ngày** chưa duyệt sẽ tự hủy và trả bản sao về kệ/hàng đợi; khi duyệt, hệ thống kiểm tra lại thẻ, phí phạt và sách quá hạn.
+  - Bản sao trả về tình trạng `DAMAGED` không được tính khả dụng, không cho mượn và không giao cho người đặt trước cho tới khi sửa xong.
+  - Chỉ Bạn đọc (quyền `RESERVATION_CREATE`) được đặt trước; chặn tài khoản khóa, thẻ hết hạn, còn phí phạt.
+- **Bảo mật:**
+  - Đăng nhập so khớp mật khẩu trước khi báo tài khoản bị khóa (không còn lộ trạng thái tài khoản cho người lạ); giới hạn 5 lần sai / 15 phút (429) và 10 lượt đăng ký / giờ / IP.
+  - Bỏ khóa JWT viết cứng; đọc `JWT_SECRET` từ môi trường hoặc file `.env` (xem `.env.example`), nếu thiếu thì dùng khóa ngẫu nhiên kèm cảnh báo.
+  - Thêm cột `users.token_version`: đổi hoặc đặt lại mật khẩu thu hồi mọi phiên cũ (đổi mật khẩu cấp token mới cho phiên hiện tại).
+  - Xuất CSV chống Formula Injection; thu/miễn phí phạt chạy trong giao dịch `UnitOfWork`.
+- **Hệ thống:**
+  - Sao lưu đầy đủ 9 bảng (`format_version: 2`, toàn bộ nhật ký, không chứa mật khẩu) và **Khôi phục từ file** (`POST /api/settings/restore`) trong một giao dịch: tài khoản hiện có giữ mật khẩu, mọi phiên bị thu hồi.
+  - API không tồn tại trả JSON 404; JSON sai cú pháp/quá lớn trả 400/413; dọn đặt trước hết hạn chỉ mở giao dịch ghi khi có bản ghi cần xử lý.
+  - Đường dẫn `schema.sql`, CSDL và `dist/client` tính từ thư mục dự án, nên chạy máy chủ từ thư mục khác vẫn hoạt động.
+  - Giao diện tự về màn hình đăng nhập khi phiên hết hạn hoặc bị thu hồi.
+- **Kiểm thử & Tài liệu:** thêm `tests/integration/bugfixes.test.ts` (**14/14 files, 128/128 tests PASS**, **94.2% Statements**, **97.95% Functions**); thêm `README.md` ở thư mục gốc; sửa các link tài liệu tuyệt đối `file:///` thành link tương đối; bỏ theo dõi `__pycache__`.
+
 ## [v1.3.0] — Hoàn thiện 5 Quy trình Cốt lõi, 130 Đầu sách 100% Ảnh bìa, Giao diện Đăng nhập Mới & Đồng bộ Hồ sơ
 - **Mở rộng Kho sách & Ảnh bìa 100%:**
   - Bổ sung **100 đầu sách nổi tiếng** chia đều 10 quyển/thể loại cho đủ 10 thể loại (tổng **130 đầu sách** có ISBN duy nhất, **350 bản sao** `TLU-BK-001..350`).
-  - Tạo [bookCoverSvg.ts](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/src/server/domain/bookCoverSvg.ts) trong `domain/` cùng endpoint công khai `GET /api/books/:id/cover.svg`; kết hợp bìa OpenLibrary (khi online) + tự gán `/api/books/:id/cover.svg` (kể cả khi thêm sách mới và `onError` fallback offline), bảo đảm `130/130` sách luôn có ảnh bìa (`empty_cover = 0`).
+  - Tạo [bookCoverSvg.ts](../src/server/domain/bookCoverSvg.ts) trong `domain/` cùng endpoint công khai `GET /api/books/:id/cover.svg`; kết hợp bìa OpenLibrary (khi online) + tự gán `/api/books/:id/cover.svg` (kể cả khi thêm sách mới và `onError` fallback offline), bảo đảm `130/130` sách luôn có ảnh bìa (`empty_cover = 0`).
   - Nâng cấp `BooksPage.tsx` hiển thị bìa đứng `2:3` ở cả chế độ Lưới, Bảng, Modal chi tiết và thêm phân trang (`24 / 48 / 130` đầu sách mỗi trang).
 - **Hoàn thiện 5 Quy trình Cốt lõi & 4 Tác nhân (32 quyền RBAC):**
   - Thêm vai trò **Khách (OPAC công khai)** qua `GET /api/books/public-highlights`.

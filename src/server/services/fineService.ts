@@ -5,13 +5,15 @@ import {
   FineStatus,
   IAuditLogRepository,
   IFineRepository,
+  IUnitOfWork,
   UserRole,
 } from '../repositories/interfaces.js';
 
 export class FineService {
   constructor(
     private readonly fineRepo: IFineRepository,
-    private readonly auditRepo: IAuditLogRepository
+    private readonly auditRepo: IAuditLogRepository,
+    private readonly uow?: IUnitOfWork
   ) {}
 
   listFines(actorId: number, actorRole: UserRole, status?: FineStatus): FineRecord[] {
@@ -26,6 +28,18 @@ export class FineService {
     actorId: number,
     targetStatus: 'PAID' | 'WAIVED' = 'PAID',
     today: string = getTodayIso()
+  ): FineRecord {
+    // Cập nhật phí phạt và ghi nhật ký là một đơn vị nguyên tử
+    return this.uow
+      ? this.uow.runInTransaction(() => this.applyFineDecision(fineId, actorId, targetStatus, today))
+      : this.applyFineDecision(fineId, actorId, targetStatus, today);
+  }
+
+  private applyFineDecision(
+    fineId: number,
+    actorId: number,
+    targetStatus: 'PAID' | 'WAIVED',
+    today: string
   ): FineRecord {
     const fine = this.fineRepo.findById(fineId);
     if (!fine) {

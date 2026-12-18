@@ -1,5 +1,5 @@
 -- Hệ thống Quản lý Thư viện Web (QLThuVien)
--- Lược đồ Cơ sở dữ liệu chuẩn hóa 3NF (8 bảng)
+-- Lược đồ Cơ sở dữ liệu chuẩn hóa 3NF (9 bảng)
 
 PRAGMA foreign_keys = ON;
 
@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'LOCKED')),
   card_expires_at TEXT NOT NULL DEFAULT '2027-12-31',
+  token_version INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -60,7 +61,7 @@ CREATE TABLE IF NOT EXISTS loans (
   borrowed_at TEXT NOT NULL,
   due_date TEXT NOT NULL,
   returned_at TEXT,
-  renew_count INTEGER NOT NULL DEFAULT 0 CHECK (renew_count >= 0 AND renew_count <= 2),
+  renew_count INTEGER NOT NULL DEFAULT 0 CHECK (renew_count >= 0),
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('REQUESTED', 'ACTIVE', 'RETURNED', 'REJECTED')),
   note TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (reader_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,

@@ -8,9 +8,9 @@ import {
 } from '../interfaces.js';
 
 const PUBLIC_COLS =
-  'id, username, member_code, full_name, email, role, phone, status, card_expires_at, created_at';
+  'id, username, member_code, full_name, email, role, phone, status, card_expires_at, token_version, created_at';
 const AUTH_COLS =
-  'id, username, member_code, full_name, email, password_hash, role, phone, status, card_expires_at, created_at';
+  'id, username, member_code, full_name, email, password_hash, role, phone, status, card_expires_at, token_version, created_at';
 
 export class SqliteUserRepository implements IUserRepository {
   constructor(private readonly db: DatabaseSync) {}
@@ -133,7 +133,10 @@ export class SqliteUserRepository implements IUserRepository {
   }
 
   updatePassword(id: number, passwordHash: string): void {
-    this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+    // Tăng token_version để mọi phiên đăng nhập (JWT) cũ hết hiệu lực ngay
+    this.db
+      .prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?')
+      .run(passwordHash, id);
   }
 
   updateStatus(id: number, status: UserStatus): PublicUserRecord | undefined {

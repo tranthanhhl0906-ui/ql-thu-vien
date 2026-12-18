@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 ### Mã nguồn PlantUML Swimlane
-Tệp nguồn: [docs/diagrams/activity-muon-sach.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-muon-sach.puml)
+Tệp nguồn: [docs/diagrams/activity-muon-sach.puml](diagrams/activity-muon-sach.puml)
 
 ```plantuml
 @startuml
@@ -121,7 +121,7 @@ flowchart LR
 ```
 
 ### Mã nguồn PlantUML Swimlane
-Tệp nguồn: [docs/diagrams/activity-tra-sach.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-tra-sach.puml)
+Tệp nguồn: [docs/diagrams/activity-tra-sach.puml](diagrams/activity-tra-sach.puml)
 
 ```plantuml
 @startuml
@@ -197,7 +197,7 @@ flowchart LR
 ```
 
 ### Mã nguồn PlantUML Swimlane
-Tệp nguồn: [docs/diagrams/activity-gia-han.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-gia-han.puml)
+Tệp nguồn: [docs/diagrams/activity-gia-han.puml](diagrams/activity-gia-han.puml)
 
 ```plantuml
 @startuml
@@ -236,7 +236,7 @@ stop
 ---
 
 ## 3.4. Quy trình 4: Tự động hết hạn giữ chỗ đặt trước (Lazy Expiration)
-Tệp nguồn: [docs/diagrams/activity-het-han-dat-truoc.puml](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/diagrams/activity-het-han-dat-truoc.puml)
+Tệp nguồn: [docs/diagrams/activity-het-han-dat-truoc.puml](diagrams/activity-het-han-dat-truoc.puml)
 
 ```plantuml
 @startuml

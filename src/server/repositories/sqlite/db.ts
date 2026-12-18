@@ -2,11 +2,10 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite';
+import { SCHEMA_PATH } from '../../paths.js';
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
-
-const SCHEMA_PATH = path.resolve(process.cwd(), 'database', 'schema.sql');
 
 export function createDatabase(dbPath: string): DatabaseSyncType {
   if (dbPath !== ':memory:') {
@@ -35,6 +34,10 @@ export function createDatabase(dbPath: string): DatabaseSyncType {
   if (!userCols.some((c) => c.name === 'card_expires_at')) {
     db.exec(`ALTER TABLE users ADD COLUMN card_expires_at TEXT NOT NULL DEFAULT '2027-12-31';`);
   }
+  // Phiên bản token: tăng mỗi khi đổi/đặt lại mật khẩu để vô hiệu hóa các JWT cũ
+  if (!userCols.some((c) => c.name === 'token_version')) {
+    db.exec(`ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0;`);
+  }
 
   const bookCols = db.prepare('PRAGMA table_info(books)').all() as Array<{ name: string }>;
   if (!bookCols.some((c) => c.name === 'cover_url')) {
@@ -44,7 +47,8 @@ export function createDatabase(dbPath: string): DatabaseSyncType {
     db.exec(`ALTER TABLE books ADD COLUMN cover_price INTEGER NOT NULL DEFAULT 150000;`);
   }
 
-  // Nâng cấp CHECK constraint cho book_copies (thêm DISPOSED) và loans (thêm REQUESTED/REJECTED, librarian_id NULL) nếu DB cũ chưa có
+  // Nâng cấp CHECK constraint cho book_copies (thêm DISPOSED) và loans (thêm REQUESTED/REJECTED, librarian_id NULL,
+  // bỏ giới hạn cứng renew_count <= 2 để số lần gia hạn tối đa do system_settings quyết định) nếu DB cũ chưa có
   const copiesMeta = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'book_copies'")
     .get() as { sql?: string } | undefined;
@@ -81,7 +85,10 @@ export function createDatabase(dbPath: string): DatabaseSyncType {
   const loansMeta = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'loans'")
     .get() as { sql?: string } | undefined;
-  if (loansMeta?.sql && !loansMeta.sql.includes("'REQUESTED'")) {
+  if (
+    loansMeta?.sql &&
+    (!loansMeta.sql.includes("'REQUESTED'") || /renew_count\s*<=/.test(loansMeta.sql))
+  ) {
     db.exec('PRAGMA foreign_keys = OFF;');
     db.exec('BEGIN IMMEDIATE;');
     try {
@@ -95,7 +102,7 @@ export function createDatabase(dbPath: string): DatabaseSyncType {
           borrowed_at TEXT NOT NULL,
           due_date TEXT NOT NULL,
           returned_at TEXT,
-          renew_count INTEGER NOT NULL DEFAULT 0 CHECK (renew_count >= 0 AND renew_count <= 2),
+          renew_count INTEGER NOT NULL DEFAULT 0 CHECK (renew_count >= 0),
           status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('REQUESTED', 'ACTIVE', 'RETURNED', 'REJECTED')),
           note TEXT NOT NULL DEFAULT '',
           FOREIGN KEY (reader_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,

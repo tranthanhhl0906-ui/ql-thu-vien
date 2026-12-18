@@ -16,7 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { apiRequest, getToken, setToken } from './api';
+import { apiRequest, getToken, SESSION_EXPIRED_EVENT, setToken } from './api';
 import { ProfileModal } from './components/ProfileModal';
 import { BooksPage } from './pages/BooksPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -53,6 +53,21 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState('');
+
+  // Token hết hạn / bị thu hồi giữa phiên: đưa người dùng về màn hình đăng nhập
+  useEffect(() => {
+    function onSessionExpired(e: Event) {
+      const detail = (e as CustomEvent<string>).detail;
+      setUser(null);
+      setGuestMode(false);
+      setAuthMode('login');
+      setShowProfileModal(false);
+      setSessionNotice(detail || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, []);
 
   useEffect(() => {
     const token = getToken();
@@ -154,8 +169,10 @@ export default function App() {
     return (
       <LoginPage
         initialMode={authMode}
+        sessionNotice={sessionNotice}
         onBrowseAsGuest={() => setGuestMode(true)}
         onLoggedIn={(loggedUser, token, remember) => {
+          setSessionNotice('');
           setToken(token, remember);
           setGuestMode(false);
           setUser(loggedUser);

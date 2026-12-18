@@ -1,4 +1,5 @@
 import { formatBarcode } from '../domain/codeFormat.js';
+import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
 import {
   BookCopyRecord,
@@ -7,15 +8,18 @@ import {
   CopyCondition,
   IAuditLogRepository,
   IBookRepository,
+  IReservationRepository,
   IUnitOfWork,
   UserRole,
 } from '../repositories/interfaces.js';
+import { releaseOrPromoteCopy } from './reservationQueue.js';
 
 export class BookService {
   constructor(
     private readonly bookRepo: IBookRepository,
     private readonly auditRepo: IAuditLogRepository,
-    private readonly uow: IUnitOfWork
+    private readonly uow: IUnitOfWork,
+    private readonly reservationRepo?: IReservationRepository
   ) {}
 
   listCategories(): CategoryRecord[] {
@@ -204,6 +208,21 @@ export class BookService {
         entity_id: copyId,
         detail: `Cập nhật bản sao ${existing.barcode} (${nextCondition}, ${nextStatus})`,
       });
+      // Bản sao vừa được sửa xong (hết DAMAGED) hoặc đưa lại lên kệ: ưu tiên giao cho người đặt trước
+      if (
+        this.reservationRepo &&
+        nextStatus === 'AVAILABLE' &&
+        nextCondition !== 'DAMAGED' &&
+        (existing.status !== 'AVAILABLE' || existing.condition === 'DAMAGED')
+      ) {
+        releaseOrPromoteCopy(
+          { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+          copyId,
+          existing.book_id,
+          getTodayIso(),
+          nextCondition
+        );
+      }
       return this.bookRepo.findCopyById(copyId)!;
     });
   }

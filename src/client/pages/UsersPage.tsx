@@ -72,7 +72,9 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
   }
 
   useEffect(() => {
-    void load();
+    load().catch((err: unknown) =>
+      setError(err instanceof Error ? err.message : 'Không tải được dữ liệu')
+    );
   }, []);
 
   useEffect(() => {

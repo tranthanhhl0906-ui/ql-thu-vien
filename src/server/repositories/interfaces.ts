@@ -17,6 +17,8 @@ export interface UserRecord {
   phone: string;
   status: UserStatus;
   card_expires_at?: string;
+  /** Tăng mỗi khi đổi/đặt lại mật khẩu để vô hiệu hóa JWT đã cấp trước đó. */
+  token_version?: number;
   created_at: string;
 }
 
@@ -201,6 +203,8 @@ export interface ILoanRepository {
   findActiveByBarcodeOrCode?(code: string): LoanRecord | undefined;
   countActiveByReader(readerId: number): number;
   countOverdueByReader(readerId: number, today: string): number;
+  /** Các yêu cầu mượn online (REQUESTED) gửi trước ngày cutoff (borrowed_at < cutoff). */
+  findStaleRequests?(cutoffDate: string): LoanRecord[];
   hasActiveLoanForBook(readerId: number, bookId: number): boolean;
   create(input: {
     loan_code: string;
@@ -296,4 +300,32 @@ export interface IAuditLogRepository {
     detail: string;
   }): AuditLogRecord;
   listRecent(limit?: number): AuditLogRecord[];
+}
+
+/** Thứ tự bảng tuân theo phụ thuộc khóa ngoại (bảng cha trước). */
+export const BACKUP_TABLES = [
+  'users',
+  'categories',
+  'books',
+  'book_copies',
+  'loans',
+  'reservations',
+  'fines',
+  'audit_logs',
+  'system_settings',
+] as const;
+
+export type BackupTableName = (typeof BACKUP_TABLES)[number];
+export type BackupRow = Record<string, string | number | null>;
+export type BackupTables = Record<BackupTableName, BackupRow[]>;
+
+export interface IBackupRepository {
+  /** Toàn bộ dữ liệu 9 bảng, không gồm password_hash. */
+  exportTables(): BackupTables;
+  listPasswordState(): Array<{ id: number; password_hash: string; token_version: number }>;
+  /** Xóa và nạp lại toàn bộ dữ liệu; gọi trong giao dịch. */
+  replaceAll(
+    tables: BackupTables,
+    resolveUserSecrets: (userId: number) => { password_hash: string; token_version: number }
+  ): void;
 }

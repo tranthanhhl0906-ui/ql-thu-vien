@@ -20,6 +20,8 @@ export interface AuthPayload {
   role: UserRole;
   fullName: string;
   memberCode: string;
+  /** Phiên bản mật khẩu tại thời điểm cấp token; lệch với CSDL => token bị thu hồi. */
+  tokenVersion?: number;
 }
 
 export interface SafeUserDto {
@@ -36,6 +38,8 @@ export interface SafeUserDto {
 }
 
 const USERNAME_REGEX = /^[a-z0-9._-]{3,50}$/;
+// Hash giả dùng khi không tìm thấy tài khoản để thời gian phản hồi tương đương (chống dò tài khoản)
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('qlthuvien-dummy-password', 10);
 
 function toSafeUserDto(user: PublicUserRecord): SafeUserDto {
   return {
@@ -137,17 +141,23 @@ export class AuthService {
     }
 
     const user = this.userRepo.findAuthByIdentifier(cleanId);
-    if (!user) {
+    // Luôn so khớp mật khẩu TRƯỚC khi tiết lộ trạng thái khóa, để người lạ không dò được tài khoản
+    const matched = bcrypt.compareSync(password, user?.password_hash ?? DUMMY_PASSWORD_HASH);
+    if (!user || !matched) {
       throw new AppError('Tài khoản hoặc mật khẩu không chính xác.', 401);
     }
     if (user.status !== 'ACTIVE') {
       throw new AppError('Tài khoản đang bị khóa, vui lòng liên hệ quản trị viên.', 403);
     }
-    const matched = bcrypt.compareSync(password, user.password_hash);
-    if (!matched) {
-      throw new AppError('Tài khoản hoặc mật khẩu không chính xác.', 401);
-    }
 
+    return {
+      token: this.signToken(user),
+      user: toSafeUserDto(user),
+      permissions: getPermissionsForRole(user.role),
+    };
+  }
+
+  private signToken(user: PublicUserRecord): string {
     const payload: AuthPayload = {
       userId: user.id,
       username: user.username,
@@ -155,14 +165,9 @@ export class AuthService {
       role: user.role,
       fullName: user.full_name,
       memberCode: user.member_code,
+      tokenVersion: user.token_version ?? 0,
     };
-
-    const token = jwt.sign(payload, this.jwtSecret, { expiresIn: '12h' });
-    return {
-      token,
-      user: toSafeUserDto(user),
-      permissions: getPermissionsForRole(user.role),
-    };
+    return jwt.sign(payload, this.jwtSecret, { expiresIn: '12h' });
   }
 
   getProfile(userId: number): SafeUserDto {
@@ -204,7 +209,7 @@ export class AuthService {
   changePassword(
     userId: number,
     input: { current_password: string; new_password: string; confirm_password?: string }
-  ): void {
+  ): { token: string } {
     const publicUser = this.userRepo.findById(userId);
     if (!publicUser) {
       throw new AppError('Không tìm thấy người dùng.', 404);
@@ -228,5 +233,8 @@ export class AuthService {
       entity_id: userId,
       detail: `Người dùng ${publicUser.member_code} đã đổi mật khẩu cá nhân`,
     });
+    // Các phiên cũ bị thu hồi (token_version tăng); cấp token mới cho phiên hiện tại
+    const refreshed = this.userRepo.findById(userId) ?? publicUser;
+    return { token: this.signToken(refreshed) };
   }
 }

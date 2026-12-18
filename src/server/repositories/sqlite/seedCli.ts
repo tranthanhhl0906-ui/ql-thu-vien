@@ -1,9 +1,14 @@
 import fs from 'node:fs';
-import path from 'node:path';
+import { DEFAULT_DB_PATH } from '../../paths.js';
 import { createDatabase } from './db.js';
 import { seedDatabase } from './seed.js';
 
-const dbPath = path.resolve(process.cwd(), 'database', 'qlthuvien.db');
+try {
+  process.loadEnvFile();
+} catch {
+  // Không có file .env
+}
+const dbPath = process.env.DB_PATH || DEFAULT_DB_PATH;
 const forceReset = process.argv.includes('--reset');
 
 if (forceReset) {
