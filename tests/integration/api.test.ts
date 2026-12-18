@@ -59,7 +59,7 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
 
     const listRes = await request(app).get('/api/books');
     expect(listRes.status).toBe(200);
-    expect(listRes.body.books.length).toBe(30);
+    expect(listRes.body.books.length).toBe(130);
 
     const createRes = await request(app)
       .post('/api/books')
@@ -171,7 +171,7 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
       .get('/api/reports/summary')
       .set('Authorization', `Bearer ${libToken}`);
     expect(reportRes.status).toBe(200);
-    expect(reportRes.body.kpis.totalTitles).toBe(30);
+    expect(reportRes.body.kpis.totalTitles).toBe(130);
     expect(reportRes.body.kpis.unpaidFinesTotal).toBe(beforeUnpaid);
     expect(reportRes.body.kpis.paidFinesTotal).toBe(beforePaid + expectedFine);
   });

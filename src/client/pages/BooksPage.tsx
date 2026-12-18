@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, SyntheticEvent, useEffect, useState } from 'react';
 import {
   BookPlus,
   BookmarkCheck,
@@ -31,6 +31,8 @@ export function BooksPage({
   const [categoryId, setCategoryId] = useState('');
   const [stockFilter, setStockFilter] = useState<'ALL' | 'AVAILABLE' | 'OUT'>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<24 | 48 | 130>(24);
   const [highlights, setHighlights] = useState<PublicHighlightsResponse | null>(null);
   const [readerSummary, setReaderSummary] = useState<ReaderBorrowingSummary | null>(null);
   const [message, setMessage] = useState('');
@@ -285,6 +287,27 @@ export function BooksPage({
     return true;
   });
 
+  useEffect(() => {
+    setPage(1);
+  }, [query, categoryId, stockFilter, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedBooks = filteredBooks.slice(startIndex, startIndex + pageSize);
+
+  function getBookCoverSrc(book: Book): string {
+    const url = book.cover_url?.trim();
+    return url ? url : `/api/books/${book.id}/cover.svg`;
+  }
+
+  function handleCoverError(e: SyntheticEvent<HTMLImageElement>, bookId: number) {
+    const img = e.currentTarget;
+    if (img.dataset.fallbackApplied === '1') return;
+    img.dataset.fallbackApplied = '1';
+    img.src = `/api/books/${bookId}/cover.svg`;
+  }
+
   return (
     <div>
       {message && (
@@ -512,14 +535,14 @@ export function BooksPage({
             </button>
           </div>
           <span style={{ fontSize: '0.8rem', color: 'var(--color-muted-foreground)' }}>
-            Hiển thị {filteredBooks.length} đầu sách
+            Hiển thị {paginatedBooks.length} / {filteredBooks.length} đầu sách (Trang {safePage}/{totalPages})
           </span>
         </div>
       </div>
 
       {viewMode === 'grid' ? (
         <div className="books-grid">
-          {filteredBooks.map((book) => {
+          {paginatedBooks.map((book) => {
             const avail = Number(book.available_copies);
             const total = Number(book.total_copies);
             const pct = total > 0 ? Math.round((avail / total) * 100) : 0;
@@ -533,32 +556,30 @@ export function BooksPage({
                       {avail > 0 ? `Còn ${avail}/${total} bản` : `Hết trên kệ (0/${total})`}
                     </span>
                   </div>
-                  <h2 className="book-title">{book.title}</h2>
-                  <div className="book-meta">
-                    <div>
-                      Tác giả: <strong>{book.author}</strong>
+                  <div className="book-card-main">
+                    <div className="book-cover-wrap">
+                      <img
+                        src={getBookCoverSrc(book)}
+                        alt={`Bìa sách ${book.title}`}
+                        className="book-cover-img"
+                        loading="lazy"
+                        onError={(e) => handleCoverError(e, book.id)}
+                      />
                     </div>
-                    <div>
-                      <code className="mono">{book.isbn}</code> · {book.publish_year} · {book.shelf_location} ·{' '}
-                      <strong>{formatMoney(book.cover_price ?? 150000)}</strong>
+                    <div className="book-card-info">
+                      <h2 className="book-title">{book.title}</h2>
+                      <div className="book-meta">
+                        <div>
+                          Tác giả: <strong>{book.author}</strong>
+                        </div>
+                        <div>
+                          <code className="mono">{book.isbn}</code> · {book.publish_year} · {book.shelf_location} ·{' '}
+                          <strong>{formatMoney(book.cover_price ?? 150000)}</strong>
+                        </div>
+                      </div>
+                      <p className="book-desc-clamp">{book.description}</p>
                     </div>
                   </div>
-                  {book.cover_url && (
-                    <img
-                      src={book.cover_url}
-                      alt={`Bìa sách ${book.title}`}
-                      style={{
-                        width: '100%',
-                        height: 120,
-                        objectFit: 'cover',
-                        borderRadius: 'var(--radius-sm)',
-                        marginTop: 6,
-                      }}
-                    />
-                  )}
-                  <p style={{ margin: '2px 0 0', fontSize: '0.81rem', color: 'var(--color-muted-foreground)' }}>
-                    {book.description}
-                  </p>
                   <div className="stock-bar-wrap">
                     <div className="stock-bar-track">
                       <div
@@ -642,15 +663,26 @@ export function BooksPage({
                 </tr>
               </thead>
               <tbody>
-                {filteredBooks.map((book) => {
+                {paginatedBooks.map((book) => {
                   const avail = Number(book.available_copies);
                   const total = Number(book.total_copies);
                   return (
                     <tr key={book.id}>
                       <td>
-                        <div style={{ fontWeight: 600 }}>{book.title}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-foreground)' }}>
-                          {book.publisher} ({book.publish_year})
+                        <div className="book-table-title-cell">
+                          <img
+                            src={getBookCoverSrc(book)}
+                            alt={`Bìa sách ${book.title}`}
+                            className="book-table-cover"
+                            loading="lazy"
+                            onError={(e) => handleCoverError(e, book.id)}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 600 }}>{book.title}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-foreground)' }}>
+                              {book.publisher} ({book.publish_year})
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td>{book.author}</td>
@@ -724,27 +756,68 @@ export function BooksPage({
         </div>
       )}
 
+      {filteredBooks.length > 0 && (
+        <div className="pagination-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: 'var(--color-muted-foreground)' }}>
+            <span>
+              Đang xem <strong>{startIndex + 1}</strong>–<strong>{Math.min(startIndex + pageSize, filteredBooks.length)}</strong> trên{' '}
+              <strong>{filteredBooks.length}</strong> đầu sách
+            </span>
+            <select
+              className="select"
+              style={{ width: 'auto', padding: '5px 10px', fontSize: '0.8rem' }}
+              aria-label="Số sách mỗi trang"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value) as 24 | 48 | 130)}
+            >
+              <option value={24}>24 / trang</option>
+              <option value={48}>48 / trang</option>
+              <option value={130}>Tất cả (130)</option>
+            </select>
+          </div>
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Trang trước
+              </button>
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pNum) => (
+                <button
+                  key={pNum}
+                  type="button"
+                  className={`btn btn-sm ${pNum === safePage ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => setPage(pNum)}
+                >
+                  {pNum}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Trang sau
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {detailModal && (
         <Modal title={detailModal.book.title} onClose={() => setDetailModal(null)}>
-          <div
-            style={{
-              background: 'var(--color-background)',
-              border: '1px solid var(--color-border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              padding: 14,
-              marginBottom: 14,
-              fontSize: '0.84rem',
-              display: 'grid',
-              gap: 6,
-            }}
-          >
-            {detailModal.book.cover_url && (
-              <img
-                src={detailModal.book.cover_url}
-                alt={`Bìa sách ${detailModal.book.title}`}
-                style={{ maxHeight: 160, objectFit: 'cover', borderRadius: 'var(--radius-sm)' }}
-              />
-            )}
+          <div className="book-detail-hero">
+            <img
+              src={getBookCoverSrc(detailModal.book)}
+              alt={`Bìa sách ${detailModal.book.title}`}
+              className="book-detail-cover"
+              onError={(e) => handleCoverError(e, detailModal.book.id)}
+            />
+            <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6 }}>
             <div>
               <strong>Tác giả:</strong> {detailModal.book.author} · <strong>Thể loại:</strong>{' '}
               <span className="badge badge-blue">{detailModal.book.category_name}</span>
@@ -794,6 +867,7 @@ export function BooksPage({
                   Đặt trước sách (hết bản trên kệ)
                 </button>
               )}
+            </div>
             </div>
           </div>
 

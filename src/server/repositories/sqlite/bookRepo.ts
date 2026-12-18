@@ -98,6 +98,7 @@ export class SqliteBookRepository implements IBookRepository {
     cover_url?: string;
     cover_price?: number;
   }): BookRecord {
+    const rawCoverUrl = input.cover_url?.trim() ?? '';
     const res = this.db
       .prepare(
         `INSERT INTO books (isbn, title, author, publisher, publish_year, category_id, shelf_location, description, cover_color, cover_url, cover_price)
@@ -113,10 +114,14 @@ export class SqliteBookRepository implements IBookRepository {
         input.shelf_location,
         input.description,
         input.cover_color,
-        input.cover_url ?? '',
+        rawCoverUrl,
         input.cover_price ?? 150_000
       );
-    return this.findBookById(Number(res.lastInsertRowid))!;
+    const newId = Number(res.lastInsertRowid);
+    if (!rawCoverUrl) {
+      this.db.prepare('UPDATE books SET cover_url = ? WHERE id = ?').run(`/api/books/${newId}/cover.svg`, newId);
+    }
+    return this.findBookById(newId)!;
   }
 
   updateBook(

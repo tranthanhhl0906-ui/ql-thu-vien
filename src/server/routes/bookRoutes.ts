@@ -2,6 +2,7 @@ import { RequestHandler, Router } from 'express';
 import { z } from 'zod';
 import { AuthenticatedRequest, requirePermission } from '../middleware/auth.js';
 import { BookService } from '../services/bookService.js';
+import { renderBookCoverSvg } from '../domain/bookCoverSvg.js';
 
 const createCategorySchema = z.object({
   code: z.string().trim().min(2).max(12),
@@ -106,6 +107,18 @@ export function createBookRouter(
     const q = typeof req.query.q === 'string' ? req.query.q : undefined;
     const categoryId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
     res.json({ books: bookService.searchBooks(q, categoryId) });
+  });
+
+  router.get('/:id/cover.svg', (req, res, next) => {
+    try {
+      const detail = bookService.getBookDetail(Number(req.params.id));
+      const svg = renderBookCoverSvg(detail.book);
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(svg);
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.get('/:id', (req, res, next) => {

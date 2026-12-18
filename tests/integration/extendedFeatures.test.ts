@@ -267,7 +267,7 @@ describe('Extended Library Features — 4 Vai trò, Mượn Online, Thẻ, Giá 
   it('Trang chủ OPAC công khai GET /api/books/public-highlights trả thống kê, top sách và quy định (200)', async () => {
     const res = await request(app).get('/api/books/public-highlights');
     expect(res.status).toBe(200);
-    expect(res.body.stats.totalTitles).toBe(30);
+    expect(res.body.stats.totalTitles).toBe(130);
     expect(res.body.stats.totalCategories).toBe(10);
     expect(res.body.rules.default_loan_days).toBe(14);
     expect(res.body.rules.max_active_loans).toBe(5);
@@ -395,5 +395,47 @@ describe('Extended Library Features — 4 Vai trò, Mượn Online, Thẻ, Giá 
     expect(libNotif.status).toBe(200);
     expect(libNotif.body.readerSummary).toBeNull();
     expect(libNotif.body.notifications.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Danh mục 130 đầu sách có ISBN duy nhất, 100% cover_url, endpoint SVG bìa sách và tự động gán bìa khi thêm sách mới', async () => {
+    const listRes = await request(app).get('/api/books');
+    expect(listRes.status).toBe(200);
+    const books = listRes.body.books as Array<{ id: number; isbn: string; cover_url: string; title: string }>;
+    expect(books.length).toBe(130);
+    expect(new Set(books.map((b) => b.isbn)).size).toBe(130);
+    expect(books.every((b) => typeof b.cover_url === 'string' && b.cover_url.trim().length > 0)).toBe(true);
+
+    const decodeSvg = (res: { text?: string; body: unknown }): string =>
+      typeof res.text === 'string' && res.text.length > 0
+        ? res.text
+        : Buffer.isBuffer(res.body)
+          ? res.body.toString('utf8')
+          : String(res.body ?? '');
+
+    const svgFirst = await request(app).get('/api/books/1/cover.svg');
+    expect(svgFirst.status).toBe(200);
+    expect(svgFirst.headers['content-type']).toContain('image/svg+xml');
+    expect(decodeSvg(svgFirst)).toContain('<svg');
+
+    const svgLast = await request(app).get('/api/books/130/cover.svg');
+    expect(svgLast.status).toBe(200);
+    expect(svgLast.headers['content-type']).toContain('image/svg+xml');
+    expect(decodeSvg(svgLast)).toContain('<svg');
+
+    const libToken = await loginAs('thuthu', 'ThuThu@123');
+    const created = await request(app)
+      .post('/api/books')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({
+        isbn: '978-6049999888',
+        title: 'Sách Kiểm Thử Ảnh Bìa Tự Động',
+        author: 'Nguyễn Văn Kiểm Thử',
+        publish_year: 2025,
+        category_id: 1,
+        shelf_location: 'Kệ A9-01',
+        initial_copies: 1,
+      });
+    expect(created.status).toBe(201);
+    expect(created.body.book.cover_url).toBe(`/api/books/${created.body.book.id}/cover.svg`);
   });
 });
