@@ -16,6 +16,7 @@
 - **5. Kiểm thử (Hộp đen, TDD, Mock & Coverage):** [docs/05-kiem-thu.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/05-kiem-thu.md)
 - **6. Kịch bản Demo 5 phút & 12 câu hỏi vấn đáp:** [docs/06-kich-ban-demo.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/06-kich-ban-demo.md)
 - **7. Test Plan & Đặc tả 100 Test Cases (`TC-001`..`TC-100`):** [docs/07-test-plan-va-100-testcase.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/07-test-plan-va-100-testcase.md)
+- **8. Bảng Excel Kết quả chạy 100 Test Cases (chuẩn mẫu bảo vệ):** [docs/QLThuVien-TestPlan-100-TestCases.xlsx](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/QLThuVien-TestPlan-100-TestCases.xlsx)
 
 ---
 

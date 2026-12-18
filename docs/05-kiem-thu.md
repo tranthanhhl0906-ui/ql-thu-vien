@@ -1,7 +1,7 @@
 # Phần 5: Kiểm thử Phần mềm & Đảm bảo Chất lượng (Chương 7)
 
 ## 5.1. Chiến lược Kiểm thử
-Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vitest + v8 Coverage + Supertest**, được đặc tả chi tiết kèm **Master Test Plan & 100 Test Cases (`TC-001`..`TC-100`)** tại [docs/07-test-plan-va-100-testcase.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/07-test-plan-va-100-testcase.md):
+Dự án áp dụng tháp kiểm thử gồm 3 lớp với bộ công cụ **Vitest + v8 Coverage + Supertest**, được đặc tả chi tiết kèm **Master Test Plan & 100 Test Cases (`TC-001`..`TC-100`)** tại [docs/07-test-plan-va-100-testcase.md](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/07-test-plan-va-100-testcase.md) và file Excel tổng hợp kết quả thực thi tại [docs/QLThuVien-TestPlan-100-TestCases.xlsx](file:///c:/Users/chien/OneDrive/Máy%20tính/BTLWEB/docs/QLThuVien-TestPlan-100-TestCases.xlsx):
 1. **Kiểm thử đơn vị miền nghiệp vụ & kiến trúc (Unit Tests):**
    - `fineCalculator.test.ts` (14 TC): kiểm thử hàm thuần tính phạt, tịnh tiến ngày lễ/Chủ nhật.
    - `loanPolicy.test.ts` (14 TC): kiểm thử điều kiện mượn, gia hạn, đặt trước.
