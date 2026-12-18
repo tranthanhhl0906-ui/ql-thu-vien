@@ -2,13 +2,9 @@ import { FormEvent, useState } from 'react';
 import {
   AlertCircle,
   BookMarked,
-  CalendarClock,
   CheckCircle2,
   LogIn,
-  ShieldCheck,
-  Sparkles,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import { User } from '../types';
@@ -144,60 +140,88 @@ export function LoginPage({ onLoggedIn, initialMode = 'login', onBrowseAsGuest }
         <div className="login-hero-inner">
           <span className="login-badge">
             <BookMarked size={15} aria-hidden="true" />
-            ĐẠI HỌC THĂNG LONG · CSE1531
+            TRUNG TÂM THÔNG TIN – THƯ VIỆN
           </span>
-          <h1>Hệ thống Quản lý Thư viện Web (QLThuVien)</h1>
-          <p className="login-lead">
-            Nền tảng quản trị thư viện học thuật thiết kế theo chuẩn <strong>Swiss Modernism</strong>,
-            kiến trúc 4 tầng Parnas, CSDL SQLite chuẩn hóa 3NF, bảo mật bcrypt + JWT và kiểm thử tự động.
+          <h1>Thư viện Đại học Thăng Long</h1>
+          <div className="login-divider" aria-hidden="true" />
+          <p className="login-subtitle">
+            Không gian lưu giữ tri thức học thuật — Tra cứu danh mục sách, mượn trả và đặt giữ tài liệu trực tuyến.
           </p>
+        </div>
 
-          <div className="login-metrics">
-            <div className="login-metric-card">
-              <div className="login-metric-icon">
-                <Users size={18} aria-hidden="true" />
-              </div>
-              <div>
-                <strong>Phân quyền 3 vai trò</strong>
-                <span>Bạn đọc · Thủ thư Quản lý · Quản trị viên (27 quyền RBAC)</span>
-              </div>
-            </div>
+        <div className="login-hero-art" aria-hidden="true">
+          <svg viewBox="0 0 440 240" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="archGlow" x1="220" y1="10" x2="220" y2="210" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#D4A853" stopOpacity="0.24" />
+                <stop offset="65%" stopColor="#D4A853" stopOpacity="0.06" />
+                <stop offset="100%" stopColor="#0F1724" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="lampCone" x1="220" y1="48" x2="220" y2="200" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#FDE68A" stopOpacity="0" />
+              </linearGradient>
+            </defs>
 
-            <div className="login-metric-card">
-              <div className="login-metric-icon">
-                <Sparkles size={18} aria-hidden="true" />
-              </div>
-              <div>
-                <strong>30 Đầu sách · 90 Bản sao</strong>
-                <span>Quản lý mã vạch TLU-BK-NNN &amp; phiếu mượn PM-YYYY-NNNN</span>
-              </div>
-            </div>
+            {/* Vòm cửa sổ phòng đọc cổ điển */}
+            <path
+              d="M90 218V118C90 50.62 148.2 4 220 4C291.8 4 350 50.62 350 118V218"
+              fill="url(#archGlow)"
+              stroke="#D4A853"
+              strokeOpacity="0.28"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M112 218V122C112 65.67 160.35 22 220 22C279.65 22 328 65.67 328 122V218"
+              stroke="#FFFFFF"
+              strokeOpacity="0.12"
+              strokeWidth="1"
+            />
+            <line x1="220" y1="22" x2="220" y2="124" stroke="#FFFFFF" strokeOpacity="0.1" strokeWidth="1" />
+            <line x1="112" y1="118" x2="328" y2="118" stroke="#FFFFFF" strokeOpacity="0.1" strokeWidth="1" />
 
-            <div className="login-metric-card">
-              <div className="login-metric-icon">
-                <CalendarClock size={18} aria-hidden="true" />
-              </div>
-              <div>
-                <strong>Hàng đợi &amp; Hết hạn</strong>
-                <span>PENDING 30 ngày · READY giữ chỗ 3 ngày tự chuyển lượt</span>
-              </div>
-            </div>
+            {/* Ánh đèn đọc sách ấm */}
+            <path d="M220 46L156 206H284L220 46Z" fill="url(#lampCone)" />
+            <line x1="220" y1="22" x2="220" y2="44" stroke="#D4A853" strokeOpacity="0.55" strokeWidth="1.4" />
+            <path d="M204 46C204 39.37 211.16 34 220 34C228.84 34 236 39.37 236 46H204Z" fill="#D4A853" fillOpacity="0.72" />
 
-            <div className="login-metric-card">
-              <div className="login-metric-icon">
-                <ShieldCheck size={18} aria-hidden="true" />
-              </div>
-              <div>
-                <strong>Bảo mật xác thực</strong>
-                <span>Mật khẩu băm 1 chiều bcrypt, JWT &amp; Prepared Statement SQL</span>
-              </div>
-            </div>
-          </div>
+            {/* Hàng kệ sách tầng trên */}
+            <rect x="64" y="138" width="312" height="5" rx="2.5" fill="#D4A853" fillOpacity="0.32" />
+            <rect x="86" y="88" width="16" height="50" rx="2" fill="#2A4468" stroke="#93C5FD" strokeOpacity="0.22" />
+            <rect x="104" y="96" width="13" height="42" rx="2" fill="#1F3554" stroke="#FFFFFF" strokeOpacity="0.16" />
+            <rect x="119" y="84" width="18" height="54" rx="2" fill="#8C6239" fillOpacity="0.68" stroke="#FDE68A" strokeOpacity="0.25" />
+            <rect x="139" y="94" width="14" height="44" rx="2" fill="#233D5E" stroke="#FFFFFF" strokeOpacity="0.16" />
+            <rect x="155" y="100" width="12" height="38" rx="2" fill="#324F74" stroke="#FFFFFF" strokeOpacity="0.18" />
+
+            <rect x="272" y="94" width="14" height="44" rx="2" fill="#233D5E" stroke="#FFFFFF" strokeOpacity="0.16" />
+            <rect x="288" y="86" width="18" height="52" rx="2" fill="#8C6239" fillOpacity="0.62" stroke="#FDE68A" strokeOpacity="0.25" />
+            <rect x="308" y="98" width="13" height="40" rx="2" fill="#1C314E" stroke="#FFFFFF" strokeOpacity="0.16" />
+            <rect x="323" y="88" width="16" height="50" rx="2" fill="#2A4468" stroke="#93C5FD" strokeOpacity="0.22" />
+            <rect x="342" y="104" width="14" height="34" rx="2" transform="rotate(-12 342 104)" fill="#A17238" fillOpacity="0.65" />
+
+            {/* Cuốn sách mở ở trung tâm bàn đọc */}
+            <path
+              d="M168 192C184 185 204 185 220 193C236 185 256 185 272 192V214C256 208 236 208 220 215C204 208 184 208 168 214V192Z"
+              fill="#F8F5EE"
+              fillOpacity="0.88"
+              stroke="#D4A853"
+              strokeOpacity="0.55"
+              strokeWidth="1.2"
+            />
+            <line x1="220" y1="193" x2="220" y2="215" stroke="#94A3B8" strokeWidth="1" />
+            <line x1="178" y1="199" x2="210" y2="199" stroke="#64748B" strokeOpacity="0.45" strokeWidth="1.2" />
+            <line x1="178" y1="205" x2="206" y2="205" stroke="#64748B" strokeOpacity="0.35" strokeWidth="1.2" />
+            <line x1="230" y1="199" x2="262" y2="199" stroke="#64748B" strokeOpacity="0.45" strokeWidth="1.2" />
+            <line x1="234" y1="205" x2="262" y2="205" stroke="#64748B" strokeOpacity="0.35" strokeWidth="1.2" />
+
+            {/* Mặt bàn thư viện */}
+            <rect x="44" y="216" width="352" height="6" rx="3" fill="#D4A853" fillOpacity="0.45" />
+          </svg>
         </div>
 
         <div className="login-footer-note">
-          <span>QLThuVien · Node.js + SQLite 3NF + React 18</span>
-          <span>Không lưu mật khẩu gốc · Truy vấn an toàn</span>
+          <span>Đại học Thăng Long · Cổng thông tin Thư viện</span>
+          <span>Giờ mở cửa: Thứ Hai – Thứ Bảy · 07:30 – 21:00</span>
         </div>
       </section>
 
