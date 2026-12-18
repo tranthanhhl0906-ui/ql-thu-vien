@@ -14,6 +14,7 @@ export type Permission =
   | 'LOAN_RETURN'
   | 'LOAN_RENEW_OWN'
   | 'LOAN_RENEW_ANY'
+  | 'LOAN_REQUEST_ONLINE'
   | 'RESERVATION_CREATE'
   | 'RESERVATION_VIEW_OWN'
   | 'RESERVATION_VIEW_ALL'
@@ -23,12 +24,16 @@ export type Permission =
   | 'FINE_COLLECT'
   | 'FINE_WAIVE'
   | 'DASHBOARD_VIEW'
+  | 'REPORT_EXPORT'
   | 'USER_VIEW_LIST'
+  | 'READER_CARD_MANAGE'
   | 'USER_CREATE'
   | 'USER_UPDATE'
   | 'USER_CHANGE_ROLE'
   | 'USER_LOCK_UNLOCK'
-  | 'USER_RESET_PASSWORD';
+  | 'USER_RESET_PASSWORD'
+  | 'SYSTEM_SETTINGS_MANAGE'
+  | 'SYSTEM_BACKUP';
 
 export interface PermissionCatalogItem {
   code: Permission;
@@ -53,6 +58,7 @@ export interface User {
   role: UserRole;
   phone: string;
   status: UserStatus;
+  card_expires_at?: string;
   created_at: string;
 }
 
@@ -75,6 +81,8 @@ export interface Book {
   shelf_location: string;
   description: string;
   cover_color: string;
+  cover_url?: string;
+  cover_price?: number;
   total_copies: number;
   available_copies: number;
 }
@@ -84,7 +92,7 @@ export interface BookCopy {
   book_id: number;
   barcode: string;
   condition: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
-  status: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST';
+  status: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST' | 'DISPOSED';
   acquired_at: string;
   book_title?: string;
 }
@@ -94,18 +102,19 @@ export interface Loan {
   loan_code: string;
   reader_id: number;
   copy_id: number;
-  librarian_id: number;
+  librarian_id: number | null;
   borrowed_at: string;
   due_date: string;
   returned_at: string | null;
   renew_count: number;
-  status: 'ACTIVE' | 'RETURNED';
+  status: 'REQUESTED' | 'ACTIVE' | 'RETURNED' | 'REJECTED';
   note: string;
   reader_name?: string;
   reader_code?: string;
   book_id?: number;
   book_title?: string;
   barcode?: string;
+  cover_price?: number;
 }
 
 export interface ReturnPreview {
@@ -116,6 +125,21 @@ export interface ReturnPreview {
   lateFineAmount: number;
   breakdown: string;
   hasPendingReservation: boolean;
+  coverPrice?: number;
+  lostCompensationAmount?: number;
+}
+
+export interface SystemPolicySettings {
+  max_active_loans: number;
+  default_loan_days: number;
+  renew_extra_days: number;
+  max_renew_count: number;
+  reservation_hold_days: number;
+  fine_tier1_rate: number;
+  fine_tier2_rate: number;
+  fine_tier3_rate: number;
+  max_fine_cap: number;
+  lost_compensation_pct: number;
 }
 
 export interface Reservation {

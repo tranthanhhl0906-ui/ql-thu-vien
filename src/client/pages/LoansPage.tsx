@@ -1,10 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { CheckCircle2, Plus, RefreshCw, Search, Undo2, X } from 'lucide-react';
+import { Check, CheckCircle2, Plus, RefreshCw, Search, Undo2, X, XCircle } from 'lucide-react';
 import { apiRequest, formatMoney } from '../api';
 import { Modal } from '../components/Modal';
 import { Book, BookCopy, Loan, ReturnPreview, User } from '../types';
 
-type LoanFilter = 'ALL' | 'ACTIVE' | 'OVERDUE' | 'RETURNED';
+type LoanFilter = 'ALL' | 'REQUESTED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED';
 
 export function LoansPage({ user }: { user: User }) {
   const isStaff = user.role === 'LIBRARIAN' || user.role === 'ADMIN';
@@ -23,6 +23,7 @@ export function LoansPage({ user }: { user: User }) {
 
   const [returnPreview, setReturnPreview] = useState<ReturnPreview | null>(null);
   const [returnCondition, setReturnCondition] = useState<'GOOD' | 'FAIR' | 'DAMAGED' | 'LOST'>('GOOD');
+  const [damagePct, setDamagePct] = useState<number>(30);
 
   async function loadLoans() {
     const res = await apiRequest<{ loans: Loan[] }>('/api/loans');
@@ -107,6 +108,7 @@ export function LoansPage({ user }: { user: User }) {
   async function openReturnModal(loanId: number) {
     setError('');
     setReturnCondition('GOOD');
+    setDamagePct(30);
     try {
       const preview = await apiRequest<ReturnPreview>(`/api/loans/${loanId}/return-preview`);
       setReturnPreview(preview);
@@ -115,12 +117,46 @@ export function LoansPage({ user }: { user: User }) {
     }
   }
 
+  async function handleApproveRequest(loanId: number) {
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ loan: Loan }>(`/api/loans/${loanId}/approve`, {
+        method: 'POST',
+      });
+      setMessage(`Đã duyệt cấp sách cho phiếu ${res.loan.loan_code} (hạn trả ${res.loan.due_date}).`);
+      await loadLoans();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể duyệt yêu cầu');
+    }
+  }
+
+  async function handleRejectRequest(loanId: number) {
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ loan: Loan }>(`/api/loans/${loanId}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setMessage(`Đã hủy / từ chối phiếu yêu cầu ${res.loan.loan_code} và hoàn trả bản sao về kệ.`);
+      await loadLoans();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể hủy / từ chối yêu cầu');
+    }
+  }
+
   async function confirmReturn() {
     if (!returnPreview) return;
     setError('');
     setMessage('');
     try {
-      const payload = returnCondition === 'LOST' ? { lost: true } : { condition: returnCondition };
+      const payload =
+        returnCondition === 'LOST'
+          ? { lost: true }
+          : returnCondition === 'DAMAGED'
+            ? { condition: 'DAMAGED', damageCompensationPct: damagePct }
+            : { condition: returnCondition };
       const res = await apiRequest<{
         loan: Loan;
         fine: { amount: number } | null;
@@ -141,12 +177,14 @@ export function LoansPage({ user }: { user: User }) {
   }
 
   const todayIso = new Date().toISOString().slice(0, 10);
+  const requestedCount = loans.filter((l) => l.status === 'REQUESTED').length;
   const activeCount = loans.filter((l) => l.status === 'ACTIVE').length;
   const overdueCount = loans.filter((l) => l.status === 'ACTIVE' && l.due_date < todayIso).length;
   const returnedCount = loans.filter((l) => l.status === 'RETURNED').length;
 
   const filteredLoans = loans.filter((l) => {
     const isOverdue = l.status === 'ACTIVE' && l.due_date < todayIso;
+    if (statusFilter === 'REQUESTED' && l.status !== 'REQUESTED') return false;
     if (statusFilter === 'ACTIVE' && l.status !== 'ACTIVE') return false;
     if (statusFilter === 'OVERDUE' && !isOverdue) return false;
     if (statusFilter === 'RETURNED' && l.status !== 'RETURNED') return false;
@@ -168,8 +206,8 @@ export function LoansPage({ user }: { user: User }) {
   }> = [
     { value: 'GOOD', title: 'Tốt (GOOD)', desc: 'Sách nguyên vẹn, sạch đẹp' },
     { value: 'FAIR', title: 'Bình thường (FAIR)', desc: 'Có dấu hiệu sử dụng nhẹ' },
-    { value: 'DAMAGED', title: 'Hư hỏng nhẹ (DAMAGED)', desc: 'Quăn mép, rách bìa nhẹ' },
-    { value: 'LOST', title: 'Mất sách (+150.000đ)', desc: 'Đánh dấu bản sao LOST & thu bồi thường' },
+    { value: 'DAMAGED', title: 'Hư hỏng (DAMAGED)', desc: 'Chọn mức đền bù theo % giá bìa' },
+    { value: 'LOST', title: 'Mất sách (LOST)', desc: 'Đánh dấu LOST & bồi thường theo giá bìa' },
   ];
 
   return (
@@ -248,6 +286,13 @@ export function LoansPage({ user }: { user: User }) {
               </button>
               <button
                 type="button"
+                className={`seg-tab ${statusFilter === 'REQUESTED' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('REQUESTED')}
+              >
+                Chờ duyệt ({requestedCount})
+              </button>
+              <button
+                type="button"
                 className={`seg-tab ${statusFilter === 'ACTIVE' ? 'active' : ''}`}
                 onClick={() => setStatusFilter('ACTIVE')}
               >
@@ -322,7 +367,11 @@ export function LoansPage({ user }: { user: User }) {
                     </td>
                     <td className="tabular">{l.renew_count}/2</td>
                     <td>
-                      {l.status === 'RETURNED' ? (
+                      {l.status === 'REQUESTED' ? (
+                        <span className="badge badge-amber">Chờ duyệt</span>
+                      ) : l.status === 'REJECTED' ? (
+                        <span className="badge badge-gray">Đã hủy / Từ chối</span>
+                      ) : l.status === 'RETURNED' ? (
                         <span className="badge badge-green">Đã trả ({l.returned_at})</span>
                       ) : isOverdue ? (
                         <span className="badge badge-red">Quá hạn</span>
@@ -331,6 +380,28 @@ export function LoansPage({ user }: { user: User }) {
                       )}
                     </td>
                     <td style={{ textAlign: 'right' }}>
+                      {l.status === 'REQUESTED' && (
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          {isStaff && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => void handleApproveRequest(l.id)}
+                            >
+                              <Check size={13} aria-hidden="true" />
+                              Duyệt cấp sách
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => void handleRejectRequest(l.id)}
+                          >
+                            <XCircle size={13} aria-hidden="true" />
+                            {isStaff ? 'Từ chối' : 'Hủy yêu cầu'}
+                          </button>
+                        </div>
+                      )}
                       {l.status === 'ACTIVE' && (
                         <div style={{ display: 'inline-flex', gap: 6 }}>
                           <button
@@ -475,7 +546,9 @@ export function LoansPage({ user }: { user: User }) {
                 <strong>{returnPreview.loan.book_title}</strong>
               </div>
               <div>
-                <strong>Bạn đọc:</strong> {returnPreview.loan.reader_name}
+                <strong>Bạn đọc:</strong> {returnPreview.loan.reader_name} ·{' '}
+                <strong>Giá bìa:</strong>{' '}
+                <span className="tabular">{formatMoney(returnPreview.coverPrice ?? 150000)}</span>
               </div>
               <div className="tabular">
                 <strong>Hạn trả gốc:</strong> {returnPreview.loan.due_date} →{' '}
@@ -560,6 +633,39 @@ export function LoansPage({ user }: { user: User }) {
                 })}
               </div>
             </div>
+
+            {returnCondition === 'DAMAGED' && (
+              <div className="field">
+                <label htmlFor="damage-pct">Mức đền bù hư hỏng (% giá bìa)</label>
+                <select
+                  id="damage-pct"
+                  className="select"
+                  value={damagePct}
+                  onChange={(e) => setDamagePct(Number(e.target.value))}
+                >
+                  <option value={0}>0% — Hư hỏng nhẹ không thu phí</option>
+                  <option value={30}>
+                    30% giá bìa ({formatMoney(Math.round(((returnPreview.coverPrice ?? 150000) * 30) / 100))})
+                  </option>
+                  <option value={50}>
+                    50% giá bìa ({formatMoney(Math.round(((returnPreview.coverPrice ?? 150000) * 50) / 100))})
+                  </option>
+                  <option value={70}>
+                    70% giá bìa ({formatMoney(Math.round(((returnPreview.coverPrice ?? 150000) * 70) / 100))})
+                  </option>
+                  <option value={100}>
+                    100% giá bìa ({formatMoney(returnPreview.coverPrice ?? 150000)})
+                  </option>
+                </select>
+              </div>
+            )}
+
+            {returnCondition === 'LOST' && (
+              <div className="alert alert-error" style={{ margin: 0, padding: '8px 12px' }}>
+                Báo mất sách sẽ chuyển bản sao sang trạng thái LOST và cộng phí bồi thường{' '}
+                <strong>{formatMoney(returnPreview.lostCompensationAmount ?? 150000)}</strong>.
+              </div>
+            )}
           </div>
         </Modal>
       )}

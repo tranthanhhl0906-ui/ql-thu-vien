@@ -95,11 +95,13 @@ export class SqliteBookRepository implements IBookRepository {
     shelf_location: string;
     description: string;
     cover_color: string;
+    cover_url?: string;
+    cover_price?: number;
   }): BookRecord {
     const res = this.db
       .prepare(
-        `INSERT INTO books (isbn, title, author, publisher, publish_year, category_id, shelf_location, description, cover_color)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO books (isbn, title, author, publisher, publish_year, category_id, shelf_location, description, cover_color, cover_url, cover_price)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.isbn,
@@ -110,7 +112,9 @@ export class SqliteBookRepository implements IBookRepository {
         input.category_id,
         input.shelf_location,
         input.description,
-        input.cover_color
+        input.cover_color,
+        input.cover_url ?? '',
+        input.cover_price ?? 150_000
       );
     return this.findBookById(Number(res.lastInsertRowid))!;
   }
@@ -126,6 +130,8 @@ export class SqliteBookRepository implements IBookRepository {
       shelf_location: string;
       description: string;
       cover_color: string;
+      cover_url: string;
+      cover_price: number;
     }>
   ): BookRecord | undefined {
     const existing = this.findBookById(id);
@@ -135,7 +141,7 @@ export class SqliteBookRepository implements IBookRepository {
       .prepare(
         `UPDATE books
          SET title = ?, author = ?, publisher = ?, publish_year = ?, category_id = ?,
-             shelf_location = ?, description = ?, cover_color = ?
+             shelf_location = ?, description = ?, cover_color = ?, cover_url = ?, cover_price = ?
          WHERE id = ?`
       )
       .run(
@@ -147,6 +153,8 @@ export class SqliteBookRepository implements IBookRepository {
         input.shelf_location ?? existing.shelf_location,
         input.description ?? existing.description,
         input.cover_color ?? existing.cover_color,
+        input.cover_url ?? existing.cover_url ?? '',
+        input.cover_price ?? existing.cover_price ?? 150_000,
         id
       );
     return this.findBookById(id);

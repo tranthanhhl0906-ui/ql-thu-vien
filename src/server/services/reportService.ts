@@ -62,4 +62,38 @@ export class ReportService {
       recentAudits: this.auditRepo.listRecent(8),
     };
   }
+
+  exportCsv(today: string = getTodayIso()): string {
+    const summary = this.getSummary(today);
+    const esc = (v: string | number | null | undefined) => {
+      const s = String(v ?? '');
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const lines: string[] = [
+      'BAO CAO THONG KE THU VIEN QLTHUVIEN',
+      `Ngay xuat,${esc(today)}`,
+      '',
+      'Chi so KPI,Gia tri',
+      `Tong dau sach,${summary.kpis.totalTitles}`,
+      `Tong ban sao,${summary.kpis.totalCopies}`,
+      `Ban sao san sang,${summary.kpis.availableCopies}`,
+      `Phieu dang muon,${summary.kpis.activeLoansCount}`,
+      `Phieu qua han,${summary.kpis.overdueLoansCount}`,
+      `Dat truoc dang cho,${summary.kpis.pendingReservationsCount}`,
+      `Phi phat da thu (VND),${summary.kpis.paidFinesTotal}`,
+      `Phi phat chua thu (VND),${summary.kpis.unpaidFinesTotal}`,
+      '',
+      'The loai,So dau sach,So ban sao',
+      ...summary.categoryStats.map((c) => `${esc(c.name)},${c.bookCount},${c.copyCount}`),
+      '',
+      'Danh sach phieu qua han (Ma phieu,Ban doc,Ma the,Sach,Han tra)',
+      ...summary.overdueLoans.map(
+        (l) =>
+          `${esc(l.loan_code)},${esc(l.reader_name)},${esc(l.reader_code)},${esc(l.book_title)},${esc(l.due_date)}`
+      ),
+    ];
+
+    return `\uFEFF${lines.join('\r\n')}`;
+  }
 }

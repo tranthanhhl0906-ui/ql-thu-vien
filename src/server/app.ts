@@ -10,6 +10,7 @@ import { SqliteBookRepository } from './repositories/sqlite/bookRepo.js';
 import { SqliteFineRepository } from './repositories/sqlite/fineRepo.js';
 import { SqliteLoanRepository } from './repositories/sqlite/loanRepo.js';
 import { SqliteReservationRepository } from './repositories/sqlite/reservationRepo.js';
+import { SqliteSettingsRepository } from './repositories/sqlite/settingsRepo.js';
 import { SqliteUnitOfWork } from './repositories/sqlite/unitOfWork.js';
 import { SqliteUserRepository } from './repositories/sqlite/userRepo.js';
 import { createAuthRouter } from './routes/authRoutes.js';
@@ -18,6 +19,7 @@ import { createFineRouter } from './routes/fineRoutes.js';
 import { createLoanRouter } from './routes/loanRoutes.js';
 import { createReportRouter } from './routes/reportRoutes.js';
 import { createReservationRouter } from './routes/reservationRoutes.js';
+import { createSettingsRouter } from './routes/settingsRoutes.js';
 import { createUserRouter } from './routes/userRoutes.js';
 import { AuthService } from './services/authService.js';
 import { BookService } from './services/bookService.js';
@@ -25,6 +27,7 @@ import { FineService } from './services/fineService.js';
 import { LoanService } from './services/loanService.js';
 import { ReportService } from './services/reportService.js';
 import { ReservationService } from './services/reservationService.js';
+import { SettingsService } from './services/settingsService.js';
 import { UserService } from './services/userService.js';
 
 export function createApp(
@@ -41,9 +44,17 @@ export function createApp(
   const reservationRepo = new SqliteReservationRepository(db);
   const fineRepo = new SqliteFineRepository(db);
   const auditRepo = new SqliteAuditLogRepository(db);
+  const settingsRepo = new SqliteSettingsRepository(db);
   const uow = new SqliteUnitOfWork(db);
 
   // Tầng Service (Nghiệp vụ thuần túy)
+  const settingsService = new SettingsService(settingsRepo, auditRepo, uow, {
+    userRepo,
+    bookRepo,
+    loanRepo,
+    reservationRepo,
+    fineRepo,
+  });
   const authService = new AuthService(userRepo, jwtSecret, auditRepo, uow);
   const bookService = new BookService(bookRepo, auditRepo, uow);
   const loanService = new LoanService(
@@ -53,7 +64,8 @@ export function createApp(
     reservationRepo,
     fineRepo,
     auditRepo,
-    uow
+    uow,
+    settingsService
   );
   const reservationService = new ReservationService(
     bookRepo,
@@ -61,7 +73,8 @@ export function createApp(
     reservationRepo,
     auditRepo,
     uow,
-    userRepo
+    userRepo,
+    settingsService
   );
   const fineService = new FineService(fineRepo, auditRepo);
   const userService = new UserService(userRepo, auditRepo);
@@ -90,6 +103,7 @@ export function createApp(
   app.use('/api/fines', createFineRouter(fineService, authMiddleware));
   app.use('/api/users', createUserRouter(userService, authMiddleware));
   app.use('/api/reports', createReportRouter(reportService, authMiddleware));
+  app.use('/api/settings', createSettingsRouter(settingsService, authMiddleware));
 
   // Phục vụ giao diện React đã build (khi chạy `npm run build` && `npm start`)
   const clientDistPath = path.resolve(process.cwd(), 'dist', 'client');

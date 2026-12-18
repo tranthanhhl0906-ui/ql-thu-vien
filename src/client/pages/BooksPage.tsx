@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import {
   BookPlus,
   BookmarkCheck,
+  BookUp,
   Edit3,
   Eye,
   FolderPlus,
@@ -12,12 +13,18 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { apiRequest } from '../api';
+import { apiRequest, formatMoney } from '../api';
 import { Modal } from '../components/Modal';
 import { Book, BookCopy, Category, User } from '../types';
 
-export function BooksPage({ user }: { user: User }) {
-  const isStaff = user.role === 'LIBRARIAN' || user.role === 'ADMIN';
+export function BooksPage({
+  user,
+  onRequireAuth,
+}: {
+  user: User | null;
+  onRequireAuth?: (mode: 'login' | 'register') => void;
+}) {
+  const isStaff = user?.role === 'LIBRARIAN' || user?.role === 'ADMIN';
   const [books, setBooks] = useState<Book[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [query, setQuery] = useState('');
@@ -44,6 +51,8 @@ export function BooksPage({ user }: { user: User }) {
     category_id: 1,
     shelf_location: 'Kệ A1-08',
     description: '',
+    cover_url: '',
+    cover_price: 150000,
     initial_copies: 2,
   });
 
@@ -55,6 +64,8 @@ export function BooksPage({ user }: { user: User }) {
     category_id: 1,
     shelf_location: '',
     description: '',
+    cover_url: '',
+    cover_price: 150000,
   });
 
   async function loadBooks(q = query, cat = categoryId) {
@@ -94,7 +105,27 @@ export function BooksPage({ user }: { user: User }) {
       category_id: book.category_id,
       shelf_location: book.shelf_location,
       description: book.description,
+      cover_url: book.cover_url ?? '',
+      cover_price: book.cover_price ?? 150000,
     });
+  }
+
+  async function handleRequestLoan(bookId: number) {
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ loan: { loan_code: string } }>('/api/loans/request', {
+        method: 'POST',
+        body: JSON.stringify({ bookId }),
+      });
+      setMessage(
+        `Đã gửi yêu cầu mượn online ${res.loan.loan_code}. Chờ thủ thư duyệt ở mục Mượn / Trả & Gia hạn.`
+      );
+      setDetailModal(null);
+      await loadBooks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể gửi yêu cầu mượn sách');
+    }
   }
 
   async function handleReserve(bookId: number) {
@@ -131,6 +162,8 @@ export function BooksPage({ user }: { user: User }) {
         category_id: categories[0]?.id || 1,
         shelf_location: 'Kệ A1-08',
         description: '',
+        cover_url: '',
+        cover_price: 150000,
         initial_copies: 2,
       });
       setMessage('Đã thêm đầu sách mới và tạo bản sao thành công.');
@@ -177,7 +210,7 @@ export function BooksPage({ user }: { user: User }) {
 
   async function handleUpdateCopy(
     copyId: number,
-    payload: { condition?: BookCopy['condition']; status?: 'AVAILABLE' | 'LOST' }
+    payload: { condition?: BookCopy['condition']; status?: 'AVAILABLE' | 'LOST' | 'DISPOSED' }
   ) {
     if (!detailModal) return;
     setError('');
@@ -391,9 +424,23 @@ export function BooksPage({ user }: { user: User }) {
                       Tác giả: <strong>{book.author}</strong>
                     </div>
                     <div>
-                      <code className="mono">{book.isbn}</code> · {book.publish_year} · {book.shelf_location}
+                      <code className="mono">{book.isbn}</code> · {book.publish_year} · {book.shelf_location} ·{' '}
+                      <strong>{formatMoney(book.cover_price ?? 150000)}</strong>
                     </div>
                   </div>
+                  {book.cover_url && (
+                    <img
+                      src={book.cover_url}
+                      alt={`Bìa sách ${book.title}`}
+                      style={{
+                        width: '100%',
+                        height: 120,
+                        objectFit: 'cover',
+                        borderRadius: 'var(--radius-sm)',
+                        marginTop: 6,
+                      }}
+                    />
+                  )}
                   <p style={{ margin: '2px 0 0', fontSize: '0.81rem', color: 'var(--color-muted-foreground)' }}>
                     {book.description}
                   </p>
@@ -431,7 +478,26 @@ export function BooksPage({ user }: { user: User }) {
                       </button>
                     )}
                   </div>
-                  {user.role === 'READER' && avail === 0 && (
+                  {!user && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => onRequireAuth?.('login')}
+                    >
+                      Đăng nhập để Mượn / Đặt
+                    </button>
+                  )}
+                  {user?.role === 'READER' && avail > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => void handleRequestLoan(book.id)}
+                    >
+                      <BookUp size={14} aria-hidden="true" />
+                      Yêu cầu mượn
+                    </button>
+                  )}
+                  {user?.role === 'READER' && avail === 0 && (
                     <button
                       type="button"
                       className="btn btn-accent btn-sm"
@@ -505,7 +571,25 @@ export function BooksPage({ user }: { user: User }) {
                               <Edit3 size={13} aria-hidden="true" /> Sửa
                             </button>
                           )}
-                          {user.role === 'READER' && avail === 0 && (
+                          {!user && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => onRequireAuth?.('login')}
+                            >
+                              Đăng nhập
+                            </button>
+                          )}
+                          {user?.role === 'READER' && avail > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => void handleRequestLoan(book.id)}
+                            >
+                              Yêu cầu mượn
+                            </button>
+                          )}
+                          {user?.role === 'READER' && avail === 0 && (
                             <button
                               type="button"
                               className="btn btn-accent btn-sm"
@@ -588,15 +672,24 @@ export function BooksPage({ user }: { user: User }) {
                     {isStaff && (
                       <td style={{ textAlign: 'right' }}>
                         {cp.status === 'AVAILABLE' && (
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            onClick={() => void handleUpdateCopy(cp.id, { status: 'LOST' })}
-                          >
-                            Báo mất
-                          </button>
+                          <div style={{ display: 'inline-flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => void handleUpdateCopy(cp.id, { status: 'DISPOSED' })}
+                            >
+                              Thanh lý
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={() => void handleUpdateCopy(cp.id, { status: 'LOST' })}
+                            >
+                              Báo mất
+                            </button>
+                          </div>
                         )}
-                        {cp.status === 'LOST' && (
+                        {(cp.status === 'LOST' || cp.status === 'DISPOSED') && (
                           <button
                             type="button"
                             className="btn btn-outline btn-sm"
@@ -618,7 +711,7 @@ export function BooksPage({ user }: { user: User }) {
             </table>
           </div>
 
-          {user.role === 'ADMIN' && (
+          {user?.role === 'ADMIN' && (
             <div
               style={{
                 display: 'flex',
@@ -759,6 +852,30 @@ export function BooksPage({ user }: { user: User }) {
                 />
               </div>
             </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="edit-price">Giá bìa (VNĐ)</label>
+                <input
+                  id="edit-price"
+                  className="input"
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={editForm.cover_price}
+                  onChange={(e) => setEditForm({ ...editForm, cover_price: Number(e.target.value) })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="edit-cover-url">URL ảnh bìa (tùy chọn)</label>
+                <input
+                  id="edit-cover-url"
+                  className="input"
+                  value={editForm.cover_url}
+                  onChange={(e) => setEditForm({ ...editForm, cover_url: e.target.value })}
+                  placeholder="https://..."
+                />
+              </div>
+            </div>
             <div className="field">
               <label htmlFor="edit-desc">Mô tả</label>
               <textarea
@@ -865,6 +982,30 @@ export function BooksPage({ user }: { user: User }) {
                   max={20}
                   value={form.initial_copies}
                   onChange={(e) => setForm({ ...form, initial_copies: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="create-price">Giá bìa (VNĐ)</label>
+                <input
+                  id="create-price"
+                  className="input"
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={form.cover_price}
+                  onChange={(e) => setForm({ ...form, cover_price: Number(e.target.value) })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="create-cover-url">URL ảnh bìa (tùy chọn)</label>
+                <input
+                  id="create-cover-url"
+                  className="input"
+                  value={form.cover_url}
+                  onChange={(e) => setForm({ ...form, cover_url: e.target.value })}
+                  placeholder="https://..."
                 />
               </div>
             </div>

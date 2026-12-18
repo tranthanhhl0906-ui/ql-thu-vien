@@ -15,6 +15,12 @@ const returnLoanSchema = z.object({
   returnDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
   lost: z.boolean().optional(),
+  damageCompensationPct: z.coerce.number().int().min(0).max(100).optional(),
+});
+
+const requestLoanSchema = z.object({
+  bookId: z.coerce.number().int().positive(),
+  note: z.string().trim().max(300).optional(),
 });
 
 export function createLoanRouter(loanService: LoanService, authMiddleware: RequestHandler): Router {
@@ -38,6 +44,53 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
         parsed.note
       );
       res.status(201).json({ loan });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/request',
+    requirePermission('LOAN_REQUEST_ONLINE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = requestLoanSchema.parse(req.body);
+        const loan = loanService.requestLoan(
+          req.user!.userId,
+          parsed.bookId,
+          undefined,
+          parsed.note
+        );
+        res.status(201).json({ loan });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/:id/approve',
+    requirePermission('LOAN_ISSUE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const loan = loanService.approveLoanRequest(Number(req.params.id), req.user!.userId);
+        res.json({ loan });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post('/:id/reject', (req: AuthenticatedRequest, res, next) => {
+    try {
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
+      const loan = loanService.rejectLoanRequest(
+        Number(req.params.id),
+        req.user!.userId,
+        req.user!.role,
+        reason
+      );
+      res.json({ loan });
     } catch (err) {
       next(err);
     }
@@ -82,7 +135,8 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
           req.user!.userId,
           parsed.returnDate,
           parsed.condition,
-          parsed.lost
+          parsed.lost,
+          parsed.damageCompensationPct
         );
         res.json(result);
       } catch (err) {

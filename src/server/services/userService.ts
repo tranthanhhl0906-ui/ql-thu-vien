@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
+import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
+import { addDaysIso } from '../domain/loanPolicy.js';
 import {
   IAuditLogRepository,
   IUserRepository,
@@ -24,6 +26,7 @@ export class UserService {
       role: u.role,
       phone: u.phone,
       status: u.status,
+      card_expires_at: u.card_expires_at,
       created_at: u.created_at,
     }));
   }
@@ -75,6 +78,7 @@ export class UserService {
       role: input.role,
       phone: input.phone?.trim() ?? '',
       status: 'ACTIVE',
+      card_expires_at: addDaysIso(getTodayIso(), 365),
     });
 
     this.auditRepo.create({
@@ -94,6 +98,7 @@ export class UserService {
       role: created.role,
       phone: created.phone,
       status: created.status,
+      card_expires_at: created.card_expires_at,
       created_at: created.created_at,
     };
   }
@@ -139,6 +144,7 @@ export class UserService {
       role: updated.role,
       phone: updated.phone,
       status: updated.status,
+      card_expires_at: updated.card_expires_at,
       created_at: updated.created_at,
     };
   }
@@ -196,6 +202,51 @@ export class UserService {
       role: updated.role,
       phone: updated.phone,
       status: updated.status,
+      card_expires_at: updated.card_expires_at,
+      created_at: updated.created_at,
+    };
+  }
+
+  renewReaderCard(
+    actorId: number,
+    actorRole: UserRole,
+    userId: number,
+    days = 365,
+    today: string = getTodayIso()
+  ): SafeUserDto {
+    if (actorRole !== 'ADMIN' && actorRole !== 'LIBRARIAN') {
+      throw new AppError('Chỉ Thủ thư hoặc Quản trị viên mới được gia hạn thẻ độc giả.', 403);
+    }
+    const existing = this.userRepo.findById(userId);
+    if (!existing) {
+      throw new AppError('Không tìm thấy tài khoản người dùng.', 404);
+    }
+    if (existing.role !== 'READER') {
+      throw new AppError('Chỉ áp dụng gia hạn thẻ cho tài khoản Bạn đọc.', 400);
+    }
+    const baseDate =
+      existing.card_expires_at && existing.card_expires_at > today ? existing.card_expires_at : today;
+    const nextExpiry = addDaysIso(baseDate, Math.max(30, Math.min(1825, days)));
+    const updated = this.userRepo.renewCard ? this.userRepo.renewCard(userId, nextExpiry)! : existing;
+
+    this.auditRepo.create({
+      actor_id: actorId,
+      action: 'RENEW_CARD',
+      entity_type: 'user',
+      entity_id: userId,
+      detail: `Gia hạn thẻ ${existing.member_code} đến ${nextExpiry}`,
+    });
+
+    return {
+      id: updated.id,
+      username: updated.username,
+      member_code: updated.member_code,
+      full_name: updated.full_name,
+      email: updated.email,
+      role: updated.role,
+      phone: updated.phone,
+      status: updated.status,
+      card_expires_at: updated.card_expires_at ?? nextExpiry,
       created_at: updated.created_at,
     };
   }

@@ -20,9 +20,11 @@ import {
   IUserRepository,
   LoanRecord,
   LoanStatus,
+  SystemPolicySettings,
   UserRole,
 } from '../repositories/interfaces.js';
 import { releaseOrPromoteCopy } from './reservationQueue.js';
+import { SettingsService } from './settingsService.js';
 
 export interface ReturnPreviewResult {
   loan: LoanRecord;
@@ -32,6 +34,8 @@ export interface ReturnPreviewResult {
   lateFineAmount: number;
   breakdown: string;
   hasPendingReservation: boolean;
+  coverPrice: number;
+  lostCompensationAmount: number;
 }
 
 export class LoanService {
@@ -42,8 +46,13 @@ export class LoanService {
     private readonly reservationRepo: IReservationRepository,
     private readonly fineRepo: IFineRepository,
     private readonly auditRepo: IAuditLogRepository,
-    private readonly uow: IUnitOfWork
+    private readonly uow: IUnitOfWork,
+    private readonly settingsService?: SettingsService
   ) {}
+
+  private getPolicy(): SystemPolicySettings | undefined {
+    return this.settingsService?.getPolicySettings();
+  }
 
   listLoans(actorId: number, actorRole: UserRole, status?: LoanStatus): LoanRecord[] {
     if (actorRole === 'READER') {
@@ -82,6 +91,7 @@ export class LoanService {
         readyReservation && (readyReservation.held_copy_id == null || readyReservation.held_copy_id === copyId)
       );
 
+      const policy = this.getPolicy();
       const decision = canBorrowBook({
         readerStatus: reader.status,
         activeLoansCount,
@@ -89,13 +99,16 @@ export class LoanService {
         overdueLoansCount,
         copyStatus: copy.status,
         reservedForReader,
+        cardExpiresAt: reader.card_expires_at,
+        today: borrowDate,
+        maxActiveLoans: policy?.max_active_loans,
       });
 
       if (!decision.allowed) {
         throw new AppError(decision.reason ?? 'Không đủ điều kiện mượn sách.', 400);
       }
 
-      const dueDate = computeInitialDueDate(borrowDate);
+      const dueDate = computeInitialDueDate(borrowDate, policy?.default_loan_days);
       const year = borrowDate.slice(0, 4);
       const loanCode = formatLoanCode(year, this.loanRepo.getMaxLoanSequence(year) + 1);
       const loan = this.loanRepo.create({
@@ -117,7 +130,9 @@ export class LoanService {
             { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
             readyReservation.held_copy_id,
             copy.book_id,
-            borrowDate
+            borrowDate,
+            undefined,
+            policy?.reservation_hold_days
           );
         }
       }
@@ -131,6 +146,185 @@ export class LoanService {
       });
 
       return loan;
+    });
+  }
+
+  requestLoan(
+    readerId: number,
+    bookId: number,
+    requestDate: string = getTodayIso(),
+    note = ''
+  ): LoanRecord {
+    return this.uow.runInTransaction(() => {
+      const reader = this.userRepo.findById(readerId);
+      if (!reader) {
+        throw new AppError('Không tìm thấy tài khoản bạn đọc.', 404);
+      }
+      if (reader.role !== 'READER') {
+        throw new AppError('Chỉ tài khoản Bạn đọc mới gửi yêu cầu mượn sách trực tuyến.', 400);
+      }
+      const book = this.bookRepo.findBookById(bookId);
+      if (!book) {
+        throw new AppError('Không tìm thấy đầu sách.', 404);
+      }
+      if (this.loanRepo.hasActiveLoanForBook(readerId, bookId)) {
+        throw new AppError('Bạn đã có phiếu mượn hoặc yêu cầu đang xử lý cho đầu sách này.', 400);
+      }
+
+      const copies = this.bookRepo.listCopiesByBookId(bookId);
+      const readyReservation = this.reservationRepo.findReadyByReaderAndBook(readerId, bookId);
+      const selectedCopy =
+        (readyReservation?.held_copy_id
+          ? copies.find((c) => c.id === readyReservation.held_copy_id && c.status === 'RESERVED')
+          : undefined) ?? copies.find((c) => c.status === 'AVAILABLE');
+
+      if (!selectedCopy) {
+        throw new AppError('Đầu sách hiện đã hết bản sao khả dụng trên kệ, vui lòng chọn Đặt trước.', 400);
+      }
+
+      const policy = this.getPolicy();
+      const decision = canBorrowBook({
+        readerStatus: reader.status,
+        activeLoansCount: this.loanRepo.countActiveByReader(readerId),
+        unpaidFinesCount: this.fineRepo.countUnpaidByReader(readerId),
+        overdueLoansCount: this.loanRepo.countOverdueByReader(readerId, requestDate),
+        copyStatus: selectedCopy.status,
+        reservedForReader: Boolean(readyReservation),
+        cardExpiresAt: reader.card_expires_at,
+        today: requestDate,
+        maxActiveLoans: policy?.max_active_loans,
+      });
+      if (!decision.allowed) {
+        throw new AppError(decision.reason ?? 'Không đủ điều kiện gửi yêu cầu mượn sách.', 400);
+      }
+
+      const dueDate = computeInitialDueDate(requestDate, policy?.default_loan_days);
+      const year = requestDate.slice(0, 4);
+      const loanCode = formatLoanCode(year, this.loanRepo.getMaxLoanSequence(year) + 1);
+      const loan = this.loanRepo.createRequest
+        ? this.loanRepo.createRequest({
+            loan_code: loanCode,
+            reader_id: readerId,
+            copy_id: selectedCopy.id,
+            borrowed_at: requestDate,
+            due_date: dueDate,
+            note: note || 'Yêu cầu mượn online chờ thủ thư duyệt',
+          })
+        : this.loanRepo.create({
+            loan_code: loanCode,
+            reader_id: readerId,
+            copy_id: selectedCopy.id,
+            librarian_id: readerId,
+            borrowed_at: requestDate,
+            due_date: dueDate,
+            note,
+          });
+
+      this.bookRepo.updateCopyStatus(selectedCopy.id, 'BORROWED');
+      if (readyReservation) {
+        this.reservationRepo.updateStatus(readyReservation.id, 'FULFILLED');
+      }
+
+      this.auditRepo.create({
+        actor_id: readerId,
+        action: 'REQUEST_LOAN',
+        entity_type: 'loan',
+        entity_id: loan.id,
+        detail: `${reader.full_name} gửi yêu cầu mượn online ${loan.loan_code} (${book.title})`,
+      });
+
+      return loan;
+    });
+  }
+
+  approveLoanRequest(
+    loanId: number,
+    librarianId: number,
+    approveDate: string = getTodayIso()
+  ): LoanRecord {
+    return this.uow.runInTransaction(() => {
+      const loan = this.loanRepo.findById(loanId);
+      if (!loan) {
+        throw new AppError('Không tìm thấy phiếu yêu cầu mượn.', 404);
+      }
+      if (loan.status !== 'REQUESTED') {
+        throw new AppError('Chỉ có thể duyệt các phiếu đang ở trạng thái chờ duyệt (REQUESTED).', 400);
+      }
+      const reader = this.userRepo.findById(loan.reader_id);
+      if (!reader || reader.status !== 'ACTIVE') {
+        throw new AppError('Tài khoản bạn đọc đang bị khóa hoặc không tồn tại.', 400);
+      }
+      const policy = this.getPolicy();
+      const dueDate = computeInitialDueDate(approveDate, policy?.default_loan_days);
+      const updated = this.loanRepo.approveRequest
+        ? this.loanRepo.approveRequest(loanId, librarianId, approveDate, dueDate)!
+        : loan;
+
+      this.auditRepo.create({
+        actor_id: librarianId,
+        action: 'APPROVE_LOAN',
+        entity_type: 'loan',
+        entity_id: loanId,
+        detail: `Duyệt phiếu yêu cầu ${loan.loan_code} (hạn trả ${dueDate})`,
+      });
+
+      return updated;
+    });
+  }
+
+  rejectLoanRequest(
+    loanId: number,
+    actorId: number,
+    actorRole: UserRole,
+    reason = '',
+    today: string = getTodayIso()
+  ): LoanRecord {
+    return this.uow.runInTransaction(() => {
+      const loan = this.loanRepo.findById(loanId);
+      if (!loan) {
+        throw new AppError('Không tìm thấy phiếu yêu cầu mượn.', 404);
+      }
+      if (loan.status !== 'REQUESTED') {
+        throw new AppError('Chỉ có thể hủy/từ chối phiếu đang chờ duyệt.', 400);
+      }
+      if (actorRole === 'READER' && loan.reader_id !== actorId) {
+        throw new AppError('Bạn không có quyền hủy yêu cầu mượn của bạn đọc khác.', 403);
+      }
+
+      const policy = this.getPolicy();
+      const noteText =
+        reason.trim() ||
+        (actorRole === 'READER' ? 'Bạn đọc tự hủy yêu cầu mượn online' : 'Thủ thư từ chối yêu cầu');
+      const updated = this.loanRepo.rejectRequest
+        ? this.loanRepo.rejectRequest(
+            loanId,
+            actorRole === 'READER' ? null : actorId,
+            today,
+            noteText
+          )!
+        : loan;
+
+      const copy = this.bookRepo.findCopyById(loan.copy_id);
+      if (copy) {
+        releaseOrPromoteCopy(
+          { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
+          copy.id,
+          copy.book_id,
+          today,
+          undefined,
+          policy?.reservation_hold_days
+        );
+      }
+
+      this.auditRepo.create({
+        actor_id: actorId,
+        action: 'REJECT_LOAN',
+        entity_type: 'loan',
+        entity_id: loanId,
+        detail: `${actorRole === 'READER' ? 'Hủy' : 'Từ chối'} phiếu yêu cầu ${loan.loan_code}`,
+      });
+
+      return updated;
     });
   }
 
@@ -154,19 +348,21 @@ export class LoanService {
         ? this.reservationRepo.hasActiveReservationForBook(bookId)
         : false;
 
+      const policy = this.getPolicy();
       const decision = canRenewLoan({
         loanStatus: loan.status,
         renewCount: loan.renew_count,
         dueDate: loan.due_date,
         today,
         hasPendingReservation,
+        maxRenewCount: policy?.max_renew_count,
       });
 
       if (!decision.allowed) {
         throw new AppError(decision.reason ?? 'Không thể gia hạn phiếu mượn.', 400);
       }
 
-      const newDueDate = computeNewDueDate(loan.due_date);
+      const newDueDate = computeNewDueDate(loan.due_date, policy?.renew_extra_days);
       const updated = this.loanRepo.updateRenewal(loan.id, newDueDate, loan.renew_count + 1)!;
 
       this.auditRepo.create({
@@ -186,12 +382,32 @@ export class LoanService {
     if (!loan) {
       throw new AppError('Không tìm thấy phiếu mượn.', 404);
     }
-    if (loan.status === 'RETURNED') {
-      throw new AppError('Phiếu mượn này đã được trả trước đó.', 400);
+    if (loan.status !== 'ACTIVE') {
+      throw new AppError('Chỉ có thể trả phiếu đang mượn (ACTIVE).', 400);
     }
 
-    const calc = calculateLateFine(loan.due_date, returnDate);
-    const bookId = loan.book_id ?? this.bookRepo.findCopyById(loan.copy_id)?.book_id;
+    const policy = this.getPolicy();
+    const calc = calculateLateFine(
+      loan.due_date,
+      returnDate,
+      [],
+      policy
+        ? {
+            tier1Rate: policy.fine_tier1_rate,
+            tier2Rate: policy.fine_tier2_rate,
+            tier3Rate: policy.fine_tier3_rate,
+            maxFine: policy.max_fine_cap,
+          }
+        : undefined
+    );
+    const copy = this.bookRepo.findCopyById(loan.copy_id);
+    const bookId = loan.book_id ?? copy?.book_id;
+    const coverPrice =
+      loan.cover_price ??
+      (bookId ? this.bookRepo.findBookById(bookId)?.cover_price : undefined) ??
+      FINE_POLICY.LOST_BOOK_DEFAULT_FINE;
+    const lostPct = policy?.lost_compensation_pct ?? 100;
+    const lostCompensationAmount = Math.round((coverPrice * lostPct) / 100);
     const hasPendingReservation = bookId
       ? Boolean(this.reservationRepo.findOldestPendingByBook(bookId))
       : false;
@@ -204,6 +420,8 @@ export class LoanService {
       lateFineAmount: calc.amount,
       breakdown: calc.breakdown,
       hasPendingReservation,
+      coverPrice,
+      lostCompensationAmount,
     };
   }
 
@@ -212,7 +430,8 @@ export class LoanService {
     librarianId: number,
     returnDate: string = getTodayIso(),
     condition: CopyCondition = 'GOOD',
-    lost = false
+    lost = false,
+    damageCompensationPct = 0
   ): {
     loan: LoanRecord;
     fine: FineRecord | null;
@@ -221,9 +440,14 @@ export class LoanService {
     return this.uow.runInTransaction(() => {
       const preview = this.previewReturn(loanId, returnDate);
       const loan = this.loanRepo.markReturned(loanId, returnDate)!;
+      const policy = this.getPolicy();
+      const clampedDamagePct = !lost ? Math.max(0, Math.min(100, damageCompensationPct)) : 0;
+      const damageAmount =
+        clampedDamagePct > 0 ? Math.round((preview.coverPrice * clampedDamagePct) / 100) : 0;
+      const lostAmount = lost ? preview.lostCompensationAmount : 0;
 
       let fine: FineRecord | null = null;
-      const totalAmount = preview.lateFineAmount + (lost ? FINE_POLICY.LOST_BOOK_DEFAULT_FINE : 0);
+      const totalAmount = preview.lateFineAmount + lostAmount + damageAmount;
 
       if (totalAmount > 0) {
         const reasons: string[] = [];
@@ -231,7 +455,14 @@ export class LoanService {
           reasons.push(`Quá hạn ${preview.daysLate} ngày (${preview.breakdown})`);
         }
         if (lost) {
-          reasons.push(`Bồi thường mất sách (${FINE_POLICY.LOST_BOOK_DEFAULT_FINE.toLocaleString('vi-VN')}đ)`);
+          reasons.push(
+            `Bồi thường mất sách (${policy?.lost_compensation_pct ?? 100}% giá bìa = ${lostAmount.toLocaleString('vi-VN')}đ)`
+          );
+        }
+        if (damageAmount > 0) {
+          reasons.push(
+            `Bồi thường hư hỏng sách (${clampedDamagePct}% giá bìa = ${damageAmount.toLocaleString('vi-VN')}đ)`
+          );
         }
 
         fine = this.fineRepo.create({
@@ -252,7 +483,8 @@ export class LoanService {
           loan.copy_id,
           copy.book_id,
           returnDate,
-          condition
+          condition,
+          policy?.reservation_hold_days
         );
       }
 

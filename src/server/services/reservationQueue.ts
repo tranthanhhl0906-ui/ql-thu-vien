@@ -14,7 +14,8 @@ export function releaseOrPromoteCopy(
   copyId: number,
   bookId: number,
   today: string,
-  condition?: CopyCondition
+  condition?: CopyCondition,
+  holdDays: number = LOAN_POLICY.RESERVATION_HOLD_DAYS
 ): number | null {
   const nextReservation = deps.reservationRepo.findOldestPendingByBook(bookId);
   if (nextReservation) {
@@ -22,7 +23,7 @@ export function releaseOrPromoteCopy(
     deps.reservationRepo.markReady(
       nextReservation.id,
       copyId,
-      addDaysIso(today, LOAN_POLICY.RESERVATION_HOLD_DAYS)
+      addDaysIso(today, holdDays)
     );
     return nextReservation.id;
   }

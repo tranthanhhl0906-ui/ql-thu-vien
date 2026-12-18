@@ -5,23 +5,29 @@ import {
   CreditCard,
   LayoutDashboard,
   Library,
+  LogIn,
   LogOut,
   Menu,
   Repeat,
+  SlidersHorizontal,
+  UserCog,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
+import { ProfileModal } from './components/ProfileModal';
 import { BooksPage } from './pages/BooksPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FinesPage } from './pages/FinesPage';
 import { LoansPage } from './pages/LoansPage';
 import { LoginPage } from './pages/LoginPage';
 import { ReservationsPage } from './pages/ReservationsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { UsersPage } from './pages/UsersPage';
 import { User } from './types';
 
-type TabKey = 'dashboard' | 'books' | 'loans' | 'reservations' | 'fines' | 'users';
+type TabKey = 'dashboard' | 'books' | 'loans' | 'reservations' | 'fines' | 'users' | 'settings';
 type NavGroup = 'overview' | 'circulation' | 'admin';
 
 const ROLE_LABELS: Record<User['role'], string> = {
@@ -38,6 +44,9 @@ function getInitials(name: string): string {
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [guestMode, setGuestMode] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [booting, setBooting] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -68,10 +77,74 @@ export default function App() {
   }
 
   if (!user) {
+    if (guestMode) {
+      return (
+        <div style={{ minHeight: '100vh', background: 'var(--color-background)' }}>
+          <header
+            className="topbar"
+            style={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 20,
+              padding: '12px 24px',
+              background: 'var(--color-surface)',
+              borderBottom: '1px solid var(--color-border)',
+            }}
+          >
+            <div className="topbar-left" style={{ gap: 12 }}>
+              <div className="brand-icon">
+                <Library size={20} aria-hidden="true" />
+              </div>
+              <div className="topbar-title">
+                <h1>QLThuVien · Tra cứu Kho sách Công khai</h1>
+                <p>Chế độ Khách (Chưa đăng nhập) — Tra cứu đầu sách, tồn kho thực tế và đăng ký thẻ độc giả</p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setAuthMode('register');
+                  setGuestMode(false);
+                }}
+              >
+                <UserPlus size={15} aria-hidden="true" />
+                Đăng ký thẻ độc giả
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setAuthMode('login');
+                  setGuestMode(false);
+                }}
+              >
+                <LogIn size={15} aria-hidden="true" />
+                Đăng nhập
+              </button>
+            </div>
+          </header>
+          <main className="page-content" style={{ maxWidth: 1280, margin: '0 auto', padding: '20px 24px' }}>
+            <BooksPage
+              user={null}
+              onRequireAuth={(mode) => {
+                setAuthMode(mode);
+                setGuestMode(false);
+              }}
+            />
+          </main>
+        </div>
+      );
+    }
+
     return (
       <LoginPage
+        initialMode={authMode}
+        onBrowseAsGuest={() => setGuestMode(true)}
         onLoggedIn={(loggedUser, token, remember) => {
           setToken(token, remember);
+          setGuestMode(false);
           setUser(loggedUser);
           setActiveTab(loggedUser.role === 'READER' ? 'books' : 'dashboard');
         }}
@@ -87,6 +160,7 @@ export default function App() {
     group: NavGroup;
     icon: JSX.Element;
     staffOnly?: boolean;
+    adminOnly?: boolean;
   }> = [
     {
       key: 'dashboard',
@@ -126,6 +200,13 @@ export default function App() {
       icon: <Users size={17} aria-hidden="true" />,
       staffOnly: true,
     },
+    {
+      key: 'settings',
+      label: 'Quy định & Sao lưu',
+      group: 'admin',
+      icon: <SlidersHorizontal size={17} aria-hidden="true" />,
+      adminOnly: true,
+    },
   ];
 
   const pageMeta: Record<TabKey, { title: string; subtitle: string }> = {
@@ -151,11 +232,17 @@ export default function App() {
     },
     users: {
       title: 'Quản lý Bạn đọc, Nhân sự & Phân quyền',
-      subtitle: 'Quản lý tài khoản, phân quyền 3 vai trò (Admin / Quản lý / Bạn đọc) và ma trận RBAC',
+      subtitle: 'Quản lý tài khoản, gia hạn thẻ bạn đọc, phân quyền 3 vai trò và ma trận RBAC',
+    },
+    settings: {
+      title: 'Quy định Thư viện & Sao lưu Dữ liệu',
+      subtitle: 'Thiết lập hạn mức mượn trả, đơn giá phạt quá hạn và xuất bản sao lưu hệ thống',
     },
   };
 
-  const visibleNav = navItems.filter((item) => !item.staffOnly || isStaff);
+  const visibleNav = navItems.filter(
+    (item) => (!item.staffOnly || isStaff) && (!item.adminOnly || user.role === 'ADMIN')
+  );
   const groupLabels: Record<NavGroup, string> = {
     overview: 'Tổng quan',
     circulation: 'Lưu thông & Tra cứu',
@@ -260,9 +347,18 @@ export default function App() {
             <button
               type="button"
               className="btn btn-outline btn-sm"
+              onClick={() => setShowProfileModal(true)}
+            >
+              <UserCog size={15} aria-hidden="true" />
+              Hồ sơ
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
               onClick={() => {
                 setToken(null);
                 setUser(null);
+                setGuestMode(false);
               }}
             >
               <LogOut size={15} aria-hidden="true" />
@@ -278,8 +374,17 @@ export default function App() {
           {activeTab === 'reservations' && <ReservationsPage user={user} />}
           {activeTab === 'fines' && <FinesPage user={user} />}
           {activeTab === 'users' && isStaff && <UsersPage currentUser={user} />}
+          {activeTab === 'settings' && user.role === 'ADMIN' && <SettingsPage />}
         </main>
       </div>
+
+      {showProfileModal && (
+        <ProfileModal
+          user={user}
+          onClose={() => setShowProfileModal(false)}
+          onUserUpdated={(updated) => setUser(updated)}
+        />
+      )}
     </div>
   );
 }

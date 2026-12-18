@@ -15,10 +15,12 @@ import { User } from '../types';
 
 interface LoginPageProps {
   onLoggedIn: (user: User, token: string, remember: boolean) => void;
+  initialMode?: 'login' | 'register';
+  onBrowseAsGuest?: () => void;
 }
 
-export function LoginPage({ onLoggedIn }: LoginPageProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export function LoginPage({ onLoggedIn, initialMode = 'login', onBrowseAsGuest }: LoginPageProps) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
 
   // Login state — tuyệt đối không hardcode tài khoản hay mật khẩu mặc định
   const [identifier, setIdentifier] = useState('');
@@ -406,6 +408,27 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
                 {loading ? 'Đang tạo tài khoản...' : 'Đăng ký tài khoản'}
               </button>
             </form>
+          )}
+
+          {onBrowseAsGuest && (
+            <div
+              style={{
+                marginTop: 14,
+                paddingTop: 14,
+                borderTop: '1px solid var(--color-border-subtle)',
+                textAlign: 'center',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ width: '100%' }}
+                onClick={onBrowseAsGuest}
+              >
+                <BookMarked size={15} aria-hidden="true" />
+                Khách xem Trang chủ &amp; Tra cứu kho sách (Không cần đăng nhập)
+              </button>
+            </div>
           )}
         </div>
       </section>

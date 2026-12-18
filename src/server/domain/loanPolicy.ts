@@ -20,16 +20,20 @@ export interface CanBorrowInput {
   activeLoansCount: number;
   unpaidFinesCount: number;
   overdueLoansCount: number;
-  copyStatus: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST';
+  copyStatus: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST' | 'DISPOSED';
   reservedForReader?: boolean;
+  cardExpiresAt?: string;
+  today?: string;
+  maxActiveLoans?: number;
 }
 
 export interface CanRenewInput {
-  loanStatus: 'ACTIVE' | 'RETURNED';
+  loanStatus: 'REQUESTED' | 'ACTIVE' | 'RETURNED' | 'REJECTED';
   renewCount: number;
   dueDate: string;
   today: string;
   hasPendingReservation: boolean;
+  maxRenewCount?: number;
 }
 
 export interface CanReserveInput {
@@ -75,17 +79,24 @@ export function canBorrowBook(input: CanBorrowInput): PolicyDecision {
   if (input.readerStatus !== 'ACTIVE') {
     return { allowed: false, reason: 'Tài khoản bạn đọc đang bị khóa.' };
   }
+  if (input.cardExpiresAt && input.today && input.cardExpiresAt < input.today) {
+    return { allowed: false, reason: 'Thẻ bạn đọc đã hết hạn sử dụng, vui lòng gia hạn thẻ.' };
+  }
   if (input.unpaidFinesCount > 0) {
     return { allowed: false, reason: 'Bạn đọc còn phí phạt chưa thanh toán.' };
   }
   if (input.overdueLoansCount > 0) {
     return { allowed: false, reason: 'Bạn đọc đang có sách quá hạn chưa trả.' };
   }
-  if (input.activeLoansCount >= LOAN_POLICY.MAX_ACTIVE_LOANS) {
+  const maxLoans = input.maxActiveLoans ?? LOAN_POLICY.MAX_ACTIVE_LOANS;
+  if (input.activeLoansCount >= maxLoans) {
     return {
       allowed: false,
-      reason: `Bạn đọc đã mượn tối đa ${LOAN_POLICY.MAX_ACTIVE_LOANS} cuốn cùng lúc.`,
+      reason: `Bạn đọc đã mượn tối đa ${maxLoans} cuốn cùng lúc.`,
     };
+  }
+  if (input.copyStatus === 'DISPOSED') {
+    return { allowed: false, reason: 'Bản sao đã thanh lý, không thể cho mượn.' };
   }
   if (input.copyStatus === 'RESERVED' && !input.reservedForReader) {
     return { allowed: false, reason: 'Bản sao này đang được giữ chỗ cho bạn đọc khác.' };
@@ -106,10 +117,11 @@ export function canRenewLoan(input: CanRenewInput): PolicyDecision {
   if (diffCalendarDays(input.dueDate, input.today) > 0) {
     return { allowed: false, reason: 'Phiếu mượn đã quá hạn, vui lòng trả sách tại quầy.' };
   }
-  if (input.renewCount >= LOAN_POLICY.MAX_RENEW_COUNT) {
+  const maxRenew = input.maxRenewCount ?? LOAN_POLICY.MAX_RENEW_COUNT;
+  if (input.renewCount >= maxRenew) {
     return {
       allowed: false,
-      reason: `Đã đạt giới hạn gia hạn tối đa ${LOAN_POLICY.MAX_RENEW_COUNT} lần.`,
+      reason: `Đã đạt giới hạn gia hạn tối đa ${maxRenew} lần.`,
     };
   }
   if (input.hasPendingReservation) {

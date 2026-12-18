@@ -1,8 +1,8 @@
 export type UserRole = 'READER' | 'LIBRARIAN' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'LOCKED';
 export type CopyCondition = 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
-export type CopyStatus = 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST';
-export type LoanStatus = 'ACTIVE' | 'RETURNED';
+export type CopyStatus = 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST' | 'DISPOSED';
+export type LoanStatus = 'REQUESTED' | 'ACTIVE' | 'RETURNED' | 'REJECTED';
 export type ReservationStatus = 'PENDING' | 'READY' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
 export type FineStatus = 'UNPAID' | 'PAID' | 'WAIVED';
 
@@ -16,6 +16,7 @@ export interface UserRecord {
   role: UserRole;
   phone: string;
   status: UserStatus;
+  card_expires_at?: string;
   created_at: string;
 }
 
@@ -40,6 +41,8 @@ export interface BookRecord {
   shelf_location: string;
   description: string;
   cover_color: string;
+  cover_url?: string;
+  cover_price?: number;
   created_at: string;
   total_copies?: number;
   available_copies?: number;
@@ -60,7 +63,7 @@ export interface LoanRecord {
   loan_code: string;
   reader_id: number;
   copy_id: number;
-  librarian_id: number;
+  librarian_id: number | null;
   borrowed_at: string;
   due_date: string;
   returned_at: string | null;
@@ -72,7 +75,8 @@ export interface LoanRecord {
   book_id?: number;
   book_title?: string;
   barcode?: string;
-  librarian_name?: string;
+  cover_price?: number;
+  librarian_name?: string | null;
 }
 
 export interface ReservationRecord {
@@ -133,6 +137,8 @@ export interface IUserRepository {
     id: number,
     input: Partial<{ full_name: string; phone: string; role: UserRole }>
   ): PublicUserRecord | undefined;
+  updateOwnProfile?(id: number, input: { full_name: string; phone: string }): PublicUserRecord | undefined;
+  renewCard?(id: number, newExpiresAt: string): PublicUserRecord | undefined;
   updatePassword(id: number, passwordHash: string): void;
   updateStatus(id: number, status: UserStatus): PublicUserRecord | undefined;
   countActiveByRole(role: UserRole): number;
@@ -155,6 +161,8 @@ export interface IBookRepository {
     shelf_location: string;
     description: string;
     cover_color: string;
+    cover_url?: string;
+    cover_price?: number;
   }): BookRecord;
   updateBook(
     id: number,
@@ -167,6 +175,8 @@ export interface IBookRepository {
       shelf_location: string;
       description: string;
       cover_color: string;
+      cover_url: string;
+      cover_price: number;
     }>
   ): BookRecord | undefined;
   hasLoansOrActiveReservations(bookId: number): boolean;
@@ -198,6 +208,26 @@ export interface ILoanRepository {
     due_date: string;
     note?: string;
   }): LoanRecord;
+  createRequest?(input: {
+    loan_code: string;
+    reader_id: number;
+    copy_id: number;
+    borrowed_at: string;
+    due_date: string;
+    note?: string;
+  }): LoanRecord;
+  approveRequest?(
+    id: number,
+    librarianId: number,
+    borrowedAt: string,
+    dueDate: string
+  ): LoanRecord | undefined;
+  rejectRequest?(
+    id: number,
+    librarianId: number | null,
+    returnedAt: string,
+    note?: string
+  ): LoanRecord | undefined;
   updateRenewal(id: number, newDueDate: string, newRenewCount: number): LoanRecord | undefined;
   markReturned(id: number, returnedAt: string): LoanRecord | undefined;
   getMaxLoanSequence(year: string): number;
@@ -234,6 +264,24 @@ export interface IFineRepository {
     reason: string;
   }): FineRecord;
   updateStatus(id: number, status: FineStatus, paidAt?: string | null): FineRecord | undefined;
+}
+
+export interface SystemPolicySettings {
+  max_active_loans: number;
+  default_loan_days: number;
+  renew_extra_days: number;
+  max_renew_count: number;
+  reservation_hold_days: number;
+  fine_tier1_rate: number;
+  fine_tier2_rate: number;
+  fine_tier3_rate: number;
+  max_fine_cap: number;
+  lost_compensation_pct: number;
+}
+
+export interface ISettingsRepository {
+  getAll(): Record<string, string>;
+  setMany(entries: Record<string, string>): void;
 }
 
 export interface IAuditLogRepository {

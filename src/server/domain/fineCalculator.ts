@@ -73,13 +73,21 @@ export function diffCalendarDays(startDate: string, endDate: string): number {
   return Math.round((end.getTime() - start.getTime()) / MS_PER_DAY);
 }
 
+export interface FinePolicyOverrides {
+  tier1Rate?: number;
+  tier2Rate?: number;
+  tier3Rate?: number;
+  maxFine?: number;
+}
+
 /**
- * Tính phí phạt quá hạn theo bậc lũy tiến (5k / 10k / 15k) và trần tối đa 200.000đ.
+ * Tính phí phạt quá hạn theo bậc lũy tiến (mặc định 5k / 10k / 15k) và trần tối đa 200.000đ.
  */
 export function calculateLateFine(
   dueDate: string,
   returnDate: string,
-  holidays: readonly string[] = []
+  holidays: readonly string[] = [],
+  policyOverrides?: FinePolicyOverrides
 ): FineCalculationResult {
   // Kiểm tra sớm định dạng returnDate ngay cả khi cần điều chỉnh dueDate
   parseIsoDateStrict(returnDate);
@@ -95,20 +103,25 @@ export function calculateLateFine(
     };
   }
 
+  const tier1Rate = policyOverrides?.tier1Rate ?? FINE_POLICY.TIER1_RATE;
+  const tier2Rate = policyOverrides?.tier2Rate ?? FINE_POLICY.TIER2_RATE;
+  const tier3Rate = policyOverrides?.tier3Rate ?? FINE_POLICY.TIER3_RATE;
+  const maxFine = policyOverrides?.maxFine ?? FINE_POLICY.MAX_FINE;
+
   const tiers = [
     {
       days: Math.min(diffDays, FINE_POLICY.TIER1_DAYS),
-      rate: FINE_POLICY.TIER1_RATE,
+      rate: tier1Rate,
       label: 'ngày đầu',
     },
     {
       days: Math.max(0, Math.min(diffDays, FINE_POLICY.TIER2_END_DAY) - FINE_POLICY.TIER1_DAYS),
-      rate: FINE_POLICY.TIER2_RATE,
+      rate: tier2Rate,
       label: 'ngày tiếp',
     },
     {
       days: Math.max(0, diffDays - FINE_POLICY.TIER2_END_DAY),
-      rate: FINE_POLICY.TIER3_RATE,
+      rate: tier3Rate,
       label: 'ngày sau',
     },
   ];
@@ -122,10 +135,10 @@ export function calculateLateFine(
     }
   }
 
-  const amount = Math.min(rawAmount, FINE_POLICY.MAX_FINE);
+  const amount = Math.min(rawAmount, maxFine);
   const breakdown =
-    rawAmount > FINE_POLICY.MAX_FINE
-      ? `${parts.join(' + ')} = ${rawAmount.toLocaleString('vi-VN')}đ (áp trần tối đa ${FINE_POLICY.MAX_FINE.toLocaleString('vi-VN')}đ)`
+    rawAmount > maxFine
+      ? `${parts.join(' + ')} = ${rawAmount.toLocaleString('vi-VN')}đ (áp trần tối đa ${maxFine.toLocaleString('vi-VN')}đ)`
       : parts.join(' + ');
 
   return {

@@ -8,9 +8,9 @@ import {
 } from '../interfaces.js';
 
 const PUBLIC_COLS =
-  'id, username, member_code, full_name, email, role, phone, status, created_at';
+  'id, username, member_code, full_name, email, role, phone, status, card_expires_at, created_at';
 const AUTH_COLS =
-  'id, username, member_code, full_name, email, password_hash, role, phone, status, created_at';
+  'id, username, member_code, full_name, email, password_hash, role, phone, status, card_expires_at, created_at';
 
 export class SqliteUserRepository implements IUserRepository {
   constructor(private readonly db: DatabaseSync) {}
@@ -83,8 +83,8 @@ export class SqliteUserRepository implements IUserRepository {
   create(input: Omit<UserRecord, 'id' | 'created_at'>): PublicUserRecord {
     const res = this.db
       .prepare(
-        `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status, card_expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.username,
@@ -94,7 +94,8 @@ export class SqliteUserRepository implements IUserRepository {
         input.password_hash,
         input.role,
         input.phone,
-        input.status
+        input.status,
+        input.card_expires_at ?? '2027-12-31'
       );
     return this.findById(Number(res.lastInsertRowid))!;
   }
@@ -113,6 +114,21 @@ export class SqliteUserRepository implements IUserRepository {
         input.role ?? existing.role,
         id
       );
+    return this.findById(id);
+  }
+
+  updateOwnProfile(
+    id: number,
+    input: { full_name: string; phone: string }
+  ): PublicUserRecord | undefined {
+    this.db
+      .prepare('UPDATE users SET full_name = ?, phone = ? WHERE id = ?')
+      .run(input.full_name, input.phone, id);
+    return this.findById(id);
+  }
+
+  renewCard(id: number, newExpiresAt: string): PublicUserRecord | undefined {
+    this.db.prepare('UPDATE users SET card_expires_at = ? WHERE id = ?').run(newExpiresAt, id);
     return this.findById(id);
   }
 

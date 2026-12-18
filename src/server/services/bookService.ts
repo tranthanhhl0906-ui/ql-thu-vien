@@ -71,6 +71,8 @@ export class BookService {
       shelf_location?: string;
       description?: string;
       cover_color?: string;
+      cover_url?: string;
+      cover_price?: number;
       initial_copies?: number;
     }
   ): { book: BookRecord; copies: BookCopyRecord[] } {
@@ -89,6 +91,8 @@ export class BookService {
         shelf_location: input.shelf_location?.trim() ?? 'Kệ mới',
         description: input.description?.trim() ?? '',
         cover_color: input.cover_color ?? '#132238',
+        cover_url: input.cover_url?.trim() ?? '',
+        cover_price: input.cover_price ?? 150_000,
       });
 
       const initialCount = Math.max(0, Math.min(20, input.initial_copies ?? 1));
@@ -122,6 +126,8 @@ export class BookService {
       shelf_location: string;
       description: string;
       cover_color: string;
+      cover_url: string;
+      cover_price: number;
     }>
   ): BookRecord {
     const updated = this.bookRepo.updateBook(bookId, input);
@@ -175,7 +181,7 @@ export class BookService {
   updateCopy(
     actorId: number,
     copyId: number,
-    input: { condition?: CopyCondition; status?: 'AVAILABLE' | 'LOST' }
+    input: { condition?: CopyCondition; status?: 'AVAILABLE' | 'LOST' | 'DISPOSED' }
   ): BookCopyRecord {
     return this.uow.runInTransaction(() => {
       const existing = this.bookRepo.findCopyById(copyId);

@@ -13,6 +13,7 @@ export type Permission =
   | 'LOAN_RETURN'
   | 'LOAN_RENEW_OWN'
   | 'LOAN_RENEW_ANY'
+  | 'LOAN_REQUEST_ONLINE'
   | 'RESERVATION_CREATE'
   | 'RESERVATION_VIEW_OWN'
   | 'RESERVATION_VIEW_ALL'
@@ -22,12 +23,16 @@ export type Permission =
   | 'FINE_COLLECT'
   | 'FINE_WAIVE'
   | 'DASHBOARD_VIEW'
+  | 'REPORT_EXPORT'
   | 'USER_VIEW_LIST'
+  | 'READER_CARD_MANAGE'
   | 'USER_CREATE'
   | 'USER_UPDATE'
   | 'USER_CHANGE_ROLE'
   | 'USER_LOCK_UNLOCK'
-  | 'USER_RESET_PASSWORD';
+  | 'USER_RESET_PASSWORD'
+  | 'SYSTEM_SETTINGS_MANAGE'
+  | 'SYSTEM_BACKUP';
 
 export interface PermissionCatalogItem {
   code: Permission;
@@ -40,6 +45,7 @@ const READER_PERMISSIONS: readonly Permission[] = [
   'BOOK_READ',
   'LOAN_VIEW_OWN',
   'LOAN_RENEW_OWN',
+  'LOAN_REQUEST_ONLINE',
   'RESERVATION_CREATE',
   'RESERVATION_VIEW_OWN',
   'FINE_VIEW_OWN',
@@ -61,7 +67,9 @@ const LIBRARIAN_PERMISSIONS: readonly Permission[] = [
   'FINE_COLLECT',
   'FINE_WAIVE',
   'DASHBOARD_VIEW',
+  'REPORT_EXPORT',
   'USER_VIEW_LIST',
+  'READER_CARD_MANAGE',
 ];
 
 const ADMIN_PERMISSIONS: readonly Permission[] = [
@@ -72,6 +80,8 @@ const ADMIN_PERMISSIONS: readonly Permission[] = [
   'USER_CHANGE_ROLE',
   'USER_LOCK_UNLOCK',
   'USER_RESET_PASSWORD',
+  'SYSTEM_SETTINGS_MANAGE',
+  'SYSTEM_BACKUP',
 ];
 
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
@@ -154,6 +164,12 @@ export const PERMISSION_CATALOG: readonly PermissionCatalogItem[] = [
     description: 'Hỗ trợ gia hạn cho bất kỳ bạn đọc nào tại quầy thủ thư.',
   },
   {
+    code: 'LOAN_REQUEST_ONLINE',
+    group: 'Lưu thông Mượn – Trả',
+    label: 'Gửi yêu cầu mượn sách online',
+    description: 'Độc giả gửi yêu cầu mượn sách khả dụng trực tuyến để thủ thư duyệt cấp phiếu.',
+  },
+  {
     code: 'RESERVATION_CREATE',
     group: 'Đặt trước & Hàng đợi',
     label: 'Đặt trước khi hết sách',
@@ -208,10 +224,22 @@ export const PERMISSION_CATALOG: readonly PermissionCatalogItem[] = [
     description: 'Truy cập báo cáo KPI, biểu đồ thể loại, cảnh báo quá hạn và nhật ký thao tác.',
   },
   {
+    code: 'REPORT_EXPORT',
+    group: 'Phí phạt & Báo cáo',
+    label: 'Xuất báo cáo thống kê CSV',
+    description: 'Xuất file báo cáo KPI, tồn kho theo thể loại và danh sách quá hạn dạng CSV.',
+  },
+  {
     code: 'USER_VIEW_LIST',
     group: 'Quản trị Người dùng & Phân quyền',
     label: 'Tra cứu danh sách bạn đọc & nhân sự',
-    description: 'Xem danh sách thẻ bạn đọc và nhân sự ở chế độ chỉ đọc.',
+    description: 'Xem danh sách thẻ bạn đọc và nhân sự trên hệ thống.',
+  },
+  {
+    code: 'READER_CARD_MANAGE',
+    group: 'Quản trị Người dùng & Phân quyền',
+    label: 'Gia hạn thẻ độc giả định kỳ',
+    description: 'Thủ thư và Quản trị viên gia hạn thời hạn sử dụng thẻ bạn đọc (+1 năm).',
   },
   {
     code: 'USER_CREATE',
@@ -242,6 +270,18 @@ export const PERMISSION_CATALOG: readonly PermissionCatalogItem[] = [
     group: 'Quản trị Người dùng & Phân quyền',
     label: 'Đặt lại mật khẩu tài khoản',
     description: 'Độc quyền Quản trị viên: cấp lại mật khẩu mới cho bất kỳ tài khoản nào.',
+  },
+  {
+    code: 'SYSTEM_SETTINGS_MANAGE',
+    group: 'Hệ thống & Cấu hình',
+    label: 'Thiết lập quy định mượn trả & mức phạt',
+    description: 'Độc quyền Quản trị viên: điều chỉnh số ngày mượn, giới hạn cuốn và đơn giá phạt.',
+  },
+  {
+    code: 'SYSTEM_BACKUP',
+    group: 'Hệ thống & Cấu hình',
+    label: 'Sao lưu toàn bộ dữ liệu hệ thống',
+    description: 'Độc quyền Quản trị viên: xuất bản sao lưu JSON toàn bộ dữ liệu thư viện an toàn.',
   },
 ];
 

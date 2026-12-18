@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { formatReaderCode } from '../domain/codeFormat.js';
+import { getTodayIso } from '../domain/dateUtils.js';
 import { AppError } from '../domain/errors.js';
+import { addDaysIso } from '../domain/loanPolicy.js';
 import { getPermissionsForRole, Permission } from '../domain/permissions.js';
 import {
   IAuditLogRepository,
@@ -29,6 +31,7 @@ export interface SafeUserDto {
   role: UserRole;
   phone: string;
   status: 'ACTIVE' | 'LOCKED';
+  card_expires_at?: string;
   created_at: string;
 }
 
@@ -44,6 +47,7 @@ function toSafeUserDto(user: PublicUserRecord): SafeUserDto {
     role: user.role,
     phone: user.phone,
     status: user.status,
+    card_expires_at: user.card_expires_at,
     created_at: user.created_at,
   };
 }
@@ -103,6 +107,7 @@ export class AuthService {
         role: 'READER',
         phone: input.phone?.trim() ?? '',
         status: 'ACTIVE',
+        card_expires_at: addDaysIso(getTodayIso(), 365),
       });
 
       this.auditRepo?.create({
@@ -166,5 +171,62 @@ export class AuthService {
       throw new AppError('Không tìm thấy người dùng.', 404);
     }
     return toSafeUserDto(user);
+  }
+
+  updateProfile(
+    userId: number,
+    input: { full_name: string; phone?: string }
+  ): SafeUserDto {
+    const cleanName = input.full_name.trim();
+    if (cleanName.length < 2) {
+      throw new AppError('Họ và tên phải có ít nhất 2 ký tự.', 400);
+    }
+    const existing = this.userRepo.findById(userId);
+    if (!existing) {
+      throw new AppError('Không tìm thấy người dùng.', 404);
+    }
+    const cleanPhone = input.phone?.trim() ?? existing.phone;
+    const updated = this.userRepo.updateOwnProfile
+      ? this.userRepo.updateOwnProfile(userId, { full_name: cleanName, phone: cleanPhone })
+      : this.userRepo.updateUser(userId, { full_name: cleanName, phone: cleanPhone });
+
+    this.auditRepo?.create({
+      actor_id: userId,
+      action: 'UPDATE_OWN_PROFILE',
+      entity_type: 'user',
+      entity_id: userId,
+      detail: `Người dùng ${existing.member_code} tự cập nhật thông tin cá nhân`,
+    });
+
+    return toSafeUserDto(updated ?? existing);
+  }
+
+  changePassword(
+    userId: number,
+    input: { current_password: string; new_password: string; confirm_password?: string }
+  ): void {
+    const publicUser = this.userRepo.findById(userId);
+    if (!publicUser) {
+      throw new AppError('Không tìm thấy người dùng.', 404);
+    }
+    if (!input.new_password || input.new_password.length < 6) {
+      throw new AppError('Mật khẩu mới phải có ít nhất 6 ký tự.', 400);
+    }
+    if (input.confirm_password !== undefined && input.new_password !== input.confirm_password) {
+      throw new AppError('Mật khẩu xác nhận không khớp.', 400);
+    }
+    const authUser = this.userRepo.findAuthByIdentifier(publicUser.username);
+    if (!authUser || !bcrypt.compareSync(input.current_password, authUser.password_hash)) {
+      throw new AppError('Mật khẩu hiện tại không chính xác.', 400);
+    }
+    const nextHash = bcrypt.hashSync(input.new_password, 10);
+    this.userRepo.updatePassword(userId, nextHash);
+    this.auditRepo?.create({
+      actor_id: userId,
+      action: 'CHANGE_OWN_PASSWORD',
+      entity_type: 'user',
+      entity_id: userId,
+      detail: `Người dùng ${publicUser.member_code} đã đổi mật khẩu cá nhân`,
+    });
   }
 }

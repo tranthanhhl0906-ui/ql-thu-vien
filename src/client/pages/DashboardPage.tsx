@@ -6,9 +6,10 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
   Repeat,
 } from 'lucide-react';
-import { apiRequest, formatMoney } from '../api';
+import { apiRequest, downloadWithAuth, formatMoney } from '../api';
 import { ReportSummary } from '../types';
 
 function diffDays(fromIso: string, toIso: string): number {
@@ -56,6 +57,19 @@ export function DashboardPage() {
 
   return (
     <div>
+      <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 14 }}>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={() => {
+            const d = new Date().toISOString().slice(0, 10);
+            void downloadWithAuth('/api/reports/export-csv', `bao-cao-thu-vien-${d}.csv`);
+          }}
+        >
+          <Download size={15} aria-hidden="true" />
+          Xuất báo cáo thống kê (.CSV)
+        </button>
+      </div>
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-top">

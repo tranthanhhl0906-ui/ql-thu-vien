@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL DEFAULT 'READER' CHECK (role IN ('READER', 'LIBRARIAN', 'ADMIN')),
   phone TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'LOCKED')),
+  card_expires_at TEXT NOT NULL DEFAULT '2027-12-31',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -34,6 +35,8 @@ CREATE TABLE IF NOT EXISTS books (
   shelf_location TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
   cover_color TEXT NOT NULL DEFAULT '#132238',
+  cover_url TEXT NOT NULL DEFAULT '',
+  cover_price INTEGER NOT NULL DEFAULT 150000 CHECK (cover_price >= 0),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (category_id) REFERENCES categories(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
@@ -43,7 +46,7 @@ CREATE TABLE IF NOT EXISTS book_copies (
   book_id INTEGER NOT NULL,
   barcode TEXT NOT NULL UNIQUE,
   condition TEXT NOT NULL DEFAULT 'GOOD' CHECK (condition IN ('NEW', 'GOOD', 'FAIR', 'DAMAGED')),
-  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'BORROWED', 'RESERVED', 'LOST')),
+  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'BORROWED', 'RESERVED', 'LOST', 'DISPOSED')),
   acquired_at TEXT NOT NULL DEFAULT (date('now')),
   FOREIGN KEY (book_id) REFERENCES books(id) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -53,12 +56,12 @@ CREATE TABLE IF NOT EXISTS loans (
   loan_code TEXT NOT NULL UNIQUE,
   reader_id INTEGER NOT NULL,
   copy_id INTEGER NOT NULL,
-  librarian_id INTEGER NOT NULL,
+  librarian_id INTEGER NULL,
   borrowed_at TEXT NOT NULL,
   due_date TEXT NOT NULL,
   returned_at TEXT,
   renew_count INTEGER NOT NULL DEFAULT 0 CHECK (renew_count >= 0 AND renew_count <= 2),
-  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'RETURNED')),
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('REQUESTED', 'ACTIVE', 'RETURNED', 'REJECTED')),
   note TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (reader_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,
   FOREIGN KEY (copy_id) REFERENCES book_copies(id) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -99,6 +102,12 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   detail TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);

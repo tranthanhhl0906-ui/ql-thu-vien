@@ -12,6 +12,7 @@ import {
   UserRole,
 } from '../repositories/interfaces.js';
 import { releaseOrPromoteCopy } from './reservationQueue.js';
+import { SettingsService } from './settingsService.js';
 
 export class ReservationService {
   constructor(
@@ -20,7 +21,8 @@ export class ReservationService {
     private readonly reservationRepo: IReservationRepository,
     private readonly auditRepo: IAuditLogRepository,
     private readonly uow: IUnitOfWork,
-    private readonly userRepo?: IUserRepository
+    private readonly userRepo?: IUserRepository,
+    private readonly settingsService?: SettingsService
   ) {}
 
   listReservations(actorId: number, actorRole: UserRole): ReservationRecord[] {
@@ -100,7 +102,9 @@ export class ReservationService {
             { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
             copyId,
             res.book_id,
-            today
+            today,
+            undefined,
+            this.settingsService?.getPolicySettings().reservation_hold_days
           );
         }
       }
@@ -142,7 +146,9 @@ export class ReservationService {
               { bookRepo: this.bookRepo, reservationRepo: this.reservationRepo },
               copyId,
               item.book_id,
-              today
+              today,
+              undefined,
+              this.settingsService?.getPolicySettings().reservation_hold_days
             );
           }
         }

@@ -19,6 +19,8 @@ const createBookSchema = z.object({
   shelf_location: z.string().optional(),
   description: z.string().optional(),
   cover_color: z.string().optional(),
+  cover_url: z.string().trim().max(500).optional(),
+  cover_price: z.coerce.number().int().min(0).max(50_000_000).optional(),
   initial_copies: z.coerce.number().int().min(0).max(20).optional(),
 });
 
@@ -31,7 +33,7 @@ const createCopySchema = z.object({
 
 const updateCopySchema = z.object({
   condition: z.enum(['NEW', 'GOOD', 'FAIR', 'DAMAGED']).optional(),
-  status: z.enum(['AVAILABLE', 'LOST']).optional(),
+  status: z.enum(['AVAILABLE', 'LOST', 'DISPOSED']).optional(),
 });
 
 export function createBookRouter(bookService: BookService, authMiddleware: RequestHandler): Router {

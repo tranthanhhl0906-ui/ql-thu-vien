@@ -17,6 +17,17 @@ const registerSchema = z.object({
   phone: z.string().optional(),
 });
 
+const updateProfileSchema = z.object({
+  full_name: z.string().trim().min(2, 'Họ tên tối thiểu 2 ký tự').max(100),
+  phone: z.string().trim().max(30).optional(),
+});
+
+const changePasswordSchema = z.object({
+  current_password: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
+  new_password: z.string().min(6, 'Mật khẩu mới tối thiểu 6 ký tự'),
+  confirm_password: z.string().optional(),
+});
+
 const loginSchema = z
   .object({
     identifier: z.string().optional(),
@@ -60,6 +71,26 @@ export function createAuthRouter(
     try {
       const user = authService.getProfile(req.user!.userId);
       res.json({ user, permissions: getPermissionsForRole(user.role) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/profile', authMiddleware, (req: AuthenticatedRequest, res, next) => {
+    try {
+      const parsed = updateProfileSchema.parse(req.body);
+      const user = authService.updateProfile(req.user!.userId, parsed);
+      res.json({ user });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/change-password', authMiddleware, (req: AuthenticatedRequest, res, next) => {
+    try {
+      const parsed = changePasswordSchema.parse(req.body);
+      authService.changePassword(req.user!.userId, parsed);
+      res.json({ ok: true, message: 'Đổi mật khẩu thành công.' });
     } catch (err) {
       next(err);
     }

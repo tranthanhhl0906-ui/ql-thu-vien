@@ -63,6 +63,7 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
   try {
     if (forceReset) {
       db.exec(`
+        DELETE FROM system_settings;
         DELETE FROM audit_logs;
         DELETE FROM fines;
         DELETE FROM reservations;
@@ -88,10 +89,24 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
     // Tái sử dụng 3 hash bcrypt đã cache để nạp 320 tài khoản chỉ mất vài ms
     const { adminHash, libHash, readerHash } = getSeedHashes();
 
-    const insertUser = db.prepare(
-      `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    const defaultCardExpiry = addDaysIso(today, 365);
+
+    const insertUserStmt = db.prepare(
+      `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status, card_expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
+    const insertUser = {
+      run: (
+        username: string,
+        memberCode: string,
+        fullName: string,
+        email: string,
+        passwordHash: string,
+        role: string,
+        phone: string,
+        status: string
+      ) => insertUserStmt.run(username, memberCode, fullName, email, passwordHash, role, phone, status, defaultCardExpiry),
+    };
 
     // 2 Quản trị viên
     const adminId = Number(
@@ -242,8 +257,8 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
     };
 
     const insertBook = db.prepare(
-      `INSERT INTO books (isbn, title, author, publisher, publish_year, category_id, shelf_location, description, cover_color)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO books (isbn, title, author, publisher, publish_year, category_id, shelf_location, description, cover_color, cover_url, cover_price)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
 
     // 30 đầu sách / tổng 90 bản sao (12 sách CNTT nền tảng + 18 sách tuyển chọn từ metaisach.com/ebooks)
@@ -621,9 +636,11 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
     const copyIdsByBook: number[][] = [];
     let barcodeSeq = 1;
 
-    for (const b of booksData) {
+    for (let idx = 0; idx < booksData.length; idx++) {
+      const b = booksData[idx];
+      const coverPrice = idx < 12 ? 150_000 : 120_000 + ((idx - 12) % 6) * 25_000;
       const bookId = Number(
-        insertBook.run(b.isbn, b.title, b.author, b.publisher, b.year, b.cat, b.shelf, b.desc, b.color)
+        insertBook.run(b.isbn, b.title, b.author, b.publisher, b.year, b.cat, b.shelf, b.desc, b.color, '', coverPrice)
           .lastInsertRowid
       );
       bookIds.push(bookId);
@@ -906,6 +923,26 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
     insertAudit.run(lib3Id, 'WAIVE_FINE', 'fine', 4, 'Miễn phí phạt 10.000đ cho sinh viên Trịnh Hải Yến');
     insertAudit.run(sv14Id, 'RENEW_LOAN', 'loan', 14, 'Gia hạn lần 1 phiếu PM-2026-0014');
     insertAudit.run(sv05Id, 'CREATE_RESERVATION', 'reservation', 2, 'Đặt trước đầu sách "Design Patterns"');
+
+    // Khởi tạo cấu hình quy định mặc định trong system_settings
+    const insertSetting = db.prepare(
+      `INSERT OR REPLACE INTO system_settings (key, value) VALUES (?, ?)`
+    );
+    const defaultSettings: Record<string, string> = {
+      max_active_loans: '5',
+      default_loan_days: '14',
+      renew_extra_days: '7',
+      max_renew_count: '2',
+      reservation_hold_days: '3',
+      fine_tier1_rate: '5000',
+      fine_tier2_rate: '10000',
+      fine_tier3_rate: '15000',
+      max_fine_cap: '200000',
+      lost_compensation_pct: '100',
+    };
+    for (const [k, v] of Object.entries(defaultSettings)) {
+      insertSetting.run(k, v);
+    }
 
     db.exec('COMMIT');
     return { seeded: true };

@@ -28,6 +28,10 @@ const resetPasswordSchema = z.object({
   password: z.string().min(6, 'Mật khẩu mới phải có ít nhất 6 ký tự.'),
 });
 
+const renewCardSchema = z.object({
+  days: z.coerce.number().int().min(30).max(1825).optional(),
+});
+
 export function createUserRouter(userService: UserService, authMiddleware: RequestHandler): Router {
   const router = Router();
   router.use(authMiddleware);
@@ -73,6 +77,25 @@ export function createUserRouter(userService: UserService, authMiddleware: Reque
           req.user!.role,
           Number(req.params.id),
           parsed.status
+        );
+        res.json({ user });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/:id/renew-card',
+    requirePermission('READER_CARD_MANAGE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = renewCardSchema.parse(req.body ?? {});
+        const user = userService.renewReaderCard(
+          req.user!.userId,
+          req.user!.role,
+          Number(req.params.id),
+          parsed.days
         );
         res.json({ user });
       } catch (err) {

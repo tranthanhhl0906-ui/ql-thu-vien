@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
+  CalendarPlus,
   Check,
   Edit3,
   KeyRound,
@@ -170,6 +171,21 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
     }
   }
 
+  async function handleRenewCard(target: User) {
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ user: User }>(`/api/users/${target.id}/renew-card`, {
+        method: 'POST',
+        body: JSON.stringify({ days: 365 }),
+      });
+      setMessage(`Đã gia hạn thẻ bạn đọc ${target.member_code} đến ${res.user.card_expires_at}.`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lỗi gia hạn thẻ bạn đọc');
+    }
+  }
+
   async function toggleStatus(target: User) {
     const nextStatus: UserStatus = target.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
     setError('');
@@ -303,7 +319,7 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
 
         {currentUser.role !== 'ADMIN' && (
           <span className="badge badge-amber">
-            Quyền Thủ thư / Quản lý: chỉ xem danh sách tài khoản — chỉ Quản trị viên được sửa, phân quyền &amp; khóa
+            Quyền Thủ thư: gia hạn thẻ bạn đọc &amp; tra cứu danh sách — chỉ Quản trị viên được tạo, phân quyền &amp; khóa tài khoản
           </span>
         )}
       </div>
@@ -379,11 +395,15 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                     <th>Vai trò</th>
                     <th>Điện thoại</th>
                     <th>Trạng thái</th>
-                    {currentUser.role === 'ADMIN' && <th style={{ textAlign: 'right' }}>Thao tác Quản trị</th>}
+                    <th>Hạn thẻ</th>
+                    <th style={{ textAlign: 'right' }}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedUsers.map((u) => (
+                  {paginatedUsers.map((u) => {
+                    const todayIso = new Date().toISOString().slice(0, 10);
+                    const cardExpired = Boolean(u.card_expires_at && u.card_expires_at < todayIso);
+                    return (
                     <tr key={u.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -421,9 +441,25 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                           {u.status}
                         </span>
                       </td>
-                      {currentUser.role === 'ADMIN' && (
-                        <td style={{ textAlign: 'right' }}>
-                          <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <td className="tabular">
+                        <span style={{ color: cardExpired ? 'var(--color-destructive)' : 'inherit' }}>
+                          {u.card_expires_at || '—'}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          {u.role === 'READER' && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => void handleRenewCard(u)}
+                            >
+                              <CalendarPlus size={13} aria-hidden="true" />
+                              Gia hạn thẻ
+                            </button>
+                          )}
+                          {currentUser.role === 'ADMIN' && (
+                            <>
                             <button
                               type="button"
                               className="btn btn-outline btn-sm"
@@ -460,14 +496,16 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                                 {u.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}
                               </button>
                             )}
-                          </div>
-                        </td>
-                      )}
+                            </>
+                          )}
+                        </div>
+                      </td>
                     </tr>
-                  ))}
+                  );
+                  })}
                   {filteredUsers.length === 0 && (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', color: 'var(--color-muted-foreground)', padding: 28 }}>
+                      <td colSpan={8} style={{ textAlign: 'center', color: 'var(--color-muted-foreground)', padding: 28 }}>
                         Không tìm thấy tài khoản nào khớp bộ lọc.
                       </td>
                     </tr>
