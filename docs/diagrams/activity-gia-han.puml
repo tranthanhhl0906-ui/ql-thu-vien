@@ -1,0 +1,31 @@
+@startuml
+|Bạn đọc / Thủ thư|
+start
+:Chọn "Gia hạn" tại phiếu đang mượn;
+|Hệ thống QLThuVien|
+if (Đúng chủ phiếu hoặc Thủ thư/Admin?) then (Không)
+  :Từ chối quyền (HTTP 403);
+  stop
+else (Có)
+  :Mở transaction (Unit of Work);
+  if (Phiếu ACTIVE và today <= due_date?) then (Không)
+    :Báo lỗi: Phiếu đã quá hạn hoặc đã trả;
+    stop
+  elseif (renew_count < max_renew_count?) then (Không)
+    :Báo lỗi: Đã đạt tối đa 2 lần gia hạn;
+    stop
+  elseif (Đầu sách không có đặt trước PENDING/READY?) then (Không)
+    :Báo lỗi: Nhường sách cho người đặt trước;
+    stop
+  else (Có)
+    |CSDL|
+    :UPDATE loans SET due_date = +7 ngày, renew_count += 1;
+    :INSERT audit_logs;
+    |Hệ thống QLThuVien|
+    :Commit transaction;
+    |Bạn đọc / Thủ thư|
+    :Hiển thị hạn trả mới;
+  endif
+endif
+stop
+@enduml
