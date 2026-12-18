@@ -70,8 +70,8 @@ export default function App() {
   if (!user) {
     return (
       <LoginPage
-        onLoggedIn={(loggedUser, token) => {
-          setToken(token);
+        onLoggedIn={(loggedUser, token, remember) => {
+          setToken(token, remember);
           setUser(loggedUser);
           setActiveTab(loggedUser.role === 'READER' ? 'books' : 'dashboard');
         }}

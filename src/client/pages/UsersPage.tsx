@@ -40,7 +40,8 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [resetTarget, setResetTarget] = useState<User | null>(null);
-  const [newPassword, setNewPassword] = useState('SinhVien@123');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [editForm, setEditForm] = useState<{ full_name: string; phone: string; role: UserRole }>({
     full_name: '',
     phone: '',
@@ -49,10 +50,11 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState({
+    username: '',
     member_code: '',
     full_name: '',
     email: '',
-    password: 'SinhVien@123',
+    password: '',
     role: 'READER' as UserRole,
     phone: '',
   });
@@ -77,20 +79,25 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
     try {
       await apiRequest('/api/users', {
         method: 'POST',
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          username: form.username.trim() || undefined,
+        }),
       });
       setShowModal(false);
       setForm({
+        username: '',
         member_code: '',
         full_name: '',
         email: '',
-        password: 'SinhVien@123',
+        password: '',
         role: 'READER',
         phone: '',
       });
       setMessage('Đã tạo tài khoản thành công.');
       await load();
     } catch (err) {
+      setForm((prev) => ({ ...prev, password: '' }));
       setError(err instanceof Error ? err.message : 'Lỗi tạo tài khoản');
     }
   }
@@ -129,6 +136,18 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
     if (!resetTarget) return;
     setError('');
     setMessage('');
+    if (newPassword.length < 6) {
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setError('Mật khẩu mới phải có ít nhất 6 ký tự.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setError('Hai ô mật khẩu mới không khớp nhau.');
+      return;
+    }
     try {
       await apiRequest(`/api/users/${resetTarget.id}/reset-password`, {
         method: 'POST',
@@ -136,8 +155,11 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
       });
       setMessage(`Đã đặt lại mật khẩu mới cho tài khoản ${resetTarget.member_code}.`);
       setResetTarget(null);
-      setNewPassword('SinhVien@123');
+      setNewPassword('');
+      setConfirmNewPassword('');
     } catch (err) {
+      setNewPassword('');
+      setConfirmNewPassword('');
       setError(err instanceof Error ? err.message : 'Lỗi đặt lại mật khẩu');
     }
   }
@@ -356,7 +378,12 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                           <span className={`avatar-circle avatar-${u.role}`} aria-hidden="true">
                             {getInitials(u.full_name)}
                           </span>
-                          <strong>{u.full_name}</strong>
+                          <div>
+                            <strong style={{ display: 'block' }}>{u.full_name}</strong>
+                            <span style={{ fontSize: '0.76rem', color: 'var(--color-muted-foreground)' }}>
+                              @{u.username}
+                            </span>
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -400,7 +427,8 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                                 setError('');
                                 setMessage('');
                                 setResetTarget(u);
-                                setNewPassword('SinhVien@123');
+                                setNewPassword('');
+                                setConfirmNewPassword('');
                               }}
                             >
                               <KeyRound size={13} aria-hidden="true" />
@@ -513,14 +541,17 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
       {showModal && currentUser.role === 'ADMIN' && (
         <Modal
           title="Cấp tài khoản thư viện mới"
-          onClose={() => setShowModal(false)}
+          onClose={() => {
+            setShowModal(false);
+            setForm((prev) => ({ ...prev, password: '' }));
+          }}
           footer={
             <button className="btn btn-primary" form="create-user-form" type="submit">
               Tạo tài khoản
             </button>
           }
         >
-          <form id="create-user-form" onSubmit={handleCreate} className="form-grid">
+          <form id="create-user-form" method="post" onSubmit={handleCreate} className="form-grid">
             <div className="form-row-2">
               <div className="field">
                 <label htmlFor="u-code">Mã thẻ / Mã SV</label>
@@ -534,6 +565,28 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                 />
               </div>
               <div className="field">
+                <label htmlFor="u-username">Tên đăng nhập (tùy chọn)</label>
+                <input
+                  id="u-username"
+                  className="input"
+                  value={form.username}
+                  onChange={(e) => setForm({ ...form, username: e.target.value })}
+                  placeholder="Tự động theo email nếu trống"
+                />
+              </div>
+            </div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="u-name">Họ và tên</label>
+                <input
+                  id="u-name"
+                  className="input"
+                  required
+                  value={form.full_name}
+                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                />
+              </div>
+              <div className="field">
                 <label htmlFor="u-role">Vai trò</label>
                 <select
                   id="u-role"
@@ -542,20 +595,10 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                   onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
                 >
                   <option value="READER">READER (Bạn đọc)</option>
-                  <option value="LIBRARIAN">LIBRARIAN (Thủ thư)</option>
+                  <option value="LIBRARIAN">LIBRARIAN (Thủ thư · Quản lý)</option>
                   <option value="ADMIN">ADMIN (Quản trị viên)</option>
                 </select>
               </div>
-            </div>
-            <div className="field">
-              <label htmlFor="u-name">Họ và tên</label>
-              <input
-                id="u-name"
-                className="input"
-                required
-                value={form.full_name}
-                onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-              />
             </div>
             <div className="form-row-2">
               <div className="field">
@@ -585,10 +628,12 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                 id="u-pass"
                 className="input"
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="••••••"
               />
             </div>
           </form>
@@ -652,14 +697,18 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
       {resetTarget && currentUser.role === 'ADMIN' && (
         <Modal
           title={`Đặt lại mật khẩu: ${resetTarget.member_code}`}
-          onClose={() => setResetTarget(null)}
+          onClose={() => {
+            setResetTarget(null);
+            setNewPassword('');
+            setConfirmNewPassword('');
+          }}
           footer={
             <button className="btn btn-primary" form="reset-password-form" type="submit">
               Xác nhận đặt lại
             </button>
           }
         >
-          <form id="reset-password-form" onSubmit={handleResetPassword} className="form-grid">
+          <form id="reset-password-form" method="post" onSubmit={handleResetPassword} className="form-grid">
             <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--color-muted-foreground)' }}>
               Cấp mật khẩu mới cho <strong>{resetTarget.full_name}</strong> ({resetTarget.email}).
             </p>
@@ -668,11 +717,27 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
               <input
                 id="rp-pass"
                 className="input"
-                type="text"
+                type="password"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="rp-confirm">Nhập lại mật khẩu mới</label>
+              <input
+                id="rp-confirm"
+                className="input"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                placeholder="••••••"
               />
             </div>
           </form>

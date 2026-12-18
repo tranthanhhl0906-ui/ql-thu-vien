@@ -102,21 +102,25 @@ function createMocks() {
   };
 
   const userRepo: IUserRepository = {
+    findAuthByIdentifier: vi.fn(),
+    findByUsername: vi.fn(),
     findByEmail: vi.fn(),
+    findByMemberCode: vi.fn(),
     findById: vi.fn(),
     findAll: vi.fn().mockReturnValue([
       {
         id: 1,
+        username: 'admin',
         member_code: 'AD001',
         full_name: 'Admin',
         email: 'admin@thanglong.edu.vn',
-        password_hash: 'h',
         role: 'ADMIN',
         phone: '',
         status: 'ACTIVE',
         created_at: '2026-01-01',
       },
     ]),
+    getMaxReaderSequence: vi.fn().mockReturnValue(0),
     create: vi.fn(),
     updateUser: vi.fn(),
     updatePassword: vi.fn(),

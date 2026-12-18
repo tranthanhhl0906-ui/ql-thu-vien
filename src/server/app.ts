@@ -44,7 +44,7 @@ export function createApp(
   const uow = new SqliteUnitOfWork(db);
 
   // Tầng Service (Nghiệp vụ thuần túy)
-  const authService = new AuthService(userRepo, jwtSecret);
+  const authService = new AuthService(userRepo, jwtSecret, auditRepo, uow);
   const bookService = new BookService(bookRepo, auditRepo, uow);
   const loanService = new LoanService(
     userRepo,

@@ -72,20 +72,30 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
 
   it('UserService chặn LIBRARIAN tạo/khóa tài khoản (403), trùng email (409), tự khóa (400), không tìm thấy (404)', () => {
     const userRepo: IUserRepository = {
+      findAuthByIdentifier: vi.fn(),
+      findByUsername: vi.fn().mockReturnValue(undefined),
       findByEmail: vi.fn().mockReturnValue(undefined),
+      findByMemberCode: vi.fn().mockReturnValue(undefined),
       findById: vi.fn(),
       findAll: vi.fn().mockReturnValue([]),
+      getMaxReaderSequence: vi.fn().mockReturnValue(0),
       create: vi.fn().mockImplementation((input) => ({
         id: 10,
-        ...input,
+        username: input.username,
+        member_code: input.member_code,
+        full_name: input.full_name,
+        email: input.email,
+        role: input.role,
+        phone: input.phone,
+        status: input.status,
         created_at: '2026-06-01',
       })),
       updateUser: vi.fn().mockImplementation((id, input) => ({
         id,
+        username: 'svtest',
         member_code: 'A45999',
         full_name: input.full_name ?? 'SV Test',
         email: 'sv@tlu.vn',
-        password_hash: 'h',
         role: input.role ?? 'READER',
         phone: input.phone ?? '',
         status: 'ACTIVE',
@@ -94,10 +104,10 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
       updatePassword: vi.fn(),
       updateStatus: vi.fn().mockImplementation((id, status) => ({
         id,
+        username: 'svtest',
         member_code: 'A45999',
         full_name: 'SV Test',
         email: 'sv@tlu.vn',
-        password_hash: 'h',
         role: 'READER',
         phone: '',
         status,
@@ -126,10 +136,10 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
     // Trùng email -> 409
     vi.mocked(userRepo.findByEmail).mockReturnValueOnce({
       id: 1,
+      username: 'admin',
       member_code: 'AD001',
       full_name: 'Admin',
       email: 'admin@tlu.vn',
-      password_hash: 'h',
       role: 'ADMIN',
       phone: '',
       status: 'ACTIVE',
@@ -158,10 +168,10 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
     // Chặn khóa ADMIN hoạt động cuối cùng -> 400
     vi.mocked(userRepo.findById).mockReturnValueOnce({
       id: 2,
+      username: 'admin02',
       member_code: 'AD002',
       full_name: 'Admin 2',
       email: 'ad2@tlu.vn',
-      password_hash: 'h',
       role: 'ADMIN',
       phone: '',
       status: 'ACTIVE',
@@ -173,26 +183,30 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
 
   it('UserService updateUser phân quyền & resetPassword kiểm tra RBAC và tự hạ vai trò (400)', () => {
     const userRepo: IUserRepository = {
+      findAuthByIdentifier: vi.fn(),
+      findByUsername: vi.fn(),
       findByEmail: vi.fn(),
+      findByMemberCode: vi.fn(),
       findById: vi.fn().mockReturnValue({
         id: 3,
+        username: 'sv03',
         member_code: 'A45103',
         full_name: 'Bạn đọc 3',
         email: 'sv03@tlu.vn',
-        password_hash: 'h',
         role: 'READER',
         phone: '0900',
         status: 'ACTIVE',
         created_at: '',
       }),
       findAll: vi.fn().mockReturnValue([]),
+      getMaxReaderSequence: vi.fn().mockReturnValue(0),
       create: vi.fn(),
       updateUser: vi.fn().mockImplementation((id, input) => ({
         id,
+        username: 'sv03',
         member_code: 'A45103',
         full_name: input.full_name ?? 'Bạn đọc 3',
         email: 'sv03@tlu.vn',
-        password_hash: 'h',
         role: input.role ?? 'READER',
         phone: input.phone ?? '0900',
         status: 'ACTIVE',
@@ -214,10 +228,10 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
     // Tự hạ vai trò -> 400
     vi.mocked(userRepo.findById).mockReturnValueOnce({
       id: 1,
+      username: 'admin',
       member_code: 'AD001',
       full_name: 'Admin',
       email: 'ad@tlu.vn',
-      password_hash: 'h',
       role: 'ADMIN',
       phone: '',
       status: 'ACTIVE',

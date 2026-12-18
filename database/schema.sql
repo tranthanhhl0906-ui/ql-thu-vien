@@ -5,11 +5,12 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
   member_code TEXT NOT NULL UNIQUE,
   full_name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('READER', 'LIBRARIAN', 'ADMIN')),
+  role TEXT NOT NULL DEFAULT 'READER' CHECK (role IN ('READER', 'LIBRARIAN', 'ADMIN')),
   phone TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'LOCKED')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -100,6 +101,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_books_title ON books(title);
 CREATE INDEX IF NOT EXISTS idx_books_category_id ON books(category_id);
 CREATE INDEX IF NOT EXISTS idx_book_copies_book_id ON book_copies(book_id);

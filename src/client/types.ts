@@ -46,6 +46,7 @@ export interface PermissionsResponse {
 
 export interface User {
   id: number;
+  username: string;
   member_code: string;
   full_name: string;
   email: string;

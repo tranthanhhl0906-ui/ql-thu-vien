@@ -3,90 +3,137 @@ import {
   AlertCircle,
   BookMarked,
   CalendarClock,
-  Lock,
+  CheckCircle2,
   LogIn,
   ShieldCheck,
   Sparkles,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import { User } from '../types';
 
 interface LoginPageProps {
-  onLoggedIn: (user: User, token: string) => void;
+  onLoggedIn: (user: User, token: string, remember: boolean) => void;
 }
 
-const STAFF_ACCOUNTS = [
-  {
-    label: 'Thủ thư (TT001)',
-    name: 'Trần Thị Lan Anh',
-    email: 'thuthu@thanglong.edu.vn',
-    pass: 'ThuThu@123',
-  },
-  {
-    label: 'Quản trị viên (AD001)',
-    name: 'Nguyễn Minh Quân',
-    email: 'admin@thanglong.edu.vn',
-    pass: 'Admin@123',
-  },
-];
-
-const READER_ACCOUNTS = [
-  {
-    label: 'Bạn đọc 1 (sv01)',
-    name: 'Lê Văn Hùng · Quá hạn / Gia hạn',
-    email: 'sv01@thanglong.edu.vn',
-    pass: 'SinhVien@123',
-    locked: false,
-  },
-  {
-    label: 'Bạn đọc 2 (sv02)',
-    name: 'Phạm Thu Thảo · Đang đặt trước',
-    email: 'sv02@thanglong.edu.vn',
-    pass: 'SinhVien@123',
-    locked: false,
-  },
-  {
-    label: 'Bạn đọc 8 (sv08)',
-    name: 'Bùi Gia Huy · Nợ phạt 45.000đ',
-    email: 'sv08@thanglong.edu.vn',
-    pass: 'SinhVien@123',
-    locked: false,
-  },
-  {
-    label: 'Bạn đọc 15 (sv15)',
-    name: 'Tạ Đức Anh · Tài khoản LOCKED',
-    email: 'sv15@thanglong.edu.vn',
-    pass: 'SinhVien@123',
-    locked: true,
-  },
-];
-
 export function LoginPage({ onLoggedIn }: LoginPageProps) {
-  const [email, setEmail] = useState('thuthu@thanglong.edu.vn');
-  const [password, setPassword] = useState('ThuThu@123');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+
+  // Login state — tuyệt đối không hardcode tài khoản hay mật khẩu mặc định
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
+
+  // Register state — ô mật khẩu luôn trống ban đầu và xóa ngay nếu lỗi
+  const [fullName, setFullName] = useState('');
+  const [regUsername, setRegUsername] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function doLogin(targetEmail: string, targetPass: string) {
+  function switchMode(nextMode: 'login' | 'register') {
+    setMode(nextMode);
     setError('');
+    setNotice('');
+    setPassword('');
+    setRegPassword('');
+    setRegConfirmPassword('');
+  }
+
+  async function handleLoginSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+
+    const cleanIdentifier = identifier.trim();
+    if (!cleanIdentifier || !password) {
+      setError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+      setPassword('');
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await apiRequest<{ token: string; user: User }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email: targetEmail, password: targetPass }),
+        body: JSON.stringify({ identifier: cleanIdentifier, password }),
       });
-      onLoggedIn(res.user, res.token);
+      setPassword('');
+      onLoggedIn(res.user, res.token, rememberMe);
     } catch (err) {
+      // Tuyệt đối không giữ lại mật khẩu sau khi gửi lỗi
+      setPassword('');
       setError(err instanceof Error ? err.message : 'Đăng nhập thất bại');
     } finally {
       setLoading(false);
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleRegisterSubmit(e: FormEvent) {
     e.preventDefault();
-    void doLogin(email, password);
+    setError('');
+    setNotice('');
+
+    const cleanName = fullName.trim();
+    const cleanUser = regUsername.trim().toLowerCase();
+    const cleanEmail = regEmail.trim().toLowerCase();
+
+    if (cleanName.length < 2 || cleanUser.length < 3 || !cleanEmail) {
+      setError('Vui lòng nhập đầy đủ họ tên, tên đăng nhập (≥ 3 ký tự) và email hợp lệ.');
+      setRegPassword('');
+      setRegConfirmPassword('');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setError('Mật khẩu phải có ít nhất 6 ký tự.');
+      setRegPassword('');
+      setRegConfirmPassword('');
+      return;
+    }
+    if (regPassword !== regConfirmPassword) {
+      setError('Hai ô mật khẩu nhập lại không khớp nhau.');
+      setRegPassword('');
+      setRegConfirmPassword('');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ message: string; username: string }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          full_name: cleanName,
+          username: cleanUser,
+          email: cleanEmail,
+          phone: regPhone.trim(),
+          password: regPassword,
+          confirm_password: regConfirmPassword,
+        }),
+      });
+      setFullName('');
+      setRegUsername('');
+      setRegEmail('');
+      setRegPhone('');
+      setRegPassword('');
+      setRegConfirmPassword('');
+      setIdentifier(res.username);
+      setPassword('');
+      setMode('login');
+      setNotice('Đăng ký tài khoản bạn đọc thành công! Vui lòng nhập mật khẩu để đăng nhập.');
+    } catch (err) {
+      // Nếu trùng username/email: giữ lại thông tin nhận diện cho tiện, xóa sạch 2 ô mật khẩu
+      setRegPassword('');
+      setRegConfirmPassword('');
+      setError(err instanceof Error ? err.message : 'Đăng ký thất bại');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -100,7 +147,7 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
           <h1>Hệ thống Quản lý Thư viện Web (QLThuVien)</h1>
           <p className="login-lead">
             Nền tảng quản trị thư viện học thuật thiết kế theo chuẩn <strong>Swiss Modernism</strong>,
-            kiến trúc 4 tầng Parnas, CSDL SQLite chuẩn hóa 3NF, giao dịch nguyên tử và kiểm thử tự động CI.
+            kiến trúc 4 tầng Parnas, CSDL SQLite chuẩn hóa 3NF, bảo mật bcrypt + JWT và kiểm thử tự động.
           </p>
 
           <div className="login-metrics">
@@ -109,8 +156,8 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
                 <Users size={18} aria-hidden="true" />
               </div>
               <div>
-                <strong>20 Tài khoản mẫu</strong>
-                <span>2 Quản trị viên · 3 Thủ thư · 15 Bạn đọc</span>
+                <strong>Phân quyền 3 vai trò</strong>
+                <span>Bạn đọc · Thủ thư Quản lý · Quản trị viên (27 quyền RBAC)</span>
               </div>
             </div>
 
@@ -119,8 +166,8 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
                 <Sparkles size={18} aria-hidden="true" />
               </div>
               <div>
-                <strong>12 Đầu sách · 36 Bản sao</strong>
-                <span>Quản lý mã vạch TLU-BK-NNN &amp; phiếu PM-YYYY-NNNN</span>
+                <strong>30 Đầu sách · 90 Bản sao</strong>
+                <span>Quản lý mã vạch TLU-BK-NNN &amp; phiếu mượn PM-YYYY-NNNN</span>
               </div>
             </div>
 
@@ -139,25 +186,57 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
                 <ShieldCheck size={18} aria-hidden="true" />
               </div>
               <div>
-                <strong>Phí phạt minh bạch</strong>
-                <span>Lũy tiến 5k/10k/15k · Tịnh tiến ngày lễ VN &amp; Chủ nhật</span>
+                <strong>Bảo mật xác thực</strong>
+                <span>Mật khẩu băm 1 chiều bcrypt, JWT &amp; Prepared Statement SQL</span>
               </div>
             </div>
           </div>
         </div>
 
         <div className="login-footer-note">
-          <span>Phiên bản v1.1.0 · Node.js + SQLite 3NF + React 18</span>
-          <span>60/60 Tests PASS · Design System: ui-ux-pro-max</span>
+          <span>QLThuVien · Node.js + SQLite 3NF + React 18</span>
+          <span>Không lưu mật khẩu gốc · Truy vấn an toàn</span>
         </div>
       </section>
 
       <section className="login-form-panel">
         <div className="login-card">
-          <h2>Đăng nhập hệ thống</h2>
+          <div className="seg-tabs" role="tablist" aria-label="Chế độ xác thực" style={{ marginBottom: 18 }}>
+            <button
+              type="button"
+              className={`seg-tab ${mode === 'login' ? 'active' : ''}`}
+              style={{ flex: 1 }}
+              onClick={() => switchMode('login')}
+            >
+              <LogIn size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} aria-hidden="true" />
+              Đăng nhập
+            </button>
+            <button
+              type="button"
+              className={`seg-tab ${mode === 'register' ? 'active' : ''}`}
+              style={{ flex: 1 }}
+              onClick={() => switchMode('register')}
+            >
+              <UserPlus size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} aria-hidden="true" />
+              Đăng ký bạn đọc
+            </button>
+          </div>
+
+          <h2>{mode === 'login' ? 'Đăng nhập hệ thống' : 'Đăng ký thẻ bạn đọc mới'}</h2>
           <p className="login-sub">
-            Nhập tài khoản thư viện hoặc chọn nhanh hồ sơ bên dưới để trình diễn Demo
+            {mode === 'login'
+              ? 'Nhập tên đăng nhập, email hoặc mã thẻ thư viện để tiếp tục'
+              : 'Tài khoản mới tự động được gán quyền Bạn đọc (READER) và mã thẻ tuần tự'}
           </p>
+
+          {notice && (
+            <div className="alert alert-success" role="status">
+              <span className="alert-left">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>{notice}</span>
+              </span>
+            </div>
+          )}
 
           {error && (
             <div className="alert alert-error" role="alert">
@@ -168,82 +247,166 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="form-grid">
-            <div className="field">
-              <label htmlFor="login-email">Email</label>
-              <input
-                id="login-email"
-                className="input"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@thanglong.edu.vn"
-              />
-            </div>
+          {mode === 'login' ? (
+            <form method="post" onSubmit={handleLoginSubmit} className="form-grid" autoComplete="on">
+              <div className="field">
+                <label htmlFor="login-identifier">Tên đăng nhập / Email / Mã thẻ</label>
+                <input
+                  id="login-identifier"
+                  name="username"
+                  className="input"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="Nhập tên đăng nhập hoặc email"
+                />
+              </div>
 
-            <div className="field">
-              <label htmlFor="login-password">Mật khẩu</label>
-              <input
-                id="login-password"
-                className="input"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
+              <div className="field">
+                <label htmlFor="login-password">Mật khẩu</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  className="input"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu"
+                />
+              </div>
 
-            <button className="btn btn-primary" type="submit" disabled={loading}>
-              <LogIn size={16} aria-hidden="true" />
-              {loading ? 'Đang xác thực...' : 'Đăng nhập'}
-            </button>
-          </form>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: '0.84rem',
+                  color: 'var(--color-muted-foreground)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
+                <span>Ghi nhớ đăng nhập trên trình duyệt này</span>
+              </label>
 
-          <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--color-border-subtle)' }}>
-            <div className="quick-section-label">Nhân sự thư viện (1-click)</div>
-            <div className="quick-login-grid">
-              {STAFF_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="quick-btn"
-                  disabled={loading}
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword(acc.pass);
-                    void doLogin(acc.email, acc.pass);
-                  }}
-                >
-                  <div className="quick-btn-head">{acc.label}</div>
-                  <span>{acc.name}</span>
-                </button>
-              ))}
-            </div>
+              <button className="btn btn-primary" type="submit" disabled={loading}>
+                <LogIn size={16} aria-hidden="true" />
+                {loading ? 'Đang xác thực...' : 'Đăng nhập'}
+              </button>
+            </form>
+          ) : (
+            <form method="post" onSubmit={handleRegisterSubmit} className="form-grid" autoComplete="on">
+              <div className="form-row-2">
+                <div className="field">
+                  <label htmlFor="reg-fullname">Họ và tên</label>
+                  <input
+                    id="reg-fullname"
+                    name="full_name"
+                    className="input"
+                    type="text"
+                    required
+                    minLength={2}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nguyễn Văn An"
+                  />
+                </div>
 
-            <div className="quick-section-label">Bạn đọc tiêu biểu (1-click)</div>
-            <div className="quick-login-grid">
-              {READER_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className={`quick-btn ${acc.locked ? 'locked-hint' : ''}`}
-                  disabled={loading}
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword(acc.pass);
-                    void doLogin(acc.email, acc.pass);
-                  }}
-                >
-                  <div className="quick-btn-head">
-                    <span>{acc.label}</span>
-                    {acc.locked && <Lock size={12} color="var(--color-destructive)" aria-hidden="true" />}
-                  </div>
-                  <span>{acc.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+                <div className="field">
+                  <label htmlFor="reg-username">Tên đăng nhập</label>
+                  <input
+                    id="reg-username"
+                    name="username"
+                    className="input"
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={50}
+                    autoComplete="username"
+                    value={regUsername}
+                    onChange={(e) => setRegUsername(e.target.value)}
+                    placeholder="nguyenvana"
+                  />
+                </div>
+              </div>
+
+              <div className="form-row-2">
+                <div className="field">
+                  <label htmlFor="reg-email">Email</label>
+                  <input
+                    id="reg-email"
+                    name="email"
+                    className="input"
+                    type="email"
+                    required
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    placeholder="email@thanglong.edu.vn"
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="reg-phone">Số điện thoại (tùy chọn)</label>
+                  <input
+                    id="reg-phone"
+                    name="phone"
+                    className="input"
+                    type="tel"
+                    value={regPhone}
+                    onChange={(e) => setRegPhone(e.target.value)}
+                    placeholder="0912345678"
+                  />
+                </div>
+              </div>
+
+              <div className="form-row-2">
+                <div className="field">
+                  <label htmlFor="reg-password">Mật khẩu (≥ 6 ký tự)</label>
+                  <input
+                    id="reg-password"
+                    name="password"
+                    className="input"
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder="••••••"
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="reg-confirm-password">Nhập lại mật khẩu</label>
+                  <input
+                    id="reg-confirm-password"
+                    name="confirm_password"
+                    className="input"
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={regConfirmPassword}
+                    onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    placeholder="••••••"
+                  />
+                </div>
+              </div>
+
+              <button className="btn btn-primary" type="submit" disabled={loading}>
+                <UserPlus size={16} aria-hidden="true" />
+                {loading ? 'Đang tạo tài khoản...' : 'Đăng ký tài khoản'}
+              </button>
+            </form>
+          )}
         </div>
       </section>
     </div>

@@ -1,35 +1,93 @@
 import { DatabaseSync } from 'node:sqlite';
-import { IUserRepository, UserRecord, UserRole, UserStatus } from '../interfaces.js';
+import {
+  IUserRepository,
+  PublicUserRecord,
+  UserRecord,
+  UserRole,
+  UserStatus,
+} from '../interfaces.js';
+
+const PUBLIC_COLS =
+  'id, username, member_code, full_name, email, role, phone, status, created_at';
+const AUTH_COLS =
+  'id, username, member_code, full_name, email, password_hash, role, phone, status, created_at';
 
 export class SqliteUserRepository implements IUserRepository {
   constructor(private readonly db: DatabaseSync) {}
 
-  findByEmail(email: string): UserRecord | undefined {
-    const row = this.db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
+  findAuthByIdentifier(identifier: string): UserRecord | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${AUTH_COLS} FROM users
+         WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) OR LOWER(member_code) = LOWER(?)
+         LIMIT 1`
+      )
+      .get(identifier, identifier, identifier);
     return row as UserRecord | undefined;
   }
 
-  findById(id: number): UserRecord | undefined {
-    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(id);
-    return row as UserRecord | undefined;
+  findByUsername(username: string): PublicUserRecord | undefined {
+    const row = this.db
+      .prepare(`SELECT ${PUBLIC_COLS} FROM users WHERE LOWER(username) = LOWER(?)`)
+      .get(username);
+    return row as PublicUserRecord | undefined;
   }
 
-  findAll(role?: UserRole): UserRecord[] {
+  findByEmail(email: string): PublicUserRecord | undefined {
+    const row = this.db
+      .prepare(`SELECT ${PUBLIC_COLS} FROM users WHERE LOWER(email) = LOWER(?)`)
+      .get(email);
+    return row as PublicUserRecord | undefined;
+  }
+
+  findByMemberCode(memberCode: string): PublicUserRecord | undefined {
+    const row = this.db
+      .prepare(`SELECT ${PUBLIC_COLS} FROM users WHERE LOWER(member_code) = LOWER(?)`)
+      .get(memberCode);
+    return row as PublicUserRecord | undefined;
+  }
+
+  findById(id: number): PublicUserRecord | undefined {
+    const row = this.db
+      .prepare(`SELECT ${PUBLIC_COLS} FROM users WHERE id = ?`)
+      .get(id);
+    return row as PublicUserRecord | undefined;
+  }
+
+  findAll(role?: UserRole): PublicUserRecord[] {
     if (role) {
       return this.db
-        .prepare('SELECT * FROM users WHERE role = ? ORDER BY id ASC')
-        .all(role) as unknown as UserRecord[];
+        .prepare(`SELECT ${PUBLIC_COLS} FROM users WHERE role = ? ORDER BY id ASC`)
+        .all(role) as unknown as PublicUserRecord[];
     }
-    return this.db.prepare('SELECT * FROM users ORDER BY id ASC').all() as unknown as UserRecord[];
+    return this.db
+      .prepare(`SELECT ${PUBLIC_COLS} FROM users ORDER BY id ASC`)
+      .all() as unknown as PublicUserRecord[];
   }
 
-  create(input: Omit<UserRecord, 'id' | 'created_at'>): UserRecord {
+  getMaxReaderSequence(): number {
+    const rows = this.db
+      .prepare("SELECT member_code FROM users WHERE member_code LIKE 'BD-%'")
+      .all() as Array<{ member_code: string }>;
+    let max = 0;
+    for (const row of rows) {
+      const m = /^BD-(\d+)$/.exec(row.member_code);
+      if (m) {
+        const n = Number(m[1]);
+        if (n > max) max = n;
+      }
+    }
+    return max;
+  }
+
+  create(input: Omit<UserRecord, 'id' | 'created_at'>): PublicUserRecord {
     const res = this.db
       .prepare(
-        `INSERT INTO users (member_code, full_name, email, password_hash, role, phone, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
+        input.username,
         input.member_code,
         input.full_name,
         input.email,
@@ -44,7 +102,7 @@ export class SqliteUserRepository implements IUserRepository {
   updateUser(
     id: number,
     input: Partial<{ full_name: string; phone: string; role: UserRole }>
-  ): UserRecord | undefined {
+  ): PublicUserRecord | undefined {
     const existing = this.findById(id);
     if (!existing) return undefined;
     this.db
@@ -62,7 +120,7 @@ export class SqliteUserRepository implements IUserRepository {
     this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
   }
 
-  updateStatus(id: number, status: UserStatus): UserRecord | undefined {
+  updateStatus(id: number, status: UserStatus): PublicUserRecord | undefined {
     this.db.prepare('UPDATE users SET status = ? WHERE id = ?').run(status, id);
     return this.findById(id);
   }

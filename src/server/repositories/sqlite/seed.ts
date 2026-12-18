@@ -50,93 +50,93 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
   const readerHash = bcrypt.hashSync('SinhVien@123', 10);
 
   const insertUser = db.prepare(
-    `INSERT INTO users (member_code, full_name, email, password_hash, role, phone, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
   // 2 Quản trị viên
   const adminId = Number(
-    insertUser.run('AD001', 'Nguyễn Minh Quân', 'admin@thanglong.edu.vn', adminHash, 'ADMIN', '0901000001', 'ACTIVE')
+    insertUser.run('admin', 'AD001', 'Nguyễn Minh Quân', 'admin@thanglong.edu.vn', adminHash, 'ADMIN', '0901000001', 'ACTIVE')
       .lastInsertRowid
   );
   const admin2Id = Number(
-    insertUser.run('AD002', 'Đỗ Thị Thanh Hương', 'admin02@thanglong.edu.vn', adminHash, 'ADMIN', '0901000003', 'ACTIVE')
+    insertUser.run('admin02', 'AD002', 'Đỗ Thị Thanh Hương', 'admin02@thanglong.edu.vn', adminHash, 'ADMIN', '0901000003', 'ACTIVE')
       .lastInsertRowid
   );
 
   // 3 Thủ thư
   const libId = Number(
-    insertUser.run('TT001', 'Trần Thị Lan Anh', 'thuthu@thanglong.edu.vn', libHash, 'LIBRARIAN', '0901000002', 'ACTIVE')
+    insertUser.run('thuthu', 'TT001', 'Trần Thị Lan Anh', 'thuthu@thanglong.edu.vn', libHash, 'LIBRARIAN', '0901000002', 'ACTIVE')
       .lastInsertRowid
   );
   const lib2Id = Number(
-    insertUser.run('TT002', 'Hoàng Đức Mạnh', 'thuthu02@thanglong.edu.vn', libHash, 'LIBRARIAN', '0901000004', 'ACTIVE')
+    insertUser.run('thuthu02', 'TT002', 'Hoàng Đức Mạnh', 'thuthu02@thanglong.edu.vn', libHash, 'LIBRARIAN', '0901000004', 'ACTIVE')
       .lastInsertRowid
   );
   const lib3Id = Number(
-    insertUser.run('TT003', 'Vũ Ngọc Mai', 'thuthu03@thanglong.edu.vn', libHash, 'LIBRARIAN', '0901000005', 'ACTIVE')
+    insertUser.run('thuthu03', 'TT003', 'Vũ Ngọc Mai', 'thuthu03@thanglong.edu.vn', libHash, 'LIBRARIAN', '0901000005', 'ACTIVE')
       .lastInsertRowid
   );
 
   // 15 Bạn đọc (A45101..A45115, trong đó sv15 bị khóa để demo & test RBAC/LOCKED)
   const sv01Id = Number(
-    insertUser.run('A45101', 'Lê Văn Hùng', 'sv01@thanglong.edu.vn', readerHash, 'READER', '0912345601', 'ACTIVE')
+    insertUser.run('sv01', 'A45101', 'Lê Văn Hùng', 'sv01@thanglong.edu.vn', readerHash, 'READER', '0912345601', 'ACTIVE')
       .lastInsertRowid
   );
   const sv02Id = Number(
-    insertUser.run('A45102', 'Phạm Thu Thảo', 'sv02@thanglong.edu.vn', readerHash, 'READER', '0912345602', 'ACTIVE')
+    insertUser.run('sv02', 'A45102', 'Phạm Thu Thảo', 'sv02@thanglong.edu.vn', readerHash, 'READER', '0912345602', 'ACTIVE')
       .lastInsertRowid
   );
   const sv03Id = Number(
-    insertUser.run('A45103', 'Trần Quốc Bảo', 'sv03@thanglong.edu.vn', readerHash, 'READER', '0912345603', 'ACTIVE')
+    insertUser.run('sv03', 'A45103', 'Trần Quốc Bảo', 'sv03@thanglong.edu.vn', readerHash, 'READER', '0912345603', 'ACTIVE')
       .lastInsertRowid
   );
   const sv04Id = Number(
-    insertUser.run('A45104', 'Nguyễn Khánh Linh', 'sv04@thanglong.edu.vn', readerHash, 'READER', '0912345604', 'ACTIVE')
+    insertUser.run('sv04', 'A45104', 'Nguyễn Khánh Linh', 'sv04@thanglong.edu.vn', readerHash, 'READER', '0912345604', 'ACTIVE')
       .lastInsertRowid
   );
   const sv05Id = Number(
-    insertUser.run('A45105', 'Vũ Đình Khoa', 'sv05@thanglong.edu.vn', readerHash, 'READER', '0912345605', 'ACTIVE')
+    insertUser.run('sv05', 'A45105', 'Vũ Đình Khoa', 'sv05@thanglong.edu.vn', readerHash, 'READER', '0912345605', 'ACTIVE')
       .lastInsertRowid
   );
   const sv06Id = Number(
-    insertUser.run('A45106', 'Đặng Minh Châu', 'sv06@thanglong.edu.vn', readerHash, 'READER', '0912345606', 'ACTIVE')
+    insertUser.run('sv06', 'A45106', 'Đặng Minh Châu', 'sv06@thanglong.edu.vn', readerHash, 'READER', '0912345606', 'ACTIVE')
       .lastInsertRowid
   );
   Number(
-    insertUser.run('A45107', 'Ngô Tuấn Kiệt', 'sv07@thanglong.edu.vn', readerHash, 'READER', '0912345607', 'ACTIVE')
+    insertUser.run('sv07', 'A45107', 'Ngô Tuấn Kiệt', 'sv07@thanglong.edu.vn', readerHash, 'READER', '0912345607', 'ACTIVE')
       .lastInsertRowid
   );
   const sv08Id = Number(
-    insertUser.run('A45108', 'Bùi Gia Huy', 'sv08@thanglong.edu.vn', readerHash, 'READER', '0912345608', 'ACTIVE')
+    insertUser.run('sv08', 'A45108', 'Bùi Gia Huy', 'sv08@thanglong.edu.vn', readerHash, 'READER', '0912345608', 'ACTIVE')
       .lastInsertRowid
   );
   const sv09Id = Number(
-    insertUser.run('A45109', 'Lý Phương Anh', 'sv09@thanglong.edu.vn', readerHash, 'READER', '0912345609', 'ACTIVE')
+    insertUser.run('sv09', 'A45109', 'Lý Phương Anh', 'sv09@thanglong.edu.vn', readerHash, 'READER', '0912345609', 'ACTIVE')
       .lastInsertRowid
   );
   Number(
-    insertUser.run('A45110', 'Dương Hoàng Nam', 'sv10@thanglong.edu.vn', readerHash, 'READER', '0912345610', 'ACTIVE')
+    insertUser.run('sv10', 'A45110', 'Dương Hoàng Nam', 'sv10@thanglong.edu.vn', readerHash, 'READER', '0912345610', 'ACTIVE')
       .lastInsertRowid
   );
   const sv11Id = Number(
-    insertUser.run('A45111', 'Trịnh Hải Yến', 'sv11@thanglong.edu.vn', readerHash, 'READER', '0912345611', 'ACTIVE')
+    insertUser.run('sv11', 'A45111', 'Trịnh Hải Yến', 'sv11@thanglong.edu.vn', readerHash, 'READER', '0912345611', 'ACTIVE')
       .lastInsertRowid
   );
   const sv12Id = Number(
-    insertUser.run('A45112', 'Mai Quang Vinh', 'sv12@thanglong.edu.vn', readerHash, 'READER', '0912345612', 'ACTIVE')
+    insertUser.run('sv12', 'A45112', 'Mai Quang Vinh', 'sv12@thanglong.edu.vn', readerHash, 'READER', '0912345612', 'ACTIVE')
       .lastInsertRowid
   );
   const sv13Id = Number(
-    insertUser.run('A45113', 'Hồ Thanh Trúc', 'sv13@thanglong.edu.vn', readerHash, 'READER', '0912345613', 'ACTIVE')
+    insertUser.run('sv13', 'A45113', 'Hồ Thanh Trúc', 'sv13@thanglong.edu.vn', readerHash, 'READER', '0912345613', 'ACTIVE')
       .lastInsertRowid
   );
   const sv14Id = Number(
-    insertUser.run('A45114', 'Phan Nhật Minh', 'sv14@thanglong.edu.vn', readerHash, 'READER', '0912345614', 'ACTIVE')
+    insertUser.run('sv14', 'A45114', 'Phan Nhật Minh', 'sv14@thanglong.edu.vn', readerHash, 'READER', '0912345614', 'ACTIVE')
       .lastInsertRowid
   );
   const sv15Id = Number(
-    insertUser.run('A45115', 'Tạ Đức Anh', 'sv15@thanglong.edu.vn', readerHash, 'READER', '0912345615', 'LOCKED')
+    insertUser.run('sv15', 'A45115', 'Tạ Đức Anh', 'sv15@thanglong.edu.vn', readerHash, 'READER', '0912345615', 'LOCKED')
       .lastInsertRowid
   );
 

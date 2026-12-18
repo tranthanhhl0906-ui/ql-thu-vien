@@ -17,6 +17,7 @@ export class UserService {
   listUsers(role?: UserRole): SafeUserDto[] {
     return this.userRepo.findAll(role).map((u) => ({
       id: u.id,
+      username: u.username,
       member_code: u.member_code,
       full_name: u.full_name,
       email: u.email,
@@ -31,6 +32,7 @@ export class UserService {
     actorId: number,
     actorRole: UserRole,
     input: {
+      username?: string;
       member_code: string;
       full_name: string;
       email: string;
@@ -42,15 +44,33 @@ export class UserService {
     if (actorRole !== 'ADMIN') {
       throw new AppError('Chỉ Quản trị viên được quản lý tài khoản.', 403);
     }
-    if (this.userRepo.findByEmail(input.email.trim())) {
-      throw new AppError(`Email "${input.email}" đã được đăng ký.`, 409);
+    const cleanEmail = input.email.trim().toLowerCase();
+    const cleanMemberCode = input.member_code.trim();
+    if (this.userRepo.findByEmail(cleanEmail)) {
+      throw new AppError(`Email "${cleanEmail}" đã được đăng ký.`, 409);
+    }
+    if (this.userRepo.findByMemberCode(cleanMemberCode)) {
+      throw new AppError(`Mã thẻ "${cleanMemberCode}" đã tồn tại.`, 409);
+    }
+
+    let finalUsername = input.username?.trim().toLowerCase();
+    if (finalUsername) {
+      if (this.userRepo.findByUsername(finalUsername)) {
+        throw new AppError(`Tên đăng nhập "${finalUsername}" đã được sử dụng.`, 409);
+      }
+    } else {
+      const emailPrefix = cleanEmail.split('@')[0] || cleanMemberCode.toLowerCase();
+      finalUsername = this.userRepo.findByUsername(emailPrefix)
+        ? cleanMemberCode.toLowerCase()
+        : emailPrefix;
     }
 
     const passwordHash = bcrypt.hashSync(input.password, 10);
     const created = this.userRepo.create({
-      member_code: input.member_code.trim(),
+      username: finalUsername,
+      member_code: cleanMemberCode,
       full_name: input.full_name.trim(),
-      email: input.email.trim(),
+      email: cleanEmail,
       password_hash: passwordHash,
       role: input.role,
       phone: input.phone?.trim() ?? '',
@@ -67,6 +87,7 @@ export class UserService {
 
     return {
       id: created.id,
+      username: created.username,
       member_code: created.member_code,
       full_name: created.full_name,
       email: created.email,
@@ -111,6 +132,7 @@ export class UserService {
     });
     return {
       id: updated.id,
+      username: updated.username,
       member_code: updated.member_code,
       full_name: updated.full_name,
       email: updated.email,
@@ -167,6 +189,7 @@ export class UserService {
 
     return {
       id: updated.id,
+      username: updated.username,
       member_code: updated.member_code,
       full_name: updated.full_name,
       email: updated.email,

@@ -5,6 +5,7 @@ import { UserRole } from '../repositories/interfaces.js';
 import { UserService } from '../services/userService.js';
 
 const createUserSchema = z.object({
+  username: z.string().trim().min(3).max(50).optional(),
   member_code: z.string().min(3),
   full_name: z.string().min(2),
   email: z.string().email(),

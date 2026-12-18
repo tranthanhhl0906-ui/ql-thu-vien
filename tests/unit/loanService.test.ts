@@ -13,19 +13,23 @@ import { LoanService } from '../../src/server/services/loanService.js';
 
 function createMockRepos() {
   const userRepo: IUserRepository = {
+    findAuthByIdentifier: vi.fn(),
+    findByUsername: vi.fn(),
     findByEmail: vi.fn(),
+    findByMemberCode: vi.fn(),
     findById: vi.fn().mockReturnValue({
       id: 3,
+      username: 'sv01',
       member_code: 'A45101',
       full_name: 'Lê Văn Hùng',
       email: 'sv01@thanglong.edu.vn',
-      password_hash: 'hash',
       role: 'READER',
       phone: '0912345601',
       status: 'ACTIVE',
       created_at: '2026-01-01',
     }),
     findAll: vi.fn().mockReturnValue([]),
+    getMaxReaderSequence: vi.fn().mockReturnValue(0),
     create: vi.fn(),
     updateUser: vi.fn(),
     updatePassword: vi.fn(),
@@ -318,10 +322,10 @@ describe('LoanService - Unit Tests với Mock Repositories (không dùng CSDL th
 
     vi.mocked(repos.userRepo.findById).mockReturnValueOnce({
       id: 2,
+      username: 'thuthu',
       member_code: 'TT001',
       full_name: 'Thủ thư',
       email: 'tt@tlu.vn',
-      password_hash: 'h',
       role: 'LIBRARIAN',
       phone: '',
       status: 'ACTIVE',

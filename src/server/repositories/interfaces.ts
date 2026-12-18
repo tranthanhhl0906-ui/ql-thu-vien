@@ -8,6 +8,7 @@ export type FineStatus = 'UNPAID' | 'PAID' | 'WAIVED';
 
 export interface UserRecord {
   id: number;
+  username: string;
   member_code: string;
   full_name: string;
   email: string;
@@ -17,6 +18,8 @@ export interface UserRecord {
   status: UserStatus;
   created_at: string;
 }
+
+export type PublicUserRecord = Omit<UserRecord, 'password_hash'>;
 
 export interface CategoryRecord {
   id: number;
@@ -118,16 +121,20 @@ export interface IUnitOfWork {
 }
 
 export interface IUserRepository {
-  findByEmail(email: string): UserRecord | undefined;
-  findById(id: number): UserRecord | undefined;
-  findAll(role?: UserRole): UserRecord[];
-  create(input: Omit<UserRecord, 'id' | 'created_at'>): UserRecord;
+  findAuthByIdentifier(identifier: string): UserRecord | undefined;
+  findByUsername(username: string): PublicUserRecord | undefined;
+  findByEmail(email: string): PublicUserRecord | undefined;
+  findByMemberCode(memberCode: string): PublicUserRecord | undefined;
+  findById(id: number): PublicUserRecord | undefined;
+  findAll(role?: UserRole): PublicUserRecord[];
+  getMaxReaderSequence(): number;
+  create(input: Omit<UserRecord, 'id' | 'created_at'>): PublicUserRecord;
   updateUser(
     id: number,
     input: Partial<{ full_name: string; phone: string; role: UserRole }>
-  ): UserRecord | undefined;
+  ): PublicUserRecord | undefined;
   updatePassword(id: number, passwordHash: string): void;
-  updateStatus(id: number, status: UserStatus): UserRecord | undefined;
+  updateStatus(id: number, status: UserStatus): PublicUserRecord | undefined;
   countActiveByRole(role: UserRole): number;
 }
 

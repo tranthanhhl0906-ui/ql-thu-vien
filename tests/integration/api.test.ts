@@ -527,4 +527,74 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
       .set('Authorization', `Bearer ${newToken}`);
     expect(blockedCall.status).toBe(403);
   });
+
+  it('Đăng ký bạn đọc mới (POST /api/auth/register), đăng nhập bằng username và không làm lộ password_hash', async () => {
+    // 1. Mật khẩu nhập lại không khớp -> 400
+    const mismatchRes = await request(app).post('/api/auth/register').send({
+      full_name: 'Nguyễn Minh Tâm',
+      username: 'tamnguyen',
+      email: 'tamnguyen@thanglong.edu.vn',
+      password: 'DocGia@2026',
+      confirm_password: 'SaiMatKhau',
+    });
+    expect(mismatchRes.status).toBe(400);
+
+    // 2. Đăng ký thành công -> 201, không trả về mật khẩu hay hash
+    const registerRes = await request(app).post('/api/auth/register').send({
+      full_name: 'Nguyễn Minh Tâm',
+      username: 'tamnguyen',
+      email: 'tamnguyen@thanglong.edu.vn',
+      phone: '0988777666',
+      password: 'DocGia@2026',
+      confirm_password: 'DocGia@2026',
+    });
+    expect(registerRes.status).toBe(201);
+    expect(registerRes.body.username).toBe('tamnguyen');
+    expect(JSON.stringify(registerRes.body)).not.toContain('DocGia@2026');
+    expect(JSON.stringify(registerRes.body)).not.toContain('password_hash');
+
+    // 3. Trùng username hoặc email -> 409
+    const dupUser = await request(app).post('/api/auth/register').send({
+      full_name: 'Trùng Username',
+      username: 'tamnguyen',
+      email: 'other@thanglong.edu.vn',
+      password: 'DocGia@2026',
+      confirm_password: 'DocGia@2026',
+    });
+    expect(dupUser.status).toBe(409);
+
+    const dupEmail = await request(app).post('/api/auth/register').send({
+      full_name: 'Trùng Email',
+      username: 'tamnguyen2',
+      email: 'tamnguyen@thanglong.edu.vn',
+      password: 'DocGia@2026',
+      confirm_password: 'DocGia@2026',
+    });
+    expect(dupEmail.status).toBe(409);
+
+    // 4. Đăng nhập bằng username -> 200, vai trò mặc định READER, mã BD-0001
+    const loginByUsername = await request(app).post('/api/auth/login').send({
+      username: 'tamnguyen',
+      password: 'DocGia@2026',
+    });
+    expect(loginByUsername.status).toBe(200);
+    expect(loginByUsername.body.user.username).toBe('tamnguyen');
+    expect(loginByUsername.body.user.role).toBe('READER');
+    expect(loginByUsername.body.user.member_code).toMatch(/^BD-\d{4}$/);
+    expect('password_hash' in loginByUsername.body.user).toBe(false);
+
+    // 5. Seed user cũng đăng nhập được bằng username + /api/users không trả password_hash
+    const libLogin = await request(app).post('/api/auth/login').send({
+      identifier: 'thuthu',
+      password: 'ThuThu@123',
+    });
+    expect(libLogin.status).toBe(200);
+    const listUsers = await request(app)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${libLogin.body.token}`);
+    expect(listUsers.status).toBe(200);
+    for (const u of listUsers.body.users) {
+      expect('password_hash' in u).toBe(false);
+    }
+  });
 });

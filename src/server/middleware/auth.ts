@@ -32,6 +32,7 @@ export function authenticate(jwtSecret: string, userRepo?: IUserRepository) {
         }
         req.user = {
           userId: current.id,
+          username: current.username,
           email: current.email,
           role: current.role,
           fullName: current.full_name,
