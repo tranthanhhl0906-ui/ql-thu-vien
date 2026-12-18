@@ -24,7 +24,8 @@ if (!process.env.JWT_SECRET?.trim()) {
   );
 }
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 const DB_PATH = process.env.DB_PATH || DEFAULT_DB_PATH;
 
 const db = createDatabase(DB_PATH);
@@ -48,6 +49,6 @@ if (expiredCount > 0) {
 
 const app = createApp(db);
 
-app.listen(PORT, () => {
-  console.log(`[QLThuVien] Máy chủ đang chạy tại http://localhost:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`[QLThuVien] Máy chủ đang chạy tại http://${HOST}:${PORT}`);
 });

@@ -48,7 +48,7 @@ function resolveJwtSecret(): string {
 export function createApp(db: DatabaseSync, jwtSecret: string = resolveJwtSecret()): Express {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback');
+  app.set('trust proxy', 1);
   // File khôi phục dữ liệu lớn hơn giới hạn mặc định 100kb
   app.use('/api/settings/restore', express.json({ limit: '25mb' }));
   app.use(express.json({ limit: '1mb' }));
@@ -164,6 +164,14 @@ export function createApp(db: DatabaseSync, jwtSecret: string = resolveJwtSecret
         return;
       }
       res.sendFile(path.join(clientDistPath, 'index.html'));
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.json({
+        status: 'ok',
+        service: 'QLThuVien',
+        message: 'API đang hoạt động. Chạy npm run build để phục vụ giao diện web.',
+      });
     });
   }
 

@@ -3,6 +3,9 @@
   "version": "1.1.0",
   "description": "Hệ thống Quản lý Thư viện Web (QLThuVien) - Bài tập lớn Công nghệ phần mềm (CSE1531)",
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev:server": "tsx watch src/server/index.ts",
     "dev:client": "vite",
