@@ -20,34 +20,73 @@ function findDueDateExactlyDaysLate(today: string, targetDaysLate: number): stri
   return addDaysIso(today, -targetDaysLate);
 }
 
+let cachedSeedHashes: { adminHash: string; libHash: string; readerHash: string } | null = null;
+
+function getSeedHashes() {
+  if (!cachedSeedHashes) {
+    cachedSeedHashes = {
+      adminHash: bcrypt.hashSync('Admin@123', 10),
+      libHash: bcrypt.hashSync('ThuThu@123', 10),
+      readerHash: bcrypt.hashSync('SinhVien@123', 10),
+    };
+  }
+  return cachedSeedHashes;
+}
+
+const LAST_NAMES = [
+  'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng',
+  'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Trịnh', 'Đinh', 'Mai', 'Tạ',
+];
+const MIDDLE_NAMES = [
+  'Văn', 'Thị', 'Minh', 'Hoàng', 'Ngọc', 'Quốc', 'Thanh', 'Đức', 'Anh', 'Khánh',
+  'Gia', 'Phương', 'Tuấn', 'Quang', 'Nhật', 'Bảo', 'Thu', 'Hải',
+];
+const FIRST_NAMES = [
+  'An', 'Anh', 'Bảo', 'Bình', 'Châu', 'Cường', 'Dũng', 'Dương', 'Đạt', 'Giang',
+  'Hà', 'Hải', 'Hân', 'Hiếu', 'Hoa', 'Hùng', 'Huy', 'Huyền', 'Khánh', 'Khoa',
+  'Kiên', 'Kiệt', 'Lan', 'Linh', 'Long', 'Mai', 'Minh', 'My', 'Nam', 'Ngân',
+  'Ngọc', 'Nhân', 'Nhi', 'Nhung', 'Phong', 'Phúc', 'Phương', 'Quân', 'Quang', 'Quyên',
+  'Sơn', 'Tâm', 'Thảo', 'Thắng', 'Thành', 'Thịnh', 'Thu', 'Thúy', 'Thư', 'Tiến',
+  'Toàn', 'Trang', 'Trí', 'Trinh', 'Trung', 'Trúc', 'Tú', 'Tuấn', 'Tùng', 'Uyên',
+  'Vân', 'Việt', 'Vinh', 'Vũ', 'Vy', 'Xuân', 'Yến',
+];
+
+function buildDeterministicFullName(index: number): string {
+  const last = LAST_NAMES[(index * 7) % LAST_NAMES.length];
+  const mid = MIDDLE_NAMES[(index * 5 + 3) % MIDDLE_NAMES.length];
+  const first = FIRST_NAMES[(index * 11 + 2) % FIRST_NAMES.length];
+  return `${last} ${mid} ${first}`;
+}
+
 export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: boolean } {
-  if (forceReset) {
-    db.exec(`
-      DELETE FROM audit_logs;
-      DELETE FROM fines;
-      DELETE FROM reservations;
-      DELETE FROM loans;
-      DELETE FROM book_copies;
-      DELETE FROM books;
-      DELETE FROM categories;
-      DELETE FROM users;
-    `);
-  }
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (forceReset) {
+      db.exec(`
+        DELETE FROM audit_logs;
+        DELETE FROM fines;
+        DELETE FROM reservations;
+        DELETE FROM loans;
+        DELETE FROM book_copies;
+        DELETE FROM books;
+        DELETE FROM categories;
+        DELETE FROM users;
+      `);
+    }
 
-  const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get() as { cnt: number };
-  if (Number(countRow.cnt) > 0) {
-    return { seeded: false };
-  }
+    const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get() as { cnt: number };
+    if (Number(countRow.cnt) > 0) {
+      db.exec('COMMIT');
+      return { seeded: false };
+    }
 
-  const today = getTodayIso();
-  const overdue5Date = findDueDateExactlyDaysLate(today, 5);
-  const overdue3Date = findDueDateExactlyDaysLate(today, 3);
-  const overdue9Date = findDueDateExactlyDaysLate(today, 9);
+    const today = getTodayIso();
+    const overdue5Date = findDueDateExactlyDaysLate(today, 5);
+    const overdue3Date = findDueDateExactlyDaysLate(today, 3);
+    const overdue9Date = findDueDateExactlyDaysLate(today, 9);
 
-  // Tái sử dụng 3 hash bcrypt để seed 20 tài khoản vẫn nhanh (~250ms)
-  const adminHash = bcrypt.hashSync('Admin@123', 10);
-  const libHash = bcrypt.hashSync('ThuThu@123', 10);
-  const readerHash = bcrypt.hashSync('SinhVien@123', 10);
+    // Tái sử dụng 3 hash bcrypt đã cache để nạp 320 tài khoản chỉ mất vài ms
+    const { adminHash, libHash, readerHash } = getSeedHashes();
 
   const insertUser = db.prepare(
     `INSERT INTO users (username, member_code, full_name, email, password_hash, role, phone, status)
@@ -139,6 +178,52 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
     insertUser.run('sv15', 'A45115', 'Tạ Đức Anh', 'sv15@thanglong.edu.vn', readerHash, 'READER', '0912345615', 'LOCKED')
       .lastInsertRowid
   );
+
+  // Bổ sung +300 người dùng hệ thống (id = 21..320, tổng 320 tài khoản: 5 Admin, 15 Thủ thư, 300 Bạn đọc)
+  // +3 Quản trị viên (AD003..AD005)
+  const extraAdmins = [
+    ['admin03', 'AD003', 'Phạm Hoàng Nam', 'admin03@thanglong.edu.vn', '0901000006'],
+    ['admin04', 'AD004', 'Lê Thị Minh Ngọc', 'admin04@thanglong.edu.vn', '0901000007'],
+    ['admin05', 'AD005', 'Trần Quang Khải', 'admin05@thanglong.edu.vn', '0901000008'],
+  ] as const;
+  for (const [username, memberCode, fullName, email, phone] of extraAdmins) {
+    insertUser.run(username, memberCode, fullName, email, adminHash, 'ADMIN', phone, 'ACTIVE');
+  }
+
+  // +12 Thủ thư / Quản lý (TT004..TT015)
+  for (let n = 4; n <= 15; n++) {
+    const num2 = String(n).padStart(2, '0');
+    const num3 = String(n).padStart(3, '0');
+    insertUser.run(
+      `thuthu${num2}`,
+      `TT${num3}`,
+      buildDeterministicFullName(500 + n),
+      `thuthu${num2}@thanglong.edu.vn`,
+      libHash,
+      'LIBRARIAN',
+      `09020000${num2}`,
+      'ACTIVE'
+    );
+  }
+
+  // +285 Bạn đọc (sv016..sv300, mã thẻ A45116..A45400, giữ nguyên tiền tố BD- cho tự đăng ký)
+  for (let n = 16; n <= 300; n++) {
+    const num3 = String(n).padStart(3, '0');
+    const username = `sv${num3}`;
+    const memberCode = `A${45100 + n}`;
+    const phone = `098${String(1000000 + n * 37).slice(-7)}`;
+    const status = n % 25 === 0 ? 'LOCKED' : 'ACTIVE';
+    insertUser.run(
+      username,
+      memberCode,
+      buildDeterministicFullName(n),
+      `${username}@thanglong.edu.vn`,
+      readerHash,
+      'READER',
+      phone,
+      status
+    );
+  }
 
   const insertCat = db.prepare(
     'INSERT INTO categories (code, name, description) VALUES (?, ?, ?)'
@@ -811,7 +896,7 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
     `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, detail)
      VALUES (?, ?, ?, ?, ?)`
   );
-  insertAudit.run(adminId, 'SEED_SYSTEM', 'system', 0, 'Khởi tạo dữ liệu mẫu hệ thống QLThuVien (20 tài khoản, 36 bản sao)');
+  insertAudit.run(adminId, 'SEED_SYSTEM', 'system', 0, 'Khởi tạo dữ liệu mẫu hệ thống QLThuVien (320 tài khoản, 30 đầu sách, 90 bản sao)');
   insertAudit.run(admin2Id, 'UPDATE_USER_STATUS', 'user', sv15Id, 'Khóa tài khoản A45115 (Tạ Đức Anh) do bảo lưu học tập');
   insertAudit.run(libId, 'ISSUE_LOAN', 'loan', 1, 'Cấp phiếu mượn PM-2026-0001 cho sinh viên Lê Văn Hùng');
   insertAudit.run(libId, 'COLLECT_FINE', 'fine', 1, 'Thu phí phạt 15.000đ cho phiếu PM-2026-0005 (Phạm Thu Thảo)');
@@ -822,5 +907,10 @@ export function seedDatabase(db: DatabaseSync, forceReset = false): { seeded: bo
   insertAudit.run(sv14Id, 'RENEW_LOAN', 'loan', 14, 'Gia hạn lần 1 phiếu PM-2026-0014');
   insertAudit.run(sv05Id, 'CREATE_RESERVATION', 'reservation', 2, 'Đặt trước đầu sách "Design Patterns"');
 
-  return { seeded: true };
+    db.exec('COMMIT');
+    return { seeded: true };
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 }

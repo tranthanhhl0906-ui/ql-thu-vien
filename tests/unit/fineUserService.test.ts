@@ -249,4 +249,129 @@ describe('FineService & UserService - Unit Tests nhánh lỗi và RBAC', () => {
     svc.resetPassword(1, 'ADMIN', 3, 'NewPass@123');
     expect(userRepo.updatePassword).toHaveBeenCalledTimes(1);
   });
+
+  it('UserService.createUser từ chối trùng mã thẻ / trùng username (409)', () => {
+    const existing = {
+      id: 2,
+      username: 'lib02',
+      member_code: 'TT002',
+      full_name: 'Thủ thư 2',
+      email: 'lib02@tlu.vn',
+      role: 'LIBRARIAN' as const,
+      phone: '',
+      status: 'ACTIVE' as const,
+      created_at: '',
+    };
+    const userRepo = {
+      findByEmail: vi.fn().mockReturnValue(undefined),
+      findByMemberCode: vi.fn().mockReturnValueOnce(existing).mockReturnValueOnce(undefined),
+      findByUsername: vi.fn().mockReturnValue(existing),
+    } as unknown as IUserRepository;
+    const auditRepo = { create: vi.fn() } as unknown as IAuditLogRepository;
+    const svc = new UserService(userRepo, auditRepo);
+
+    expect(() =>
+      svc.createUser(1, 'ADMIN', {
+        member_code: 'TT002',
+        full_name: 'Trùng Mã',
+        email: 'new1@tlu.vn',
+        password: 'Password@123',
+        role: 'LIBRARIAN',
+      })
+    ).toThrow('Mã thẻ');
+
+    expect(() =>
+      svc.createUser(1, 'ADMIN', {
+        username: 'lib02',
+        member_code: 'TT099',
+        full_name: 'Trùng Username',
+        email: 'new2@tlu.vn',
+        password: 'Password@123',
+        role: 'LIBRARIAN',
+      })
+    ).toThrow('Tên đăng nhập');
+  });
+
+  it('UserService.createUser tự suy diễn username từ email prefix và fallback sang member_code khi trùng', () => {
+    const userRepo = {
+      findByEmail: vi.fn().mockReturnValue(undefined),
+      findByMemberCode: vi.fn().mockReturnValue(undefined),
+      findByUsername: vi
+        .fn()
+        .mockReturnValueOnce(undefined)
+        .mockReturnValueOnce({ id: 5, username: 'minh' }),
+      create: vi.fn().mockImplementation((input) => ({ id: 9, ...input, created_at: '2026-12-18' })),
+    } as unknown as IUserRepository;
+    const auditRepo = { create: vi.fn() } as unknown as IAuditLogRepository;
+    const svc = new UserService(userRepo, auditRepo);
+
+    const first = svc.createUser(1, 'ADMIN', {
+      member_code: 'A45801',
+      full_name: 'Nguyễn Minh',
+      email: 'minh@tlu.vn',
+      password: 'Password@123',
+      role: 'READER',
+    });
+    expect(first.username).toBe('minh');
+
+    const second = svc.createUser(1, 'ADMIN', {
+      member_code: 'A45802',
+      full_name: 'Trần Minh',
+      email: 'minh@other.vn',
+      password: 'Password@123',
+      role: 'READER',
+    });
+    expect(second.username).toBe('a45802');
+  });
+
+  it('UserService.listUsers trả về danh sách lọc theo role và tuyệt đối không có password_hash', () => {
+    const userRepo = {
+      findAll: vi.fn().mockReturnValue([
+        {
+          id: 1,
+          username: 'admin',
+          member_code: 'AD001',
+          full_name: 'Admin',
+          email: 'admin@tlu.vn',
+          role: 'ADMIN',
+          phone: '0901000001',
+          status: 'ACTIVE',
+          created_at: '2026-12-18',
+        },
+      ]),
+    } as unknown as IUserRepository;
+    const auditRepo = { create: vi.fn() } as unknown as IAuditLogRepository;
+    const svc = new UserService(userRepo, auditRepo);
+
+    const list = svc.listUsers('ADMIN');
+    expect(userRepo.findAll).toHaveBeenCalledWith('ADMIN');
+    expect(list).toHaveLength(1);
+    expect('password_hash' in list[0]).toBe(false);
+  });
+
+  it('UserService.resetPassword kiểm tra mật khẩu < 6 ký tự (400), tài khoản 404 và ghi audit RESET_PASSWORD', () => {
+    const userRepo = {
+      findById: vi.fn().mockReturnValueOnce(undefined).mockReturnValueOnce({
+        id: 12,
+        username: 'sv12',
+        member_code: 'A45112',
+        full_name: 'Mai Quang Vinh',
+        email: 'sv12@tlu.vn',
+        role: 'READER',
+        phone: '',
+        status: 'ACTIVE',
+        created_at: '2026-12-18',
+      }),
+      updatePassword: vi.fn(),
+    } as unknown as IUserRepository;
+    const auditRepo = { create: vi.fn() } as unknown as IAuditLogRepository;
+    const svc = new UserService(userRepo, auditRepo);
+
+    expect(() => svc.resetPassword(1, 'ADMIN', 12, '12345')).toThrow('ít nhất 6 ký tự');
+    expect(() => svc.resetPassword(1, 'ADMIN', 999, 'NewValid@123')).toThrow('Không tìm thấy');
+
+    svc.resetPassword(1, 'ADMIN', 12, 'NewValid@123');
+    expect(vi.mocked(userRepo.updatePassword)).toHaveBeenCalledWith(12, expect.stringMatching(/^\$2/));
+    expect(auditRepo.create).toHaveBeenCalledWith(expect.objectContaining({ action: 'RESET_PASSWORD', entity_id: 12 }));
+  });
 });

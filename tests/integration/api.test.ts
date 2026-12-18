@@ -374,13 +374,13 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
     expect(issue2.body.loan.loan_code).not.toBe(issue1.body.loan.loan_code);
   });
 
-  it('Dữ liệu mẫu mở rộng gồm 20 người dùng đủ 3 vai trò và tài khoản sv15 LOCKED bị chặn đăng nhập (403)', async () => {
+  it('Dữ liệu mẫu mở rộng gồm 320 người dùng đủ 3 vai trò và tài khoản sv15 LOCKED bị chặn đăng nhập (403)', async () => {
     const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
     const usersRes = await request(app)
       .get('/api/users')
       .set('Authorization', `Bearer ${libToken}`);
     expect(usersRes.status).toBe(200);
-    expect(usersRes.body.users.length).toBeGreaterThanOrEqual(20);
+    expect(usersRes.body.users.length).toBe(320);
 
     const roles = new Set(usersRes.body.users.map((u: { role: string }) => u.role));
     expect(roles.has('ADMIN')).toBe(true);
@@ -596,5 +596,146 @@ describe('QLThuVien REST API - Integration Tests (SQLite :memory:)', () => {
     for (const u of listUsers.body.users) {
       expect('password_hash' in u).toBe(false);
     }
+  });
+
+  it('Phân bổ 320 người dùng (5 Admin, 15 Thủ thư, 300 Bạn đọc) có định danh duy nhất và lọc ?role=READER chính xác', async () => {
+    const adminToken = await loginAs('admin@thanglong.edu.vn', 'Admin@123');
+    const allRes = await request(app)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(allRes.status).toBe(200);
+
+    const allUsers = allRes.body.users as Array<{
+      username: string;
+      member_code: string;
+      email: string;
+      role: string;
+      status: string;
+    }>;
+    expect(allUsers.length).toBe(320);
+    expect(allUsers.filter((u) => u.role === 'ADMIN').length).toBe(5);
+    expect(allUsers.filter((u) => u.role === 'LIBRARIAN').length).toBe(15);
+    expect(allUsers.filter((u) => u.role === 'READER').length).toBe(300);
+    expect(allUsers.filter((u) => u.status === 'LOCKED').length).toBe(13);
+    expect(allUsers.filter((u) => u.status === 'ACTIVE').length).toBe(307);
+
+    expect(new Set(allUsers.map((u) => u.username)).size).toBe(320);
+    expect(new Set(allUsers.map((u) => u.member_code)).size).toBe(320);
+    expect(new Set(allUsers.map((u) => u.email)).size).toBe(320);
+
+    const readersRes = await request(app)
+      .get('/api/users?role=READER')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(readersRes.status).toBe(200);
+    expect(readersRes.body.users.length).toBe(300);
+    expect(readersRes.body.users.every((u: { role: string }) => u.role === 'READER')).toBe(true);
+    expect(readersRes.body.users.every((u: Record<string, unknown>) => !('password_hash' in u))).toBe(true);
+  });
+
+  it('Đăng nhập thực tế bằng tài khoản thuộc lô 300 người dùng bổ sung (admin05, thuthu12, sv188, chặn sv300 LOCKED)', async () => {
+    const ad05 = await request(app).post('/api/auth/login').send({
+      identifier: 'admin05',
+      password: 'Admin@123',
+    });
+    expect(ad05.status).toBe(200);
+    expect(ad05.body.user.role).toBe('ADMIN');
+    expect(ad05.body.user.member_code).toBe('AD005');
+
+    const lib12 = await request(app).post('/api/auth/login').send({
+      identifier: 'TT012',
+      password: 'ThuThu@123',
+    });
+    expect(lib12.status).toBe(200);
+    expect(lib12.body.user.role).toBe('LIBRARIAN');
+    expect(lib12.body.user.username).toBe('thuthu12');
+
+    const sv188 = await request(app).post('/api/auth/login').send({
+      identifier: 'sv188@thanglong.edu.vn',
+      password: 'SinhVien@123',
+    });
+    expect(sv188.status).toBe(200);
+    expect(sv188.body.user.role).toBe('READER');
+    expect(sv188.body.user.member_code).toBe('A45288');
+
+    const sv300Locked = await request(app).post('/api/auth/login').send({
+      identifier: 'sv300',
+      password: 'SinhVien@123',
+    });
+    expect(sv300Locked.status).toBe(403);
+  });
+
+  it('Luồng lưu thông hoàn chỉnh cho người dùng mới: thuthu10 lập phiếu -> sv201 gia hạn -> thuthu10 nhận trả đúng hạn (0đ)', async () => {
+    const lib10Token = await loginAs('thuthu10@thanglong.edu.vn', 'ThuThu@123');
+    const sv201Token = await loginAs('sv201@thanglong.edu.vn', 'SinhVien@123');
+
+    const usersRes = await request(app)
+      .get('/api/users?role=READER')
+      .set('Authorization', `Bearer ${lib10Token}`);
+    const sv201 = usersRes.body.users.find((u: { username: string }) => u.username === 'sv201');
+    expect(sv201).toBeDefined();
+
+    const bookDetail = await request(app).get('/api/books/1');
+    const availCopy = bookDetail.body.copies.find((c: { status: string }) => c.status === 'AVAILABLE');
+    expect(availCopy).toBeDefined();
+
+    const issueRes = await request(app)
+      .post('/api/loans')
+      .set('Authorization', `Bearer ${lib10Token}`)
+      .send({ readerId: sv201.id, copyId: availCopy.id });
+    expect(issueRes.status).toBe(201);
+    const loanId = issueRes.body.loan.id as number;
+
+    const myLoans = await request(app)
+      .get('/api/loans')
+      .set('Authorization', `Bearer ${sv201Token}`);
+    expect(myLoans.status).toBe(200);
+    expect(myLoans.body.loans.some((l: { id: number }) => l.id === loanId)).toBe(true);
+
+    const renewRes = await request(app)
+      .post(`/api/loans/${loanId}/renew`)
+      .set('Authorization', `Bearer ${sv201Token}`)
+      .send({});
+    expect(renewRes.status).toBe(200);
+    expect(renewRes.body.loan.renew_count).toBe(1);
+
+    const returnRes = await request(app)
+      .post(`/api/loans/${loanId}/return`)
+      .set('Authorization', `Bearer ${lib10Token}`)
+      .send({ condition: 'GOOD' });
+    expect(returnRes.status).toBe(200);
+    expect(returnRes.body.loan.status).toBe('RETURNED');
+    expect(returnRes.body.fine).toBeNull();
+  });
+
+  it('Kiểm tra đầu vào Zod validation chặn payload sai định dạng (400) trên các endpoint chính', async () => {
+    const adminToken = await loginAs('admin@thanglong.edu.vn', 'Admin@123');
+    const libToken = await loginAs('thuthu@thanglong.edu.vn', 'ThuThu@123');
+
+    const badReg = await request(app).post('/api/auth/register').send({
+      full_name: 'A',
+      username: 'invalid user!',
+      email: 'not-an-email',
+      password: '123',
+      confirm_password: '123',
+    });
+    expect(badReg.status).toBe(400);
+
+    const badBook = await request(app)
+      .post('/api/books')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ isbn: '', title: '', author: '', publish_year: 1500, category_id: 1 });
+    expect(badBook.status).toBe(400);
+
+    const badLoan = await request(app)
+      .post('/api/loans')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ readerId: -1, copyId: 0 });
+    expect(badLoan.status).toBe(400);
+
+    const badUser = await request(app)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ member_code: 'X', full_name: 'T', email: 'bad', password: '123', role: 'SUPERADMIN' });
+    expect(badUser.status).toBe(400);
   });
 });

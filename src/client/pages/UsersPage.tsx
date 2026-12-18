@@ -37,6 +37,8 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | UserStatus>('ALL');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [resetTarget, setResetTarget] = useState<User | null>(null);
@@ -71,6 +73,10 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
   useEffect(() => {
     void load();
   }, []);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, roleFilter, statusFilter, pageSize]);
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
@@ -192,11 +198,17 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
     const kw = searchTerm.trim().toLowerCase();
     return (
       u.full_name.toLowerCase().includes(kw) ||
+      u.username.toLowerCase().includes(kw) ||
       u.member_code.toLowerCase().includes(kw) ||
       u.email.toLowerCase().includes(kw) ||
       (u.phone ?? '').toLowerCase().includes(kw)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const paginatedUsers = filteredUsers.slice(startIdx, startIdx + pageSize);
 
   return (
     <div>
@@ -306,7 +318,7 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                   <input
                     className="input"
                     style={{ width: '100%', paddingLeft: 36, paddingRight: searchTerm ? 34 : 12 }}
-                    placeholder="Tìm theo tên, mã thẻ, email, số điện thoại..."
+                    placeholder="Tìm theo tên, @username, mã thẻ, email, số điện thoại..."
                     aria-label="Tìm kiếm tài khoản"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -371,7 +383,7 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredUsers.map((u) => (
+                  {paginatedUsers.map((u) => (
                     <tr key={u.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -463,6 +475,56 @@ export function UsersPage({ currentUser }: { currentUser: User }) {
                 </tbody>
               </table>
             </div>
+            {filteredUsers.length > 0 && (
+              <div
+                className="toolbar"
+                style={{
+                  marginTop: 14,
+                  marginBottom: 0,
+                  paddingTop: 12,
+                  borderTop: '1px solid var(--color-border)',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ fontSize: '0.84rem', color: 'var(--color-muted-foreground)' }}>
+                  Hiển thị <strong className="tabular">{startIdx + 1}</strong>–
+                  <strong className="tabular">{startIdx + paginatedUsers.length}</strong> /{' '}
+                  <strong className="tabular">{filteredUsers.length}</strong> tài khoản
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <select
+                    className="select"
+                    aria-label="Số dòng mỗi trang"
+                    value={pageSize}
+                    onChange={(e) => setPageSize(Number(e.target.value))}
+                  >
+                    <option value={25}>25 / trang</option>
+                    <option value={50}>50 / trang</option>
+                    <option value={100}>100 / trang</option>
+                    <option value={500}>Tất cả (tối đa 500)</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    Trước
+                  </button>
+                  <span className="tabular" style={{ fontSize: '0.84rem', minWidth: 90, textAlign: 'center' }}>
+                    Trang {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    Sau
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </>
       ) : (

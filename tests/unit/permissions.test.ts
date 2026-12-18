@@ -44,4 +44,22 @@ describe('Permissions Matrix — Phân quyền RBAC 3 vai trò', () => {
     expect(hasPermission('ADMIN', 'USER_RESET_PASSWORD')).toBe(true);
     expect(hasPermission('ADMIN', 'BOOK_DELETE')).toBe(true);
   });
+
+  it('PERMISSION_CATALOG có mã quyền duy nhất, nhãn mô tả đầy đủ và gắn đúng nhóm', () => {
+    const codes = PERMISSION_CATALOG.map((item) => item.code);
+    expect(new Set(codes).size).toBe(codes.length);
+    for (const item of PERMISSION_CATALOG) {
+      expect(item.label.trim().length).toBeGreaterThan(3);
+      expect(item.group.trim().length).toBeGreaterThan(2);
+      expect(item.description.trim().length).toBeGreaterThan(5);
+    }
+  });
+
+  it('getPermissionsForRole trả về bản sao độc lập, không bị mutate ngược vào ma trận gốc', () => {
+    const perms = getPermissionsForRole('READER');
+    const beforeCount = perms.length;
+    perms.push('USER_DELETE' as never);
+    expect(getPermissionsForRole('READER').length).toBe(beforeCount);
+    expect(hasPermission('READER', 'USER_RESET_PASSWORD')).toBe(false);
+  });
 });
