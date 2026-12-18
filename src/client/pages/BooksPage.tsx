@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatMoney } from '../api';
 import { Modal } from '../components/Modal';
-import { Book, BookCopy, Category, User } from '../types';
+import { Book, BookCopy, Category, NotificationsResponse, PublicHighlightsResponse, ReaderBorrowingSummary, User } from '../types';
 
 export function BooksPage({
   user,
@@ -31,6 +31,8 @@ export function BooksPage({
   const [categoryId, setCategoryId] = useState('');
   const [stockFilter, setStockFilter] = useState<'ALL' | 'AVAILABLE' | 'OUT'>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [highlights, setHighlights] = useState<PublicHighlightsResponse | null>(null);
+  const [readerSummary, setReaderSummary] = useState<ReaderBorrowingSummary | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -76,12 +78,27 @@ export function BooksPage({
     setBooks(res.books);
   }
 
+  function loadUserSummary() {
+    if (user?.role === 'READER') {
+      apiRequest<NotificationsResponse>('/api/notifications')
+        .then((res) => setReaderSummary(res.readerSummary))
+        .catch(() => {});
+    }
+  }
+
   useEffect(() => {
     apiRequest<{ categories: Category[] }>('/api/books/categories')
       .then((res) => setCategories(res.categories))
       .catch(() => {});
+    if (!user) {
+      apiRequest<PublicHighlightsResponse>('/api/books/public-highlights')
+        .then(setHighlights)
+        .catch(() => {});
+    } else {
+      loadUserSummary();
+    }
     void loadBooks('', '');
-  }, []);
+  }, [user?.id]);
 
   async function openDetail(bookId: number) {
     setError('');
@@ -123,6 +140,7 @@ export function BooksPage({
       );
       setDetailModal(null);
       await loadBooks();
+      loadUserSummary();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể gửi yêu cầu mượn sách');
     }
@@ -277,6 +295,103 @@ export function BooksPage({
       {error && (
         <div className="alert alert-error" role="alert">
           <span>{error}</span>
+        </div>
+      )}
+
+      {!user && highlights && (
+        <div style={{ display: 'grid', gap: 14, marginBottom: 18 }}>
+          <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+            <div className="kpi-card">
+              <div className="kpi-label">Đầu sách hiện có</div>
+              <div className="kpi-value tabular">{highlights.stats.totalTitles}</div>
+              <div className="kpi-sub">{highlights.stats.totalCategories} lĩnh vực chuyên ngành</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Tổng bản sao</div>
+              <div className="kpi-value tabular">{highlights.stats.totalCopies}</div>
+              <div className="kpi-sub">Sẵn sàng phục vụ: {highlights.stats.availableCopies} bản</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Quy định Mượn / Gia hạn</div>
+              <div className="kpi-value tabular" style={{ fontSize: '1.15rem' }}>
+                {highlights.rules.default_loan_days} ngày / {highlights.rules.max_active_loans} cuốn
+              </div>
+              <div className="kpi-sub">
+                Gia hạn tối đa {highlights.rules.max_renew_count} lần (+{highlights.rules.renew_extra_days} ngày)
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Giữ chỗ đặt trước</div>
+              <div className="kpi-value tabular" style={{ fontSize: '1.15rem' }}>
+                {highlights.rules.reservation_hold_days} ngày ({highlights.rules.reservation_hold_days * 24} giờ)
+              </div>
+              <div className="kpi-sub">Tự động nhường theo hàng đợi FIFO</div>
+            </div>
+          </div>
+
+          {highlights.topBooks.length > 0 && (
+            <div className="card" style={{ padding: '12px 16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <strong style={{ fontSize: '0.86rem' }}>Đầu sách được mượn nhiều nhất:</strong>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {highlights.topBooks.map((tb, idx) => (
+                    <button
+                      key={tb.book_id}
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => void openDetail(tb.book_id)}
+                    >
+                      <span className="badge badge-amber">#{idx + 1}</span>
+                      <span>{tb.title}</span>
+                      <span className="tabular" style={{ fontSize: '0.74rem', color: 'var(--color-muted-foreground)' }}>
+                        ({tb.borrow_count} lượt)
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {user?.role === 'READER' && readerSummary && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 18,
+            padding: '14px 18px',
+            borderLeft: `4px solid ${readerSummary.eligible ? 'var(--color-success)' : 'var(--color-destructive)'}`,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.94rem' }}>Trạng thái Thẻ &amp; Quyền Mượn Sách</strong>
+                <span className={`badge ${readerSummary.eligible ? 'badge-green' : 'badge-red'}`}>
+                  {readerSummary.eligible ? 'Đủ điều kiện mượn sách' : 'Đang tạm khóa quyền mượn'}
+                </span>
+                {readerSummary.readyReservationsCount > 0 && (
+                  <span className="badge badge-blue">
+                    Có {readerSummary.readyReservationsCount} sách đặt trước READY chờ nhận tại quầy
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--color-muted-foreground)', marginTop: 4 }}>
+                Đang mượn: <strong className="tabular">{readerSummary.activeLoansCount}/{readerSummary.maxActiveLoans}</strong> cuốn
+                {readerSummary.requestedLoansCount > 0 && ` (+${readerSummary.requestedLoansCount} chờ duyệt)`}
+                {' · '}Hạn thẻ: <strong className="tabular">{readerSummary.cardExpiresAt || '—'}</strong>
+                {readerSummary.unpaidFinesTotal > 0 && (
+                  <> · Phí phạt chưa đóng: <strong style={{ color: 'var(--color-destructive)' }}>{formatMoney(readerSummary.unpaidFinesTotal)}</strong></>
+                )}
+              </div>
+              {!readerSummary.eligible && readerSummary.blockReasons.length > 0 && (
+                <div style={{ fontSize: '0.8rem', color: 'var(--color-destructive)', marginTop: 4 }}>
+                  Lý do: {readerSummary.blockReasons.join(' ')}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -611,10 +726,76 @@ export function BooksPage({
 
       {detailModal && (
         <Modal title={detailModal.book.title} onClose={() => setDetailModal(null)}>
-          <p style={{ marginTop: 0, color: 'var(--color-muted-foreground)', fontSize: '0.86rem' }}>
-            Tác giả: <strong>{detailModal.book.author}</strong> · Vị trí:{' '}
-            <strong>{detailModal.book.shelf_location}</strong>
-          </p>
+          <div
+            style={{
+              background: 'var(--color-background)',
+              border: '1px solid var(--color-border-subtle)',
+              borderRadius: 'var(--radius-md)',
+              padding: 14,
+              marginBottom: 14,
+              fontSize: '0.84rem',
+              display: 'grid',
+              gap: 6,
+            }}
+          >
+            {detailModal.book.cover_url && (
+              <img
+                src={detailModal.book.cover_url}
+                alt={`Bìa sách ${detailModal.book.title}`}
+                style={{ maxHeight: 160, objectFit: 'cover', borderRadius: 'var(--radius-sm)' }}
+              />
+            )}
+            <div>
+              <strong>Tác giả:</strong> {detailModal.book.author} · <strong>Thể loại:</strong>{' '}
+              <span className="badge badge-blue">{detailModal.book.category_name}</span>
+            </div>
+            <div>
+              <strong>ISBN:</strong> <code className="mono">{detailModal.book.isbn}</code> ·{' '}
+              <strong>NXB:</strong> {detailModal.book.publisher || '—'} ({detailModal.book.publish_year})
+            </div>
+            <div>
+              <strong>Vị trí kệ:</strong> {detailModal.book.shelf_location} ·{' '}
+              <strong>Giá bìa:</strong> <span className="tabular">{formatMoney(detailModal.book.cover_price ?? 150000)}</span> ·{' '}
+              <strong>Sẵn sàng:</strong>{' '}
+              <span className="tabular">
+                {detailModal.book.available_copies}/{detailModal.book.total_copies} bản
+              </span>
+            </div>
+            {detailModal.book.description && (
+              <div style={{ color: 'var(--color-muted-foreground)' }}>{detailModal.book.description}</div>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+              {!user && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => onRequireAuth?.('login')}
+                >
+                  Đăng nhập để Mượn / Đặt trước
+                </button>
+              )}
+              {user?.role === 'READER' && Number(detailModal.book.available_copies) > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => void handleRequestLoan(detailModal.book.id)}
+                >
+                  <BookUp size={14} aria-hidden="true" />
+                  Gửi yêu cầu mượn online
+                </button>
+              )}
+              {user?.role === 'READER' && Number(detailModal.book.available_copies) === 0 && (
+                <button
+                  type="button"
+                  className="btn btn-accent btn-sm"
+                  onClick={() => void handleReserve(detailModal.book.id)}
+                >
+                  <BookmarkCheck size={14} aria-hidden="true" />
+                  Đặt trước sách (hết bản trên kệ)
+                </button>
+              )}
+            </div>
+          </div>
 
           <div className="table-wrap">
             <table>

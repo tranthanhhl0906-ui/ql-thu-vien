@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Info, XCircle } from 'lucide-react';
+import { BookCheck, BookUp, Info, XCircle } from 'lucide-react';
 import { apiRequest } from '../api';
 import { Reservation, User } from '../types';
 
 type ResvFilter = 'ALL' | 'PENDING' | 'READY' | 'FULFILLED' | 'ENDED';
 
 export function ReservationsPage({ user }: { user: User }) {
+  const isStaff = user.role === 'LIBRARIAN' || user.role === 'ADMIN';
   const [items, setItems] = useState<Reservation[]>([]);
   const [filter, setFilter] = useState<ResvFilter>('ALL');
   const [message, setMessage] = useState('');
@@ -29,6 +30,48 @@ export function ReservationsPage({ user }: { user: User }) {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể hủy');
+    }
+  }
+
+  async function handleIssueFromReady(r: Reservation) {
+    if (!r.held_copy_id) return;
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ loan: { loan_code: string } }>('/api/loans', {
+        method: 'POST',
+        body: JSON.stringify({
+          readerId: r.reader_id,
+          copyId: r.held_copy_id,
+          note: `Giao sách từ phiếu đặt trước #${r.id}`,
+        }),
+      });
+      setMessage(
+        `Đã lập phiếu mượn ${res.loan.loan_code} và hoàn tất phiếu đặt trước #${r.id}.`
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể lập phiếu từ bản giữ chỗ');
+    }
+  }
+
+  async function handleReaderRequestFromReady(r: Reservation) {
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ loan: { loan_code: string } }>('/api/loans/request', {
+        method: 'POST',
+        body: JSON.stringify({
+          bookId: r.book_id,
+          note: `Nhận sách từ phiếu giữ chỗ #${r.id}`,
+        }),
+      });
+      setMessage(
+        `Đã gửi yêu cầu nhận sách ${res.loan.loan_code} cho bản sao đang giữ. Vui lòng nhận tại quầy.`
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể gửi yêu cầu nhận sách');
     }
   }
 
@@ -147,8 +190,12 @@ export function ReservationsPage({ user }: { user: User }) {
                   <td className="tabular">{r.reserved_at}</td>
                   <td className="tabular">{r.expires_at}</td>
                   <td>
-                    {r.held_copy_id ? (
+                    {r.held_barcode ? (
+                      <code className="mono">{r.held_barcode}</code>
+                    ) : r.held_copy_id ? (
                       <code className="mono">Copy #{r.held_copy_id}</code>
+                    ) : r.queue_position ? (
+                      <span className="badge badge-amber tabular">Hàng đợi #{r.queue_position}</span>
                     ) : (
                       <span style={{ color: 'var(--color-muted-foreground)' }}>—</span>
                     )}
@@ -158,14 +205,36 @@ export function ReservationsPage({ user }: { user: User }) {
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {(r.status === 'PENDING' || r.status === 'READY') && (
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => void handleCancel(r.id)}
-                      >
-                        <XCircle size={13} aria-hidden="true" />
-                        Hủy đặt
-                      </button>
+                      <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        {r.status === 'READY' && isStaff && r.held_copy_id && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => void handleIssueFromReady(r)}
+                          >
+                            <BookCheck size={13} aria-hidden="true" />
+                            Giao sách &amp; Lập phiếu
+                          </button>
+                        )}
+                        {r.status === 'READY' && user.role === 'READER' && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => void handleReaderRequestFromReady(r)}
+                          >
+                            <BookUp size={13} aria-hidden="true" />
+                            Yêu cầu nhận sách
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => void handleCancel(r.id)}
+                        >
+                          <XCircle size={13} aria-hidden="true" />
+                          Hủy đặt
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>

@@ -17,6 +17,7 @@ import { createAuthRouter } from './routes/authRoutes.js';
 import { createBookRouter } from './routes/bookRoutes.js';
 import { createFineRouter } from './routes/fineRoutes.js';
 import { createLoanRouter } from './routes/loanRoutes.js';
+import { createNotificationRouter } from './routes/notificationRoutes.js';
 import { createReportRouter } from './routes/reportRoutes.js';
 import { createReservationRouter } from './routes/reservationRoutes.js';
 import { createSettingsRouter } from './routes/settingsRoutes.js';
@@ -25,6 +26,7 @@ import { AuthService } from './services/authService.js';
 import { BookService } from './services/bookService.js';
 import { FineService } from './services/fineService.js';
 import { LoanService } from './services/loanService.js';
+import { NotificationService } from './services/notificationService.js';
 import { ReportService } from './services/reportService.js';
 import { ReservationService } from './services/reservationService.js';
 import { SettingsService } from './services/settingsService.js';
@@ -79,6 +81,13 @@ export function createApp(
   const fineService = new FineService(fineRepo, auditRepo);
   const userService = new UserService(userRepo, auditRepo);
   const reportService = new ReportService(bookRepo, loanRepo, reservationRepo, fineRepo, auditRepo);
+  const notificationService = new NotificationService(
+    userRepo,
+    loanRepo,
+    reservationRepo,
+    fineRepo,
+    settingsService
+  );
 
   const authMiddleware = authenticate(jwtSecret, userRepo);
 
@@ -97,13 +106,36 @@ export function createApp(
   });
 
   app.use('/api/auth', createAuthRouter(authService, authMiddleware));
-  app.use('/api/books', createBookRouter(bookService, authMiddleware));
+  app.use(
+    '/api/books',
+    createBookRouter(bookService, authMiddleware, () => {
+      const summary = reportService.getSummary();
+      const policy = settingsService.getPolicySettings();
+      return {
+        stats: {
+          totalTitles: summary.kpis.totalTitles,
+          totalCopies: summary.kpis.totalCopies,
+          availableCopies: summary.kpis.availableCopies,
+          totalCategories: summary.categoryStats.length,
+        },
+        topBooks: summary.topBooks,
+        rules: {
+          default_loan_days: policy.default_loan_days,
+          max_active_loans: policy.max_active_loans,
+          renew_extra_days: policy.renew_extra_days,
+          max_renew_count: policy.max_renew_count,
+          reservation_hold_days: policy.reservation_hold_days,
+        },
+      };
+    })
+  );
   app.use('/api/loans', createLoanRouter(loanService, authMiddleware));
   app.use('/api/reservations', createReservationRouter(reservationService, authMiddleware));
   app.use('/api/fines', createFineRouter(fineService, authMiddleware));
   app.use('/api/users', createUserRouter(userService, authMiddleware));
   app.use('/api/reports', createReportRouter(reportService, authMiddleware));
   app.use('/api/settings', createSettingsRouter(settingsService, authMiddleware));
+  app.use('/api/notifications', createNotificationRouter(notificationService, authMiddleware));
 
   // Phục vụ giao diện React đã build (khi chạy `npm run build` && `npm start`)
   const clientDistPath = path.resolve(process.cwd(), 'dist', 'client');

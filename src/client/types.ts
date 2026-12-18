@@ -154,6 +154,51 @@ export interface Reservation {
   reader_code?: string;
   book_title?: string;
   isbn?: string;
+  held_barcode?: string | null;
+  queue_position?: number | null;
+}
+
+export interface NotificationItem {
+  id: string;
+  severity: 'info' | 'warning' | 'danger' | 'success';
+  title: string;
+  message: string;
+  targetTab: 'books' | 'loans' | 'reservations' | 'fines' | 'users';
+}
+
+export interface ReaderBorrowingSummary {
+  eligible: boolean;
+  blockReasons: string[];
+  activeLoansCount: number;
+  requestedLoansCount: number;
+  maxActiveLoans: number;
+  unpaidFinesTotal: number;
+  overdueLoansCount: number;
+  readyReservationsCount: number;
+  cardExpiresAt: string | null;
+  cardExpired: boolean;
+}
+
+export interface NotificationsResponse {
+  notifications: NotificationItem[];
+  readerSummary: ReaderBorrowingSummary | null;
+}
+
+export interface PublicHighlightsResponse {
+  stats: {
+    totalTitles: number;
+    totalCopies: number;
+    availableCopies: number;
+    totalCategories: number;
+  };
+  topBooks: Array<{ book_id: number; title: string; author: string; borrow_count: number }>;
+  rules: {
+    default_loan_days: number;
+    max_active_loans: number;
+    renew_extra_days: number;
+    max_renew_count: number;
+    reservation_hold_days: number;
+  };
 }
 
 export interface Fine {

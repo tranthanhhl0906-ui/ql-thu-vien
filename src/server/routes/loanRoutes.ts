@@ -23,6 +23,13 @@ const requestLoanSchema = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
+const quickIssueSchema = z.object({
+  readerIdentifier: z.string().trim().min(2, 'Vui lòng nhập mã thẻ hoặc username bạn đọc'),
+  barcode: z.string().trim().min(3, 'Vui lòng nhập mã vạch bản sao'),
+  borrowDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
 export function createLoanRouter(loanService: LoanService, authMiddleware: RequestHandler): Router {
   const router = Router();
   router.use(authMiddleware);
@@ -48,6 +55,37 @@ export function createLoanRouter(loanService: LoanService, authMiddleware: Reque
       next(err);
     }
   });
+
+  router.get('/scan-return-preview', requirePermission('LOAN_RETURN'), (req, res, next) => {
+    try {
+      const code = typeof req.query.code === 'string' ? req.query.code : '';
+      const returnDate = typeof req.query.returnDate === 'string' ? req.query.returnDate : undefined;
+      const preview = loanService.previewReturnByScan(code, returnDate);
+      res.json(preview);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/quick-issue',
+    requirePermission('LOAN_ISSUE'),
+    (req: AuthenticatedRequest, res, next) => {
+      try {
+        const parsed = quickIssueSchema.parse(req.body);
+        const loan = loanService.quickIssueByCodes(
+          req.user!.userId,
+          parsed.readerIdentifier,
+          parsed.barcode,
+          parsed.borrowDate,
+          parsed.note
+        );
+        res.status(201).json({ loan });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   router.post(
     '/request',

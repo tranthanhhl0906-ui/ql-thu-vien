@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Bell,
   BookOpen,
   CalendarClock,
   CreditCard,
@@ -25,7 +26,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ReservationsPage } from './pages/ReservationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UsersPage } from './pages/UsersPage';
-import { User } from './types';
+import { NotificationItem, NotificationsResponse, User } from './types';
 
 type TabKey = 'dashboard' | 'books' | 'loans' | 'reservations' | 'fines' | 'users' | 'settings';
 type NavGroup = 'overview' | 'circulation' | 'admin';
@@ -44,9 +45,11 @@ function getInitials(name: string): string {
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [guestMode, setGuestMode] = useState(false);
+  const [guestMode, setGuestMode] = useState(true);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [booting, setBooting] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -67,6 +70,16 @@ export default function App() {
       })
       .finally(() => setBooting(false));
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      return;
+    }
+    apiRequest<NotificationsResponse>('/api/notifications')
+      .then((res) => setNotifications(res.notifications))
+      .catch(() => {});
+  }, [user, activeTab]);
 
   if (booting) {
     return (
@@ -332,6 +345,103 @@ export default function App() {
           </div>
 
           <div className="user-pill">
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setShowNotifMenu((prev) => !prev)}
+                aria-label="Thông báo hệ thống"
+                style={{ position: 'relative' }}
+              >
+                <Bell size={15} aria-hidden="true" />
+                {notifications.length > 0 && (
+                  <span className="badge badge-red tabular" style={{ marginLeft: 4 }}>
+                    {notifications.length}
+                  </span>
+                )}
+              </button>
+              {showNotifMenu && (
+                <div
+                  className="card"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 8px)',
+                    width: 340,
+                    maxWidth: '90vw',
+                    zIndex: 50,
+                    padding: 12,
+                    boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <strong style={{ fontSize: '0.86rem' }}>Thông báo ({notifications.length})</strong>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setShowNotifMenu(false)}
+                    >
+                      Đóng
+                    </button>
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-muted-foreground)' }}>
+                      Không có thông báo cần xử lý.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'grid', gap: 8, maxHeight: 320, overflowY: 'auto' }}>
+                      {notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(n.targetTab);
+                            setShowNotifMenu(false);
+                          }}
+                          style={{
+                            textAlign: 'left',
+                            padding: '8px 10px',
+                            borderRadius: 'var(--radius-sm)',
+                            border: '1px solid var(--color-border-subtle)',
+                            background: 'var(--color-background)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ fontWeight: 600, fontSize: '0.82rem', marginBottom: 2 }}>
+                            <span
+                              className={`badge ${
+                                n.severity === 'danger'
+                                  ? 'badge-red'
+                                  : n.severity === 'warning'
+                                    ? 'badge-amber'
+                                    : n.severity === 'success'
+                                      ? 'badge-green'
+                                      : 'badge-blue'
+                              }`}
+                              style={{ marginRight: 6 }}
+                            >
+                              {n.severity.toUpperCase()}
+                            </span>
+                            {n.title}
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: 'var(--color-muted-foreground)' }}>
+                            {n.message}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <span className={`avatar-circle avatar-${user.role}`} aria-hidden="true">
               {getInitials(user.full_name)}
             </span>

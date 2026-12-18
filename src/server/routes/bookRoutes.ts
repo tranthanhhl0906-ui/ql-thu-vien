@@ -36,8 +36,37 @@ const updateCopySchema = z.object({
   status: z.enum(['AVAILABLE', 'LOST', 'DISPOSED']).optional(),
 });
 
-export function createBookRouter(bookService: BookService, authMiddleware: RequestHandler): Router {
+export function createBookRouter(
+  bookService: BookService,
+  authMiddleware: RequestHandler,
+  getPublicHighlights?: () => unknown
+): Router {
   const router = Router();
+
+  router.get('/public-highlights', (_req, res) => {
+    if (getPublicHighlights) {
+      res.json(getPublicHighlights());
+      return;
+    }
+    const books = bookService.searchBooks();
+    const categories = bookService.listCategories();
+    res.json({
+      stats: {
+        totalTitles: books.length,
+        totalCopies: books.reduce((s, b) => s + Number(b.total_copies ?? 0), 0),
+        availableCopies: books.reduce((s, b) => s + Number(b.available_copies ?? 0), 0),
+        totalCategories: categories.length,
+      },
+      topBooks: [],
+      rules: {
+        default_loan_days: 14,
+        max_active_loans: 5,
+        renew_extra_days: 7,
+        max_renew_count: 2,
+        reservation_hold_days: 3,
+      },
+    });
+  });
 
   router.get('/categories', (_req, res) => {
     res.json({ categories: bookService.listCategories() });

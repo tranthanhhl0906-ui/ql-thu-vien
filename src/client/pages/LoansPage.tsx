@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Check, CheckCircle2, Plus, RefreshCw, Search, Undo2, X, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Plus, QrCode, RefreshCw, ScanLine, Search, Undo2, X, XCircle } from 'lucide-react';
 import { apiRequest, formatMoney } from '../api';
 import { Modal } from '../components/Modal';
 import { Book, BookCopy, Loan, ReturnPreview, User } from '../types';
@@ -25,6 +25,11 @@ export function LoansPage({ user }: { user: User }) {
   const [returnCondition, setReturnCondition] = useState<'GOOD' | 'FAIR' | 'DAMAGED' | 'LOST'>('GOOD');
   const [damagePct, setDamagePct] = useState<number>(30);
 
+  const [quickReaderCode, setQuickReaderCode] = useState('');
+  const [quickBarcode, setQuickBarcode] = useState('');
+  const [scanReturnCode, setScanReturnCode] = useState('');
+  const [readerSearch, setReaderSearch] = useState('');
+
   async function loadLoans() {
     const res = await apiRequest<{ loans: Loan[] }>('/api/loans');
     setLoans(res.loans);
@@ -36,6 +41,7 @@ export function LoansPage({ user }: { user: User }) {
 
   async function openIssueModal() {
     setError('');
+    setReaderSearch('');
     try {
       const [uRes, bRes] = await Promise.all([
         apiRequest<{ users: User[] }>('/api/users?role=READER'),
@@ -114,6 +120,45 @@ export function LoansPage({ user }: { user: User }) {
       setReturnPreview(preview);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được thông tin trả sách');
+    }
+  }
+
+  async function handleQuickIssue(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiRequest<{ loan: Loan }>('/api/loans/quick-issue', {
+        method: 'POST',
+        body: JSON.stringify({
+          readerIdentifier: quickReaderCode.trim(),
+          barcode: quickBarcode.trim(),
+          note: 'Cấp phiếu qua Quầy quét mã nhanh',
+        }),
+      });
+      setQuickReaderCode('');
+      setQuickBarcode('');
+      setMessage(`Đã quét cấp phiếu ${res.loan.loan_code} (hạn trả ${res.loan.due_date}).`);
+      await loadLoans();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể quét cấp phiếu nhanh');
+    }
+  }
+
+  async function handleScanReturn(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    setReturnCondition('GOOD');
+    setDamagePct(30);
+    try {
+      const preview = await apiRequest<ReturnPreview>(
+        `/api/loans/scan-return-preview?code=${encodeURIComponent(scanReturnCode.trim())}`
+      );
+      setScanReturnCode('');
+      setReturnPreview(preview);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không tìm thấy phiếu đang mượn theo mã vừa nhập');
     }
   }
 
@@ -250,6 +295,61 @@ export function LoansPage({ user }: { user: User }) {
           </div>
         </div>
       </div>
+
+      {isStaff && (
+        <div className="two-col" style={{ marginBottom: 18 }}>
+          <div className="card" style={{ padding: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.92rem', marginBottom: 10 }}>
+              <QrCode size={16} aria-hidden="true" />
+              <span>Quầy Quét Mã Cấp Phiếu Nhanh</span>
+            </div>
+            <form onSubmit={handleQuickIssue} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 140 }}
+                required
+                value={quickReaderCode}
+                onChange={(e) => setQuickReaderCode(e.target.value)}
+                placeholder="Mã thẻ / Username (VD: A45102)"
+                aria-label="Mã thẻ bạn đọc quét nhanh"
+              />
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 140 }}
+                required
+                value={quickBarcode}
+                onChange={(e) => setQuickBarcode(e.target.value)}
+                placeholder="Mã vạch sách (VD: TLU-BK-002)"
+                aria-label="Mã vạch bản sao quét nhanh"
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                Quét Cấp Phiếu
+              </button>
+            </form>
+          </div>
+
+          <div className="card" style={{ padding: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.92rem', marginBottom: 10 }}>
+              <ScanLine size={16} aria-hidden="true" />
+              <span>Quầy Quét Mã Nhận Trả Sách</span>
+            </div>
+            <form onSubmit={handleScanReturn} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 200 }}
+                required
+                value={scanReturnCode}
+                onChange={(e) => setScanReturnCode(e.target.value)}
+                placeholder="Nhập mã vạch sách (TLU-BK-...) hoặc mã phiếu (PM-...)"
+                aria-label="Mã vạch hoặc mã phiếu nhận trả nhanh"
+              />
+              <button type="submit" className="btn btn-accent btn-sm">
+                Quét Nhận Trả
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="card" style={{ marginBottom: 18 }}>
         <div className="toolbar" style={{ marginBottom: 0 }}>
@@ -457,6 +557,31 @@ export function LoansPage({ user }: { user: User }) {
         >
           <form id="issue-loan-form" onSubmit={handleIssueLoan} className="form-grid">
             <div className="field">
+              <label htmlFor="issue-reader-search">Tìm nhanh bạn đọc (tên, mã thẻ, username)</label>
+              <input
+                id="issue-reader-search"
+                className="input"
+                value={readerSearch}
+                onChange={(e) => {
+                  const kw = e.target.value;
+                  setReaderSearch(kw);
+                  const lower = kw.trim().toLowerCase();
+                  const firstMatch = readers.find(
+                    (r) =>
+                      !lower ||
+                      r.full_name.toLowerCase().includes(lower) ||
+                      r.member_code.toLowerCase().includes(lower) ||
+                      r.username.toLowerCase().includes(lower)
+                  );
+                  if (firstMatch) {
+                    setIssueForm((prev) => ({ ...prev, readerId: firstMatch.id }));
+                  }
+                }}
+                placeholder="Gõ VD: A45102 hoặc tên bạn đọc..."
+              />
+            </div>
+
+            <div className="field">
               <label htmlFor="issue-reader">Chọn bạn đọc (đang ACTIVE)</label>
               <select
                 id="issue-reader"
@@ -464,11 +589,21 @@ export function LoansPage({ user }: { user: User }) {
                 value={issueForm.readerId}
                 onChange={(e) => setIssueForm({ ...issueForm, readerId: Number(e.target.value) })}
               >
-                {readers.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.member_code} — {r.full_name} ({r.email})
-                  </option>
-                ))}
+                {readers
+                  .filter((r) => {
+                    const kw = readerSearch.trim().toLowerCase();
+                    if (!kw) return true;
+                    return (
+                      r.full_name.toLowerCase().includes(kw) ||
+                      r.member_code.toLowerCase().includes(kw) ||
+                      r.username.toLowerCase().includes(kw)
+                    );
+                  })
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.member_code} — {r.full_name} (@{r.username})
+                    </option>
+                  ))}
               </select>
             </div>
 

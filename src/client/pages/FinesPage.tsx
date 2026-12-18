@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Check, Search, ShieldOff, X } from 'lucide-react';
+import { Check, FileText, Printer, Search, ShieldOff, X } from 'lucide-react';
 import { apiRequest, formatMoney } from '../api';
+import { Modal } from '../components/Modal';
 import { Fine, User } from '../types';
 
 type FineFilter = 'ALL' | 'UNPAID' | 'PAID' | 'WAIVED';
@@ -10,6 +11,7 @@ export function FinesPage({ user }: { user: User }) {
   const [fines, setFines] = useState<Fine[]>([]);
   const [filter, setFilter] = useState<FineFilter>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [receiptFine, setReceiptFine] = useState<Fine | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -173,7 +175,7 @@ export function FinesPage({ user }: { user: User }) {
                 <th>Số tiền</th>
                 <th>Lý do</th>
                 <th>Trạng thái</th>
-                {isStaff && <th style={{ textAlign: 'right' }}>Xử lý</th>}
+                <th style={{ textAlign: 'right' }}>Xử lý / Biên bản</th>
               </tr>
             </thead>
             <tbody>
@@ -213,10 +215,17 @@ export function FinesPage({ user }: { user: User }) {
                           : 'Chưa thanh toán'}
                     </span>
                   </td>
-                  {isStaff && (
-                    <td style={{ textAlign: 'right' }}>
-                      {f.status === 'UNPAID' && (
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                  <td style={{ textAlign: 'right' }}>
+                    <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => setReceiptFine(f)}
+                      >
+                        <FileText size={13} aria-hidden="true" /> Biên bản
+                      </button>
+                      {isStaff && f.status === 'UNPAID' && (
+                        <>
                           <button
                             type="button"
                             className="btn btn-primary btn-sm"
@@ -231,10 +240,10 @@ export function FinesPage({ user }: { user: User }) {
                           >
                             <ShieldOff size={13} aria-hidden="true" /> Miễn
                           </button>
-                        </div>
+                        </>
                       )}
-                    </td>
-                  )}
+                    </div>
+                  </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
@@ -248,6 +257,76 @@ export function FinesPage({ user }: { user: User }) {
           </table>
         </div>
       </div>
+
+      {receiptFine && (
+        <Modal
+          title={`Biên bản Xử lý Vi phạm — BB-${receiptFine.loan_code || receiptFine.id}`}
+          onClose={() => setReceiptFine(null)}
+          footer={
+            <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+              <Printer size={15} aria-hidden="true" />
+              In biên bản
+            </button>
+          }
+        >
+          <div
+            style={{
+              background: 'var(--color-background)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-md)',
+              padding: 18,
+              display: 'grid',
+              gap: 10,
+              fontSize: '0.88rem',
+            }}
+          >
+            <div style={{ textAlign: 'center', borderBottom: '1px dashed var(--color-border)', paddingBottom: 10 }}>
+              <strong style={{ fontSize: '0.96rem', display: 'block' }}>
+                THƯ VIỆN ĐẠI HỌC THĂNG LONG — QLTHUVIEN
+              </strong>
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-muted-foreground)' }}>
+                BIÊN BẢN PHÍ PHẠT QUÁ HẠN / BỒI THƯỜNG HƯ HỎNG, MẤT SÁCH
+              </span>
+            </div>
+            <div>
+              <strong>Mã biên bản:</strong> <code className="mono">BB-{receiptFine.loan_code || receiptFine.id}</code>
+            </div>
+            <div>
+              <strong>Độc giả:</strong> {receiptFine.reader_name} (<code className="mono">{receiptFine.reader_code}</code>)
+            </div>
+            <div>
+              <strong>Tài liệu liên quan:</strong> {receiptFine.book_title} (Phiếu <code className="mono">{receiptFine.loan_code}</code>)
+            </div>
+            <div>
+              <strong>Số ngày quá hạn:</strong> <span className="tabular">{receiptFine.days_late} ngày</span>
+            </div>
+            <div>
+              <strong>Diễn giải vi phạm &amp; Mức đền bù:</strong> {receiptFine.reason}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingTop: 10,
+                borderTop: '1px dashed var(--color-border)',
+              }}
+            >
+              <span>
+                <strong>Trạng thái:</strong>{' '}
+                {receiptFine.status === 'PAID'
+                  ? `Đã thanh toán (${receiptFine.paid_at})`
+                  : receiptFine.status === 'WAIVED'
+                    ? `Đã miễn giảm (${receiptFine.paid_at})`
+                    : 'Chưa thanh toán'}
+              </span>
+              <strong className="tabular" style={{ fontSize: '1.15rem', color: 'var(--color-destructive)' }}>
+                {formatMoney(receiptFine.amount)}
+              </strong>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

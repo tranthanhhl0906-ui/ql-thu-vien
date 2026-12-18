@@ -328,6 +328,47 @@ export class LoanService {
     });
   }
 
+  quickIssueByCodes(
+    librarianId: number,
+    readerIdentifier: string,
+    barcode: string,
+    borrowDate: string = getTodayIso(),
+    note = ''
+  ): LoanRecord {
+    const cleanReader = readerIdentifier.trim();
+    const cleanBarcode = barcode.trim();
+    if (!cleanReader || !cleanBarcode) {
+      throw new AppError('Vui lòng nhập đầy đủ mã thẻ bạn đọc và mã vạch bản sao sách.', 400);
+    }
+
+    const reader =
+      this.userRepo.findByMemberCode(cleanReader) ??
+      this.userRepo.findByUsername(cleanReader) ??
+      this.userRepo.findByEmail(cleanReader);
+    if (!reader) {
+      throw new AppError(`Không tìm thấy bạn đọc với mã "${cleanReader}".`, 404);
+    }
+
+    const copy = this.bookRepo.findCopyByBarcode(cleanBarcode);
+    if (!copy) {
+      throw new AppError(`Không tìm thấy bản sao sách có mã vạch "${cleanBarcode}".`, 404);
+    }
+
+    return this.issueLoan(librarianId, reader.id, copy.id, borrowDate, note);
+  }
+
+  previewReturnByScan(code: string, returnDate: string = getTodayIso()): ReturnPreviewResult {
+    const cleanCode = code.trim();
+    if (!cleanCode) {
+      throw new AppError('Vui lòng nhập mã vạch bản sao hoặc mã phiếu mượn.', 400);
+    }
+    const loan = this.loanRepo.findActiveByBarcodeOrCode?.(cleanCode);
+    if (!loan) {
+      throw new AppError(`Không tìm thấy phiếu đang mượn nào khớp mã "${cleanCode}".`, 404);
+    }
+    return this.previewReturn(loan.id, returnDate);
+  }
+
   renewLoan(
     loanId: number,
     actorId: number,

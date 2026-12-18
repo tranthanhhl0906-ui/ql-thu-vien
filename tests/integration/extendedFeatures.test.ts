@@ -263,4 +263,137 @@ describe('Extended Library Features — 4 Vai trò, Mượn Online, Thẻ, Giá 
     expect(csvRes.headers['content-type']).toContain('text/csv');
     expect(csvRes.text).toContain('BAO CAO THONG KE THU VIEN');
   });
+
+  it('Trang chủ OPAC công khai GET /api/books/public-highlights trả thống kê, top sách và quy định (200)', async () => {
+    const res = await request(app).get('/api/books/public-highlights');
+    expect(res.status).toBe(200);
+    expect(res.body.stats.totalTitles).toBe(30);
+    expect(res.body.stats.totalCategories).toBe(10);
+    expect(res.body.rules.default_loan_days).toBe(14);
+    expect(res.body.rules.max_active_loans).toBe(5);
+    expect(Array.isArray(res.body.topBooks)).toBe(true);
+    expect(res.body.topBooks.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Quầy Quét Mã Nhanh: quét mã thẻ + mã vạch cấp phiếu và quét mã vạch xem trước trả sách', async () => {
+    const libToken = await loginAs('thuthu', 'ThuThu@123');
+    const detail = await request(app).get('/api/books/1');
+    const availCopy = detail.body.copies.find((c: { status: string }) => c.status === 'AVAILABLE');
+    expect(availCopy).toBeDefined();
+
+    // Quét mã thẻ A45102 + mã vạch TLU-BK-... -> lập phiếu ACTIVE
+    const quickIssue = await request(app)
+      .post('/api/loans/quick-issue')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ readerIdentifier: 'A45102', barcode: availCopy.barcode });
+    expect(quickIssue.status).toBe(201);
+    expect(quickIssue.body.loan.status).toBe('ACTIVE');
+    expect(quickIssue.body.loan.barcode).toBe(availCopy.barcode);
+
+    // Quét mã vạch bản sao đang mượn -> trả ReturnPreview đúng phiếu
+    const scanByBarcode = await request(app)
+      .get(`/api/loans/scan-return-preview?code=${encodeURIComponent(availCopy.barcode)}`)
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(scanByBarcode.status).toBe(200);
+    expect(scanByBarcode.body.loan.loan_code).toBe(quickIssue.body.loan.loan_code);
+
+    // Quét mã không tồn tại -> 404
+    const scanMissing = await request(app)
+      .get('/api/loans/scan-return-preview?code=TLU-BK-99999')
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(scanMissing.status).toBe(404);
+  });
+
+  it('Hàng đợi đặt trước trả queue_position & held_barcode khi READY, chuyển sang FULFILLED khi cấp phiếu', async () => {
+    const sv01Token = await loginAs('sv01', 'SinhVien@123');
+    const sv02Token = await loginAs('sv02', 'SinhVien@123');
+    const libToken = await loginAs('thuthu', 'ThuThu@123');
+
+    // sv01 đặt trước Clean Architecture (id=5, đang được sv02 mượn qua PM-2026-0004)
+    const sv01Resv = await request(app)
+      .post('/api/reservations')
+      .set('Authorization', `Bearer ${sv01Token}`)
+      .send({ bookId: 5 });
+    expect(sv01Resv.status).toBe(201);
+    expect(sv01Resv.body.reservation.queue_position).toBe(1);
+
+    // sv02 trả PM-2026-0004 -> sv01 chuyển READY kèm held_barcode
+    const sv02Loans = await request(app)
+      .get('/api/loans')
+      .set('Authorization', `Bearer ${sv02Token}`);
+    const loan04 = sv02Loans.body.loans.find((l: { loan_code: string }) => l.loan_code === 'PM-2026-0004');
+    const ret04 = await request(app)
+      .post(`/api/loans/${loan04.id}/return`)
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ condition: 'GOOD' });
+    expect(ret04.status).toBe(200);
+
+    const sv01List = await request(app)
+      .get('/api/reservations')
+      .set('Authorization', `Bearer ${sv01Token}`);
+    const readyRow = sv01List.body.reservations.find(
+      (r: { id: number }) => r.id === sv01Resv.body.reservation.id
+    );
+    expect(readyRow.status).toBe('READY');
+    expect(readyRow.held_barcode).toMatch(/^TLU-BK-\d+$/);
+
+    // Giải phóng điều kiện sv01 (trả PM-2026-0002 quá hạn & thu phạt) để giao sách từ phiếu READY
+    const sv01Loans = await request(app)
+      .get('/api/loans')
+      .set('Authorization', `Bearer ${sv01Token}`);
+    const loan02 = sv01Loans.body.loans.find((l: { loan_code: string }) => l.loan_code === 'PM-2026-0002');
+    const ret02 = await request(app)
+      .post(`/api/loans/${loan02.id}/return`)
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ condition: 'GOOD' });
+    await request(app)
+      .post(`/api/fines/${ret02.body.fine.id}/pay`)
+      .set('Authorization', `Bearer ${libToken}`);
+
+    // Thủ thư giao sách 1-click từ bản giữ chỗ READY -> phiếu mượn ACTIVE & đặt trước FULFILLED
+    const issueReady = await request(app)
+      .post('/api/loans')
+      .set('Authorization', `Bearer ${libToken}`)
+      .send({ readerId: readyRow.reader_id, copyId: readyRow.held_copy_id });
+    expect(issueReady.status).toBe(201);
+
+    const afterFulfill = await request(app)
+      .get('/api/reservations')
+      .set('Authorization', `Bearer ${sv01Token}`);
+    const fulfilledRow = afterFulfill.body.reservations.find(
+      (r: { id: number }) => r.id === readyRow.id
+    );
+    expect(fulfilledRow.status).toBe('FULFILLED');
+  });
+
+  it('Thông báo GET /api/notifications cảnh báo quá hạn/nợ phạt cho Độc giả và tổng hợp điều hành cho Thủ thư', async () => {
+    const sv01Token = await loginAs('sv01', 'SinhVien@123');
+    const sv08Token = await loginAs('sv08', 'SinhVien@123');
+    const libToken = await loginAs('thuthu', 'ThuThu@123');
+
+    const sv01Notif = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${sv01Token}`);
+    expect(sv01Notif.status).toBe(200);
+    expect(sv01Notif.body.readerSummary.eligible).toBe(false);
+    expect(sv01Notif.body.readerSummary.overdueLoansCount).toBeGreaterThanOrEqual(1);
+    expect(sv01Notif.body.notifications.some((n: { id: string }) => n.id === 'reader-overdue')).toBe(true);
+
+    const sv08Notif = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${sv08Token}`);
+    expect(sv08Notif.status).toBe(200);
+    expect(sv08Notif.body.readerSummary.eligible).toBe(false);
+    expect(sv08Notif.body.readerSummary.unpaidFinesTotal).toBe(45_000);
+    expect(
+      sv08Notif.body.notifications.some((n: { id: string }) => n.id === 'reader-unpaid-fines')
+    ).toBe(true);
+
+    const libNotif = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${libToken}`);
+    expect(libNotif.status).toBe(200);
+    expect(libNotif.body.readerSummary).toBeNull();
+    expect(libNotif.body.notifications.length).toBeGreaterThanOrEqual(1);
+  });
 });

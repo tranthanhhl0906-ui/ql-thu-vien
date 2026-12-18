@@ -91,6 +91,8 @@ export interface ReservationRecord {
   reader_code?: string;
   book_title?: string;
   isbn?: string;
+  held_barcode?: string | null;
+  queue_position?: number | null;
 }
 
 export interface FineRecord {
@@ -196,6 +198,7 @@ export interface IBookRepository {
 export interface ILoanRepository {
   listLoans(filter?: { readerId?: number; status?: LoanStatus }): LoanRecord[];
   findById(id: number): LoanRecord | undefined;
+  findActiveByBarcodeOrCode?(code: string): LoanRecord | undefined;
   countActiveByReader(readerId: number): number;
   countOverdueByReader(readerId: number, today: string): number;
   hasActiveLoanForBook(readerId: number, bookId: number): boolean;

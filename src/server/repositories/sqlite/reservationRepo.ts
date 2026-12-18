@@ -22,10 +22,20 @@ export class SqliteReservationRepository implements IReservationRepository {
         u.full_name AS reader_name,
         u.member_code AS reader_code,
         b.title AS book_title,
-        b.isbn AS isbn
+        b.isbn AS isbn,
+        bc.barcode AS held_barcode,
+        CASE
+          WHEN r.status = 'PENDING' THEN (
+            SELECT COUNT(*)
+            FROM reservations r2
+            WHERE r2.book_id = r.book_id AND r2.status = 'PENDING' AND r2.id <= r.id
+          )
+          ELSE NULL
+        END AS queue_position
       FROM reservations r
       JOIN users u ON u.id = r.reader_id
       JOIN books b ON b.id = r.book_id
+      LEFT JOIN book_copies bc ON bc.id = r.held_copy_id
       ${whereClause}
       ORDER BY r.id DESC
     `;
@@ -35,10 +45,25 @@ export class SqliteReservationRepository implements IReservationRepository {
   findById(id: number): ReservationRecord | undefined {
     return this.db
       .prepare(
-        `SELECT r.*, u.full_name AS reader_name, u.member_code AS reader_code, b.title AS book_title, b.isbn AS isbn
+        `SELECT
+           r.*,
+           u.full_name AS reader_name,
+           u.member_code AS reader_code,
+           b.title AS book_title,
+           b.isbn AS isbn,
+           bc.barcode AS held_barcode,
+           CASE
+             WHEN r.status = 'PENDING' THEN (
+               SELECT COUNT(*)
+               FROM reservations r2
+               WHERE r2.book_id = r.book_id AND r2.status = 'PENDING' AND r2.id <= r.id
+             )
+             ELSE NULL
+           END AS queue_position
          FROM reservations r
          JOIN users u ON u.id = r.reader_id
          JOIN books b ON b.id = r.book_id
+         LEFT JOIN book_copies bc ON bc.id = r.held_copy_id
          WHERE r.id = ?`
       )
       .get(id) as ReservationRecord | undefined;
